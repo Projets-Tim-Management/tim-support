@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { JOURNEY_MEETINGS, meetingTask } from "@/modules/marketing/lib/journey-tasks";
+import { JOURNEY_MEETINGS, meetingMove, meetingTask } from "@/modules/marketing/lib/journey-tasks";
 
 const session = JOURNEY_MEETINGS.find((m) => m.step === "prise-en-main")!;
 const bilan = JOURNEY_MEETINGS.find((m) => m.step === "bilan")!;
@@ -42,5 +42,19 @@ describe("rendez-vous de la phase de test en tâche", () => {
     expect(meetingTask(run, session)!.done).toBe(false);
     run.steps[1].state = "fait";
     expect(meetingTask(run, session)!.done).toBe(true);
+  });
+});
+
+describe("déplacer la tâche d'un rendez-vous", () => {
+  const task = { journeyRun: 16, journeyStep: "bilan", dueDate: "2026-11-27T08:00:00.000Z" };
+  it("déplace le bilan ou la prise en main de la phase de test", () => {
+    expect(meetingMove(task, { dueDate: "2026-12-01T08:00:00.000Z" })).toEqual({ runId: 16, field: "reviewAt", at: "2026-12-01T08:00:00.000Z" });
+    expect(meetingMove({ ...task, journeyStep: "prise-en-main", journeyRun: { id: 4 } }, { dueDate: "2026-11-30T09:00:00Z" })).toEqual({ runId: 4, field: "sessionAt", at: "2026-11-30T09:00:00.000Z" });
+  });
+  it("rien sans changement de date, sans date, ou pour une tâche ordinaire", () => {
+    expect(meetingMove(task, { dueDate: "2026-11-27T08:00:00Z" })).toBeNull();
+    expect(meetingMove(task, { dueDate: null })).toBeNull();
+    expect(meetingMove(task, {})).toBeNull();
+    expect(meetingMove({ dueDate: task.dueDate }, { dueDate: "2026-12-01T08:00:00Z" })).toBeNull();
   });
 });

@@ -1619,7 +1619,7 @@ export const JourneyRuns: CollectionConfig = {
               admin: {
                 date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
                 description:
-                  "Réservé par le client depuis son espace, ou saisi ici à la main. Au plus tard le lundi de démarrage. Attention : une saisie à la main ne crée PAS l'événement dans l'agenda et ne génère donc aucun lien de visio — à coller vous-même dans ce cas.",
+                  "Réservé par le client depuis son espace, ou saisi ici à la main. Au plus tard le lundi de démarrage. Enregistrer crée ou déplace l'événement dans l'agenda du partenaire (lien de visio compris), et Google prévient le client invité. Déplacer la tâche « Session de prise en main » de l'historique fait de même.",
               },
             },
             {
@@ -1722,7 +1722,7 @@ export const JourneyRuns: CollectionConfig = {
               admin: {
                 date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
                 description:
-                  "Attention : une saisie à la main ne crée PAS l'événement dans l'agenda et ne génère donc aucun lien de visio — à coller vous-même dans ce cas.",
+                  "Enregistrer crée ou déplace l'événement dans l'agenda du partenaire (même lien de visio), et Google prévient le client invité. Déplacer la tâche « Bilan de fin de test » de l'historique fait de même.",
               },
             },
             {
@@ -1730,7 +1730,7 @@ export const JourneyRuns: CollectionConfig = {
               type: "text",
               label: "Lien de visio",
               admin: {
-                description: "Créé avec l'événement d'agenda. À remplir à la main si vous calez le rendez-vous vous-même.",
+                description: "Créé avec l'événement d'agenda. À remplir à la main seulement si aucun agenda n'est connecté.",
               },
             },
             { name: "reviewEventId", type: "text", admin: { hidden: true } },
