@@ -2655,6 +2655,14 @@ export interface JobSheet {
    * Repris de WordPress à chaque synchronisation.
    */
   publishedAt?: string | null;
+  featuredImageUrl?: string | null;
+  featuredMediaId?: number | null;
+  imageAlt?: string | null;
+  imageCaption?: string | null;
+  imageMime?: string | null;
+  imageWidth?: number | null;
+  imageBytes?: number | null;
+  imageFile?: string | null;
   title: string;
   slug?: string | null;
   why?: string | null;
@@ -6474,6 +6482,14 @@ export interface JobSheetsSelect<T extends boolean = true> {
   seoDescription?: T;
   wpFocusKeyword?: T;
   publishedAt?: T;
+  featuredImageUrl?: T;
+  featuredMediaId?: T;
+  imageAlt?: T;
+  imageCaption?: T;
+  imageMime?: T;
+  imageWidth?: T;
+  imageBytes?: T;
+  imageFile?: T;
   title?: T;
   slug?: T;
   why?: T;

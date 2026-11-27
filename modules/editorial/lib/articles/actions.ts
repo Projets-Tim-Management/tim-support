@@ -127,18 +127,13 @@ export async function setImage(payload: Payload, id: string | number, file: { da
   const wpId = Number(a.wpId);
   if (!wpId && !reviewing) throw new ActionError("L'article n'a pas encore de brouillon dans WordPress.");
   const alt = String(o.alt ?? "").trim();
-  if (!alt) throw new ActionError("Le texte alternatif est obligatoire (celui que donne Claude Design).");
-  if (alt.length > 125) throw new ActionError("Texte alternatif trop long : 125 caractères au plus.");
-  if (/\b(ia|intelligence artificielle|g[ée]n[ée]r[ée]e? par|claude|chatgpt|midjourney)\b/i.test(`${alt} ${o.caption ?? ""}`)) throw new ActionError("Aucune mention d'IA ou d'outil de génération dans le texte alternatif ni la légende.");
-  const sharp = (await import("sharp")).default;
-  const input = Buffer.from(file.data);
-  const meta = await sharp(input).metadata();
-  const ready = meta.format === "webp" && meta.width === 1920 && meta.height === 1080 && input.length < 200_000;
-  const webp = ready ? input : await sharp(input).rotate().resize(1920, 1080, { fit: "cover", position: "attention" }).webp({ quality: 82 }).withExif({ IFD0: { Copyright: "TIM Management" } }).toBuffer();
+  const { altCaptionError, toCharteWebp, cleanFileName } = await import("@/modules/editorial/lib/visual/webp");
+  const bad = altCaptionError(alt, o.caption);
+  if (bad) throw new ActionError(bad);
+  const { webp, converted } = await toCharteWebp(file.data);
   const { fileSlug, imageJsonLd } = await import("@/modules/editorial/lib/visual/charte");
   // Le nom donné par Claude Design s'il est propre (slug), sinon le slug du mot-clé.
-  const given = file.name.toLowerCase().replace(/\.[a-z0-9]+$/, "");
-  const fileName = `${/^[a-z0-9]+(-[a-z0-9]+)+$/.test(given) && given.length <= 60 ? given : fileSlug(String(a.keyword || a.wpFocusKeyword || ""), String(a.title ?? ""))}.webp`;
+  const fileName = cleanFileName(file.name, fileSlug(String(a.keyword || a.wpFocusKeyword || ""), String(a.title ?? "")));
   const caption = String(o.caption ?? "").trim() || null;
   const upload = { data: new Uint8Array(webp), filename: fileName, mime: "image/webp" };
   const media = wpId ? await setFeaturedImage(wpId, upload, alt, caption ?? undefined) : await uploadMedia(upload, alt, caption ?? undefined);
@@ -168,7 +163,7 @@ export async function setImage(payload: Payload, id: string | number, file: { da
   // La note suit (image mesurée).
   const { scoreOne } = await import("@/modules/editorial/lib/score/run");
   await scoreOne(payload, "articles", id, now).catch(() => null);
-  return { scheduledAt: live || reviewing ? null : scheduledAt, pendingValidation: reviewing, imageUrl: media.url, fileName, converted: !ready };
+  return { scheduledAt: live || reviewing ? null : scheduledAt, pendingValidation: reviewing, imageUrl: media.url, fileName, converted };
 }
 
 /**

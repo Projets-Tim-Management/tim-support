@@ -234,6 +234,7 @@ import * as migration_20261119_085321_requetes_suivies from './20261119_085321_r
 import * as migration_20261119_104627_visuel_article from './20261119_104627_visuel_article';
 import * as migration_20261119_142633_note_v3 from './20261119_142633_note_v3';
 import * as migration_20261120_070825_suivi_performance_articles from './20261120_070825_suivi_performance_articles';
+import * as migration_20261120_110224_image_fiches_metier from './20261120_110224_image_fiches_metier';
 
 export const migrations = [
   {
@@ -1414,6 +1415,11 @@ export const migrations = [
   {
     up: migration_20261120_070825_suivi_performance_articles.up,
     down: migration_20261120_070825_suivi_performance_articles.down,
-    name: '20261120_070825_suivi_performance_articles'
+    name: '20261120_070825_suivi_performance_articles',
+  },
+  {
+    up: migration_20261120_110224_image_fiches_metier.up,
+    down: migration_20261120_110224_image_fiches_metier.down,
+    name: '20261120_110224_image_fiches_metier'
   },
 ];

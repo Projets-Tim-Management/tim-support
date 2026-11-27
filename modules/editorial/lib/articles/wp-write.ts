@@ -208,16 +208,19 @@ export async function uploadMedia(file: { data: Uint8Array; filename: string; mi
   return { mediaId: media.id, url: media.source_url };
 }
 
-/** Pose une image de la médiathèque en image principale d'un article, et le vérifie. */
-export async function attachFeaturedImage(postId: number, mediaId: number): Promise<{ modifiedIso: string }> {
-  await wp("POST", `${WP_POST_TYPE}/${postId}`, { featured_media: mediaId });
-  const after = await readPost(postId);
-  if (after.featured_media !== mediaId) throw new WpWriteError(`Image ${mediaId} envoyée, mais pas posée en image principale de l'article ${postId}.`);
+/**
+ * Pose une image de la médiathèque en image principale d'un contenu, et le vérifie. Par défaut un
+ * article (`actualite`) ; une fiche métier passe `metiers` (20/11/2026).
+ */
+export async function attachFeaturedImage(postId: number, mediaId: number, postType: string = WP_POST_TYPE): Promise<{ modifiedIso: string }> {
+  await wp("POST", `${postType}/${postId}`, { featured_media: mediaId });
+  const after = await wp<WpPostEdit>("GET", `${postType}/${postId}?context=edit`);
+  if (after.featured_media !== mediaId) throw new WpWriteError(`Image ${mediaId} envoyée, mais pas posée en image principale du contenu ${postId}.`);
   return { modifiedIso: modifiedIsoOf(after.modified_gmt) };
 }
 
-export async function setFeaturedImage(postId: number, file: { data: Uint8Array; filename: string; mime: string }, alt: string, caption?: string): Promise<{ mediaId: number; url: string; modifiedIso: string }> {
+export async function setFeaturedImage(postId: number, file: { data: Uint8Array; filename: string; mime: string }, alt: string, caption?: string, postType: string = WP_POST_TYPE): Promise<{ mediaId: number; url: string; modifiedIso: string }> {
   const media = await uploadMedia(file, alt, caption);
-  const { modifiedIso } = await attachFeaturedImage(postId, media.mediaId);
+  const { modifiedIso } = await attachFeaturedImage(postId, media.mediaId, postType);
   return { ...media, modifiedIso };
 }
