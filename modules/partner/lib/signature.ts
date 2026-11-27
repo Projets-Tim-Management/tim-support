@@ -1,4 +1,4 @@
-import { BORDER, FONT, SITE_URL, escape } from "@/core/lib/email-template";
+import { BORDER, FONT, LOGO_URL, SITE_URL, escape } from "@/core/lib/email-template";
 
 /**
  * Signature d'e-mail d'un partenaire : photo, nom, fonction, coordonnées.
@@ -25,6 +25,8 @@ export type PartnerSignature = {
   website?: string | null;
   /** URL de la photo / du logo (absolue ou relative au site). */
   photoUrl?: string | null;
+  /** Logo à la place de la photo (signature d'une équipe) : affiché tel quel, sans découpe ronde. */
+  logoUrl?: string | null;
 };
 
 /** Couleurs de la signature : marine TIM, comme la charte de la capture. */
@@ -54,6 +56,7 @@ export function renderSignature(sig: PartnerSignature): string {
 
   const role = [sig.jobTitle?.trim(), sig.company?.trim()].filter(Boolean).join(" | ");
   const photo = absolute(sig.photoUrl);
+  const logo = absolute(sig.logoUrl);
   const phone = sig.phone?.trim();
   const site = sig.website?.trim();
 
@@ -69,7 +72,12 @@ export function renderSignature(sig: PartnerSignature): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0;border-top:1px solid ${BORDER};padding-top:18px;">
   <tr>
     ${
-      photo
+      logo
+        ? `<td style="padding-right:16px;vertical-align:middle;">
+             <img src="${escape(logo)}" height="44" alt="${escape(sig.company?.trim() || name)}"
+                  style="display:block;height:44px;width:auto;border:0;" />
+           </td>`
+        : photo
         ? `<td style="padding-right:16px;vertical-align:middle;">
              <img src="${escape(photo)}" width="72" height="72" alt="${escape(name)}"
                   style="display:block;width:72px;height:72px;border-radius:50%;object-fit:cover;" />
@@ -131,5 +139,23 @@ export function signatureFromPartner(fiche: Record<string, unknown> | null | und
     phone: str(fiche.signaturePhone) ?? str(fiche.mobile) ?? str(fiche.phone),
     website: str(fiche.signatureWebsite),
     photoUrl: media && typeof media === "object" ? (media.url ?? null) : null,
+  };
+}
+
+/**
+ * La signature de l'ADRESSE DU SUPPORT (support@) : elle n'appartient à personne,
+ * donc aucune fiche partenaire ne la porte. Le logo TIM remplace la photo ;
+ * aucun numéro de téléphone (décision du 23/11/2026) ; le site vient de
+ * « Entreprise › Contact », affiché sans « https:// ».
+ */
+
+export function supportSignature(o: { website?: string | null } = {}): PartnerSignature {
+  const site = (o.website ?? "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  return {
+    name: "L'équipe Support",
+    jobTitle: "Service client",
+    company: "TIM Management",
+    website: site || "tim-management.co",
+    logoUrl: LOGO_URL,
   };
 }

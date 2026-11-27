@@ -48,7 +48,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://support.tim
 export const adminUrl = (path: string): string => `${SITE_URL.replace(/\/$/, "")}/admin${path}`;
 const REPLY_ENABLED = Boolean(process.env.REPLY_DOMAIN);
 
-const LOGO_URL =
+export const LOGO_URL =
   process.env.EMAIL_LOGO_URL ||
   "https://ytlg8jezeqmgptjq.public.blob.vercel-storage.com/email/logo-tim-support.png";
 

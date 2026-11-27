@@ -1432,6 +1432,21 @@
   color: var(--tim-muted);
 }
 
+.jr-gen__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+
+  code {
+    font-size: 0.75rem;
+    color: var(--tim-muted);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}
+
 .jr-gen__ko {
   margin: 0.5rem 0 0;
   font-size: 0.75rem;

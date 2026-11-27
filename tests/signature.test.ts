@@ -130,3 +130,23 @@ describe("fiche partenaire → signature", () => {
     expect(renderSignature(signatureFromPartner({ email: "x@y.fr" }))).toBe("");
   });
 });
+
+describe("supportSignature — la signature de l'adresse du support", () => {
+  it("signe « L'équipe Support », avec le logo à la place d'une photo ronde", async () => {
+    const { supportSignature } = await import("@/modules/partner/lib/signature");
+    const html = renderSignature(supportSignature({ website: "https://tim-management.co/" }));
+    expect(html).toMatch(/L(&#39;|&#x27;|')équipe Support/);
+    expect(html).toContain("Service client | TIM Management");
+    expect(html).not.toContain("tel:");
+    expect(html).toContain(">tim-management.co</a>");
+    expect(html).toContain('height="44"');
+    expect(html).not.toContain("border-radius:50%");
+  });
+
+  it("garde un site quand « Entreprise › Contact » est vide", async () => {
+    const { supportSignature } = await import("@/modules/partner/lib/signature");
+    const text = signatureText(supportSignature({ website: null }));
+    expect(text).not.toMatch(/\d{2} \d{2} \d{2}/);
+    expect(text).toContain("tim-management.co");
+  });
+});

@@ -24,6 +24,7 @@ type State = {
   lastLoginAt: string | null;
   invitationSentAt: string | null;
   hasRun: boolean;
+  loginUrl?: string;
 };
 
 const fmt = (iso?: string | null) =>
@@ -43,6 +44,7 @@ export function PortalAccessBox() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -95,6 +97,18 @@ export function PortalAccessBox() {
       setError("L'envoi a échoué. Réessayez.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const copyLink = async () => {
+    if (!state?.loginUrl) return;
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(state.loginUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("La copie a échoué : sélectionnez le lien affiché et copiez-le.");
     }
   };
 
@@ -161,6 +175,16 @@ export function PortalAccessBox() {
               : "Envoyer l'invitation"
             : "Ouvrir l'espace maintenant"}
       </button>
+
+      {/* Le lien à transmettre soi-même. Accès fermé : il mènerait à un code qui ne part jamais. */}
+      {state.active && state.loginUrl && (
+        <div className="jr-gen__link">
+          <button type="button" className="jr-btn" onClick={() => void copyLink()}>
+            {copied ? "Lien copié" : "Copier le lien de connexion"}
+          </button>
+          <code>{state.loginUrl}</code>
+        </div>
+      )}
 
       {done && <p className="jr-gen__done">{done}</p>}
       {error && <p className="jr-gen__ko">{error}</p>}
