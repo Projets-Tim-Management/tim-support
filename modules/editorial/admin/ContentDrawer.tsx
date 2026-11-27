@@ -445,6 +445,58 @@ function SerpPreview({ s, set, link, changed }: { s: ArticleState; set: (f: (p: 
 const TODO_STATUSES = ["a-relire", "a-verifier", "image", "pret", "programme", "publie", "a-rafraichir"];
 const longDate = (iso: unknown) => new Date(String(iso)).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
+/**
+ * L'image principale d'une fiche métier (20/11/2026) : créée dans Claude Design avec le prompt
+ * du support (charte « Fiches métiers — C Plein cadre »), déposée ici, envoyée dans WordPress.
+ */
+function JobImageCard({ doc, onImage }: { doc: Raw; onImage: () => void }) {
+  const hasImage = Boolean(doc.featuredImageUrl || doc.featuredMediaId);
+  const canUpload = Boolean(Number(doc.wpId));
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={`todo todo--${hasImage ? "publie" : "image"}`} aria-label="Image de la fiche">
+      <ul className="todo__list">
+        <li className={hasImage ? "is-ok" : "is-todo"}>
+          <span className="todo__mark">{hasImage ? "✓" : "!"}</span>
+          <span className="todo__label">Image</span>
+          <span className="todo__value">
+            {hasImage ? (
+              <>
+                {doc.featuredImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- vignette de la médiathèque WordPress
+                  <img className="todo__thumb" src={String(doc.featuredImageUrl)} alt="" />
+                ) : null}
+                <span>Posée sur la fiche dans WordPress.</span>
+              </>
+            ) : (
+              <span>{canUpload ? "Pas encore d'image : copiez le prompt pour Claude Design, puis déposez le fichier." : "La fiche n'est pas encore dans WordPress."}</span>
+            )}
+            {canUpload && (
+              <button type="button" className="imgp__link" onClick={() => setOpen((v) => !v)}>
+                {open ? "Fermer" : hasImage ? "Remplacer" : "Ajouter l'image"}
+              </button>
+            )}
+          </span>
+        </li>
+      </ul>
+      {open && canUpload && (
+        <div className="todo__image">
+          <ImagePanel
+            articleId={String(doc.id)}
+            kind="job-sheets"
+            canUpload
+            image={{ url: (doc.featuredImageUrl as string) ?? null, alt: (doc.imageAlt as string) ?? null, width: (doc.imageWidth as number) ?? null, bytes: (doc.imageBytes as number) ?? null, mime: (doc.imageMime as string) ?? null }}
+            onDone={() => {
+              setOpen(false);
+              onImage();
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ArticleTodo({ doc, status, unsaved, reviewer, setReviewer, errors, busy, onValidate, onPublish, onImage, detailAlerts, onAutoFix, onUseKeyword }: { doc: Raw; status: string; unsaved: number; reviewer: string; setReviewer: (v: string) => void; errors: string[]; busy: boolean; onValidate: (withoutImage?: boolean) => void; onPublish: () => void; onImage: () => void; detailAlerts?: string[]; onAutoFix: () => void; onUseKeyword: (k: string) => void }) {
   const hasImage = Boolean(doc.featuredImageUrl || doc.featuredMediaId);
   const perf = doc.performance as { verdict?: string; label?: string; why?: string; action?: string; suggestedKeyword?: string | null } | undefined;
@@ -1065,6 +1117,7 @@ export function ContentDrawer({ collection, id, onClose }: { collection: "articl
                 }}
               />
             )}
+            {!isArticle && <JobImageCard doc={doc} onImage={load} />}
             {(message || (showDiff && changes.length > 0)) && (
               <div className="cdx-notices">
                 {message && <p className={`cdx-msg${message.ok ? " is-ok" : " is-ko"}`}>{message.text}</p>}

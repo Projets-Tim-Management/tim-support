@@ -22,6 +22,11 @@ import { sessionSummary } from "@/modules/marketing/lib/journey";
  *
  * Pas d'événement d'agenda pour la tâche : le rendez-vous a déjà le sien,
  * créé par la phase de test, avec ses invités et son lien de visio.
+ *
+ * La DATE aussi est un seul fait (27/11/2026) : déplacer la tâche déplace le
+ * rendez-vous de la phase de test — donc l'événement d'agenda, et Google
+ * prévient les invités. Avant, seule la tâche bougeait : le client n'était pas
+ * prévenu, et la tâche reprenait son ancienne date au prochain enregistrement.
  */
 
 type RunLike = {
@@ -49,12 +54,14 @@ type TaskDoc = {
 export const JOURNEY_MEETINGS = [
   {
     step: "prise-en-main",
+    field: "sessionAt",
     title: "Session de prise en main",
     at: (r: RunLike) => r.sessionAt ?? null,
     where: (r: RunLike) => sessionSummary(r),
   },
   {
     step: "bilan",
+    field: "reviewAt",
     title: "Bilan de fin de test",
     at: (r: RunLike) => r.reviewAt ?? null,
     // Même lieu que la session, son propre lien de visio.
@@ -158,6 +165,40 @@ export const syncJourneyTasks: CollectionAfterChangeHook = async ({ doc, previou
     }
   }
   return doc;
+};
+
+/**
+ * Le déplacement demandé par une modification de tâche : le parcours, le champ du rendez-vous et sa nouvelle date — ou
+ * null (pas une tâche de rendez-vous, date inchangée ou vidée : vider la date n'annule pas le rendez-vous). Pur (testé).
+ */
+export function meetingMove(
+  originalDoc: { journeyRun?: unknown; journeyStep?: string | null; dueDate?: string | null } | null | undefined,
+  data: { dueDate?: string | null } | null | undefined,
+): { runId: number | string; field: "sessionAt" | "reviewAt"; at: string } | null {
+  const runId = refId(originalDoc?.journeyRun);
+  const meeting = JOURNEY_MEETINGS.find((m) => m.step === originalDoc?.journeyStep);
+  const at = data?.dueDate;
+  if (runId == null || !meeting || !at || sameInstant(at, originalDoc?.dueDate)) return null;
+  return { runId, field: meeting.field, at: new Date(at).toISOString() };
+}
+
+/**
+ * Historique → phase de test : déplacer la tâche déplace le rendez-vous. Avec la requête de la personne : les règles du
+ * créneau (une prise en main au plus tard le lundi de démarrage) s'appliquent, et leur refus empêche le déplacement.
+ */
+export const syncMeetingFromTask: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
+  if (operation !== "update") return data;
+  const ctx = (req.context ?? {}) as Record<string, unknown>;
+  if (ctx[JOURNEY_TASK_SYNC]) return data;
+  const move = meetingMove(originalDoc as never, data as never);
+  if (!move) return data;
+  try {
+    // Le drapeau : la phase de test ne réécrit pas la tâche en retour (elle porte déjà la bonne date).
+    await withFlag(req, () => req.payload.update({ collection: "journey-runs", id: move.runId, data: { [move.field]: move.at } as never, user: req.user, overrideAccess: false, req }));
+  } catch (err) {
+    throw new APIError((err as Error)?.message || "Le rendez-vous n'a pas pu être déplacé.", 400, undefined, true);
+  }
+  return data;
 };
 
 /**

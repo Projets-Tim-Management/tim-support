@@ -39,7 +39,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const r = applyObjectiveAction({ status: doc.status, steps: doc.steps ?? [] }, action, new Date());
   if (!r.ok) return NextResponse.json({ error: r.reason }, { status: 400 });
   // Un objectif reporté que la direction remet « cette semaine » (16/11/2026) : il repart, échéance vendredi.
-  const revived = doc.status === "reporte" && r.status === "a-faire" ? { dueDate: fridayOf(new Date()) } : {};
+  // Retiré par un agent puis remis : de même, et la raison du retrait s'efface.
+  const revived = (doc.status === "reporte" || doc.status === "abandonne") && r.status === "a-faire" ? { dueDate: fridayOf(new Date()), ...(doc.status === "abandonne" ? { verdict: null } : {}) } : {};
   await payload.update({ collection: "ai-team-objectives", id, data: { status: r.status, steps: r.steps, closedAt: r.closedAt, ...revived, ...(r.status === "abandonne" ? { slots: [] } : {}) } as never, overrideAccess: true });
   if (r.status === "abandonne" && doc.slots?.length) {
     const agenda = doc.member && typeof doc.member === "object" ? doc.member.calendarConnection : null;

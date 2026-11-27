@@ -30,6 +30,11 @@ const STATUSES: NoteStatus[] = ["active", "terminee", "abandonnee"];
 const MAX_OPS = 8;
 const MAX_TEXT = 500;
 const MAX_REASON = 600;
+/**
+ * Une consigne DE LA DIRECTION (25/11/2026), reconnue à sa raison : adressée à un membre, ou au chef pour tout son
+ * bureau. Elle s'applique à chaque travail, et seul l'écran de la direction la retire : le chef ne peut pas la modifier.
+ */
+export const DIRECTION_MARK = "Demandé par la direction";
 /** Ce que le chef relit de ses notes closes : les 60 derniers jours (une idée écartée peut revenir). */
 const CLOSED_DAYS = 60;
 
@@ -271,7 +276,7 @@ export async function writeCarnet(
 ): Promise<string[]> {
   if (!o.raw) return [];
   const [notes, team] = await Promise.all([o.notes ?? loadCarnet(payload, o.chiefId, o.now), o.team ?? teamOf(payload, o.chiefId)]);
-  const ops = normalizeOps(o.raw, { noteIds: new Set(notes.map((n) => n.id)), teamKeys: new Set(team.map((m) => m.key)) });
+  const ops = normalizeOps(o.raw, { noteIds: new Set(notes.filter((n) => n.reason !== DIRECTION_MARK).map((n) => n.id)), teamKeys: new Set(team.map((m) => m.key)) });
   if (!ops.length) return [];
   return applyCarnet(payload, { chiefId: o.chiefId, ops, notes, team, origin: o.origin, sourceMessage: o.sourceMessage, now: o.now });
 }
@@ -283,8 +288,12 @@ export async function writeCarnet(
 export async function consignesFor(payload: Payload, memberKey: string): Promise<string[]> {
   const member = await memberByKey<Raw>(payload, memberKey).catch(() => undefined);
   if (!member) return [];
-  const res = await payload.find({ collection: "ai-team-notes", where: { and: [{ target: { equals: member.id } }, { kind: { equals: "consigne" } }, { status: { equals: "active" } }] }, sort: "createdAt", limit: 12, depth: 1, overrideAccess: true }).catch(() => null);
+  // Les siennes, et celles que la direction a données à tout son bureau (adressées à son chef).
+  const chiefId = member.chief != null ? idOf(member.chief) : null;
+  const mine = { target: { equals: member.id } };
+  const res = await payload.find({ collection: "ai-team-notes", where: { and: [chiefId != null ? { or: [mine, { and: [{ target: { equals: chiefId } }, { reason: { equals: DIRECTION_MARK } }] }] } : mine, { kind: { equals: "consigne" } }, { status: { equals: "active" } }] }, sort: "createdAt", limit: 60, depth: 1, overrideAccess: true }).catch(() => null);
   return ((res?.docs ?? []) as unknown as Raw[]).map((d) => {
+    if (d.reason === DIRECTION_MARK) return `Consigne de la DIRECTION (${new Date(String(d.createdAt)).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}) : ${String(d.text)}`;
     const chief = (d.member && typeof d.member === "object" ? (d.member as Raw).name : null) ?? "ton chef";
     const when = new Date(String(d.createdAt)).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
     return `Consigne de ${chief} (${when}) : ${String(d.text)}${d.reason ? ` — ${String(d.reason)}` : ""}`;
@@ -293,5 +302,5 @@ export async function consignesFor(payload: Payload, memberKey: string): Promise
 
 /** Le paragraphe joint à la consigne d'un sous-agent ; vide sans consigne. Pure. */
 export function consignesBlock(lines: string[]): string {
-  return lines.length ? `\n\nLES CONSIGNES DE TON CHEF, à appliquer dans ce travail (elles priment sur tes habitudes ; si l'une te semble contredite par les chiffres, applique-la quand même et dis-le dans ton rendu) :\n${lines.map((l) => `- ${l}`).join("\n")}` : "";
+  return lines.length ? `\n\nLES CONSIGNES DE LA DIRECTION ET DE TON CHEF, à appliquer dans ce travail (elles priment sur tes habitudes, celles de la direction sur tout le reste ; si l'une te semble contredite par les chiffres, applique-la quand même et dis-le dans ton rendu) :\n${lines.map((l) => `- ${l}`).join("\n")}` : "";
 }

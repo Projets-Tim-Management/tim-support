@@ -25,7 +25,8 @@ import { reserveChiefReview } from "@/modules/ai-team/lib/stale";
 import { loadBriefBlock } from "@/modules/ai-team/lib/brief";
 import { applyGoalUpdates, GOAL_FORMAT, GOAL_RULES, goalsForChief, horizonsOf, humanActionsToJudge, writeVerdict } from "@/modules/ai-team/lib/roadmap";
 import { SEO_VEILLE_KEYS } from "@/modules/ai-team/lib/veille-domains";
-import { CARNET_FORMAT, carnetForModel, carnetRules, loadCarnet, splitCarnet, teamOf, writeCarnet } from "@/modules/ai-team/lib/notebook";
+import { consignesBlock, consignesFor, CARNET_FORMAT, carnetForModel, carnetRules, loadCarnet, splitCarnet, teamOf, writeCarnet } from "@/modules/ai-team/lib/notebook";
+import { controlObjectives } from "@/modules/ai-team/lib/seo-control";
 
 /**
  * LES OBJECTIFS DE LA SEMAINE de Sergey, directeur SEO & GEO (équipe SEO/GEO,
@@ -59,6 +60,8 @@ const SEO_HOUR = 7;
 const DEFAULT_HOURS = 5;
 const MAX_OBJECTIVES = 5;
 const MAX_STEPS = 8;
+/** Au-delà (depuis le début du travail), le contrôle avant envoi est abandonné : il reste à poser les objectifs et l'agenda. */
+const CONTROL_DEADLINE_MS = 255_000;
 export const SEO_MARK = "🎯 Objectifs de la semaine";
 /** Une revue de moins de 4 jours suffit : le lundi, pas de nouvelle revue si la direction en a lancé une jeudi. */
 const MIN_DAYS_BETWEEN = 4;
@@ -300,7 +303,8 @@ export async function notifyMargaux(payload: Payload, items: string[], from: str
 export type SeoWeeklyResult = { status: "faite" | "pas-encore" | "deja-faite" | "pause" | "echec"; message?: string; objectives?: number; booked?: number; costEur?: number };
 
 /** La revue de la semaine : due le lundi dès 7 h (Paris), une fois par semaine — ou tout de suite avec `force`. */
-export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?: boolean; call?: WebCall; overDailyCap?: boolean } = {}): Promise<SeoWeeklyResult> {
+export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?: boolean; call?: WebCall; overDailyCap?: boolean; control?: typeof controlObjectives } = {}): Promise<SeoWeeklyResult> {
+  const startedAt = Date.now();
   const now = opts.now ?? new Date();
   const p = parisNow(now);
   // Le plan : les cinq prochains jours ouvrés ; il porte la date de son premier jour.
@@ -331,6 +335,8 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
   try {
     const capacityMin = Math.round((typeof chief.weeklyHours === "number" && chief.weeklyHours > 0 ? chief.weeklyHours : DEFAULT_HOURS) * 60);
     const [base, notes, crew, mastery, road, humanToJudge] = await Promise.all([seoWeeklyData(payload, now, chief.id, days, capacityMin), loadCarnet(payload, chief.id, now), teamOf(payload, chief.id), loadTeamMastery(payload, null, now, undefined, { keys: SEO_MASTERY_KEYS }), goalsForChief(payload, "seo", now), humanActionsToJudge(payload, "seo", now)]);
+    // Les consignes de la direction : jointes à sa revue, et opposées à ses objectifs avant envoi.
+    const consignes = await consignesFor(payload, SEO_CHIEF).catch(() => [] as string[]);
     const goalIds = new Set(road.mesObjectifsAHorizon.map((g) => g.id));
     const data = { ...base, feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge, monCarnet: carnetForModel(notes, crew), maitriseDeLEquipe: SEO_MASTERY_KEYS.flatMap((k) => (mastery[k] ? [masteryForModel(mastery[k])] : [])) };
     const user = `<donnees>\n${JSON.stringify(data).replace(/<\/?donnees>/g, "")}\n</donnees>\n\nFixe les objectifs du ${dayLabel(days[0])} au ${dayLabel(days[days.length - 1])}.`;
@@ -343,7 +349,7 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
         CARNET_FORMAT,
         GOAL_RULES,
         `Pour la feuille de route, ajoute à ta réponse : ${GOAL_FORMAT}`,
-      ].join("\n") + (await loadBriefBlock(payload)),
+      ].join("\n") + (await loadBriefBlock(payload)) + consignesBlock(consignes),
       user,
       kind: "seo",
       detail: `revue des objectifs (${chief.name}, SEO/GEO)`,
@@ -362,6 +368,13 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
       await finish(`${mark} : je n'ai pas pu préparer vos objectifs cette fois. Relancez la revue, ou écrivez-moi.`, run.costEur);
       return { status: "echec", message: "Réponse du modèle inutilisable.", costEur: run.costEur };
     }
+
+    // Le contrôle avant envoi (lib/seo-control) : chaque constat face aux pages du site lues à l'instant. Un appel simulé
+    // (tests) ne lit pas le web.
+    // Le réveil a 5 minutes : le contrôle n'a que le temps qui reste, sinon les objectifs passent sans lui (et c'est dit).
+    const left = CONTROL_DEADLINE_MS - (Date.now() - startedAt);
+    const check = opts.call && !opts.control ? null : await Promise.race([(opts.control ?? controlObjectives)(payload, { objectives: parsed.objectives, consignes, now }), new Promise<Awaited<ReturnType<typeof controlObjectives>>>((r) => setTimeout(() => r({ kept: parsed.objectives, questions: [], dropped: [], costEur: 0, checked: false }), Math.max(0, left)))]);
+    if (check) parsed.objectives = check.kept;
 
     // Ce que Sergey a vu côté publicité payante va à Mark : une note « à suivre » dans son carnet, tranchée à sa revue.
     if (parsed.paid.length) await notifyMargaux(payload, parsed.paid, chief.name, now);
@@ -395,6 +408,13 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
         }),
       ),
     );
+
+    // Ce que le contrôle a changé en question : une question fermée à la direction, pas une tâche.
+    for (const q of check?.questions ?? []) {
+      await payload
+        .create({ collection: "ai-team-requests", data: { member: chief.id, kind: "question", status: "ouverte", title: q.title, why: q.why || q.title, question: q.question, steps: [], origin: "revue", channel: "seo", proposedBy: q.proposedBy } as never, overrideAccess: true })
+        .catch((e) => payload.logger.warn(`[équipe IA] question de ${chief.name} : ${e instanceof Error ? e.message : String(e)}`));
+    }
 
     // Les verdicts : ce qu'ont donné les objectifs faits il y a au moins deux semaines.
     const verdicts = parseObjectiveVerdicts(answer, new Set([...data.objectifsAJuger.map((o) => o.id), ...humanToJudge.map((a) => a.id)]));
@@ -430,7 +450,7 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
     const noted = await writeCarnet(payload, { chiefId: chief.id, raw, origin: "revue", sourceMessage: placeholder.id, now, notes, team: crew });
     const goals = await applyGoalUpdates(payload, { team: "seo", chiefId: chief.id, raw: horizonsOf(answer), now }).catch(() => ({ proposed: 0, points: 0 }));
     if (noted.length) await payload.update({ collection: "ai-team-messages", id: placeholder.id, data: { noted } as never, overrideAccess: true });
-    await finish(`${mark}\n\n${parsed.synthese}\n\n✅ ${parsed.objectives.length} objectif${parsed.objectives.length > 1 ? "s" : ""} d'ici ${dayLabel(days[days.length - 1])}, dans vos ${hours} h.\n${agendaLine}${verdicts.length ? `\n📏 ${verdicts.length} objectif${verdicts.length > 1 ? "s" : ""} passé${verdicts.length > 1 ? "s" : ""} jugé${verdicts.length > 1 ? "s" : ""} sur ses résultats.` : ""}${goals.proposed ? `\n🗺️ ${goals.proposed} objectif${goals.proposed > 1 ? "s" : ""} à 3, 6 ou 12 mois proposé${goals.proposed > 1 ? "s" : ""} : à valider dans la Feuille de route.` : ""}`, run.costEur);
+    await finish(`${mark}\n\n${parsed.synthese}\n\n✅ ${parsed.objectives.length} objectif${parsed.objectives.length > 1 ? "s" : ""} d'ici ${dayLabel(days[days.length - 1])}, dans vos ${hours} h.${!check ? "" : !check.checked ? "\n⚠️ Le contrôle de mes constats face aux pages du site n'a pas pu se faire cette fois." : `${check.dropped.length ? `\n🔎 Écarté${check.dropped.length > 1 ? "s" : ""} au contrôle : ${check.dropped.map((d) => `« ${d.title} » (${d.reason})`).join(" ; ")}` : ""}${check.questions.length ? `\n❓ ${check.questions.length} question${check.questions.length > 1 ? "s" : ""} pour vous dans « Mes tâches ».` : ""}`}\n${agendaLine}${verdicts.length ? `\n📏 ${verdicts.length} objectif${verdicts.length > 1 ? "s" : ""} passé${verdicts.length > 1 ? "s" : ""} jugé${verdicts.length > 1 ? "s" : ""} sur ses résultats.` : ""}${goals.proposed ? `\n🗺️ ${goals.proposed} objectif${goals.proposed > 1 ? "s" : ""} à 3, 6 ou 12 mois proposé${goals.proposed > 1 ? "s" : ""} : à valider dans la Feuille de route.` : ""}`, run.costEur);
     return { status: "faite", objectives: parsed.objectives.length, booked, costEur: run.costEur };
   } catch (e) {
     const why = e instanceof WebRunError || e instanceof Error ? e.message : "un incident technique";

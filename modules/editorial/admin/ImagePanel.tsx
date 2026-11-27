@@ -7,11 +7,13 @@ import { useEffect, useState } from "react";
  *  1. « Copier le prompt de l'image » : le prompt de la charte, rempli avec la catégorie (la
  *     couleur), le H1, le mot-clé et les points clés de l'article ;
  *  2. « Déposer l'image » : le WebP de Claude Design, avec son texte alternatif et sa légende.
- * Utilisé dans le tiroir et sur la fiche de l'article.
+ * Utilisé dans le tiroir et sur la fiche de l'article ; depuis le 20/11/2026 aussi pour les fiches
+ * métier (`kind="job-sheets"`, charte « Fiches métiers — C Plein cadre »).
  */
 type Info = { url?: string | null; alt?: string | null; width?: number | null; bytes?: number | null; mime?: string | null };
 
-export function ImagePanel({ articleId, canUpload, image, onDone }: { articleId: number | string; canUpload: boolean; image: Info; onDone: () => void }) {
+export function ImagePanel({ articleId, kind = "articles", canUpload, image, onDone }: { articleId: number | string; kind?: "articles" | "job-sheets"; canUpload: boolean; image: Info; onDone: () => void }) {
+  const isJob = kind === "job-sheets";
   // Routes Next (app/(frontend)/api/admin/…), pas des endpoints Payload : adresse en « /api », pas « /payload-api ».
   const [prompt, setPrompt] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
@@ -25,7 +27,7 @@ export function ImagePanel({ articleId, canUpload, image, onDone }: { articleId:
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
   const loadPrompt = async () => {
-    const res = await fetch(`/api/admin/articles/${articleId}/image-prompt`, { credentials: "include" });
+    const res = await fetch(`/api/admin/${kind}/${articleId}/image-prompt`, { credentials: "include" });
     const out = (await res.json()) as { prompt?: string; suggestions?: { alt: string; caption: string }; error?: string };
     if (!res.ok || !out.prompt) throw new Error(out.error ?? `Erreur ${res.status}`);
     setPrompt(out.prompt);
@@ -86,7 +88,7 @@ export function ImagePanel({ articleId, canUpload, image, onDone }: { articleId:
       body.append("file", file);
       body.append("alt", alt);
       body.append("caption", caption);
-      const res = await fetch(`/api/admin/articles/${articleId}/image`, { method: "POST", credentials: "include", body });
+      const res = await fetch(`/api/admin/${kind}/${articleId}/image`, { method: "POST", credentials: "include", body });
       const out = (await res.json().catch(() => ({}))) as { error?: string; scheduledAt?: string | null; converted?: boolean; pendingValidation?: boolean };
       if (!res.ok) throw new Error(out.error ?? `Erreur ${res.status}`);
       if (out.pendingValidation) setMsg({ text: `Image enregistrée dans la médiathèque WordPress${out.converted ? " (convertie au format de la charte)" : ""}. Elle sera posée sur l'article quand vous validerez le texte.`, ok: true });
@@ -137,7 +139,7 @@ export function ImagePanel({ articleId, canUpload, image, onDone }: { articleId:
                   ⬆
                 </span>
                 <strong>{canUpload ? "Glissez l'image de Claude Design ici" : "Pas encore d'image"}</strong>
-                <small>{canUpload ? "ou cliquez pour choisir · WebP 1920 × 1080, moins de 200 Ko" : "Le dépôt s'ouvre une fois l'article rédigé."}</small>
+                <small>{canUpload ? "ou cliquez pour choisir · WebP 1920 × 1080, moins de 200 Ko" : isJob ? "Le dépôt s'ouvre une fois la fiche publiée." : "Le dépôt s'ouvre une fois l'article rédigé."}</small>
               </span>
             )}
           </label>
@@ -156,7 +158,7 @@ export function ImagePanel({ articleId, canUpload, image, onDone }: { articleId:
           <div className="imgp__prompt-box">
             <div>
               <strong>Prompt Claude Design</strong>
-              <small>Catégorie, H1, mot-clé et points clés de l'article.</small>
+              <small>{isJob ? "Secteur (la couleur), H1, métier et points clés de la fiche." : "Catégorie, H1, mot-clé et points clés de l'article."}</small>
             </div>
             <div className="imgp__prompt-actions">
               <button type="button" className="cdx-btn cdx-btn--primary cdx-btn--sm" onClick={copy}>

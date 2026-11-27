@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { hasAdminRole } from "@/core/access";
+import { SITE_URL } from "@/core/lib/email-template";
 import { payloadClient } from "@/core/payload-client";
 import { findOpenRun, sendJourneyEmail } from "@/modules/marketing/lib/send";
 import { INVITATION_KEY, buildStandaloneInvitation } from "@/modules/marketing/lib/portal-invite";
@@ -28,6 +29,8 @@ import { INVITATION_KEY, buildStandaloneInvitation } from "@/modules/marketing/l
  */
 
 const KEY = INVITATION_KEY;
+const PORTAL_LOGIN = "/espace-client";
+const PORTAL_DOSSIER = "/espace-client/dossier";
 
 type Account = {
   id: number | string;
@@ -79,6 +82,9 @@ export async function GET(req: Request) {
     // quand il y en a un, sinon la date posée sur l'accès par l'envoi isolé.
     invitationSentAt: rows.find((e) => e.key === KEY)?.sentAt ?? account?.invitationSentAt ?? null,
     hasRun: Boolean(run),
+    // Le lien à transmettre soi-même (téléphone, SMS) : l'adresse, le code, puis le
+    // dossier. Aucun secret dedans — sans accès ouvert, aucun code ne part.
+    loginUrl: `${SITE_URL.replace(/\/$/, "")}${PORTAL_LOGIN}?next=${PORTAL_DOSSIER}`,
   });
 }
 

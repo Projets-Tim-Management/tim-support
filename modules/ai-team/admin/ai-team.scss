@@ -1562,6 +1562,97 @@ button.mt-step__node:hover:not(:disabled) {
   }
 }
 
+/* ─── Parler aux agents (tête de « Mes tâches ») ────────────────────────── */
+.mt-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-bottom: 1.2rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--tim-border);
+  border-radius: var(--tim-radius);
+  background: var(--tim-white);
+}
+.mt-agents__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--tim-foreground);
+}
+.mt-agents__head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--tim-muted);
+}
+.mt-agents__to,
+.mt-agents__bar,
+.mt-agents__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mt-agents__to label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mt-agents__to select,
+.mt-agents__text {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--tim-border);
+  border-radius: var(--tim-radius-sm);
+  background: var(--tim-white);
+  color: var(--tim-foreground);
+  font: inherit;
+  font-size: 0.88rem;
+  max-width: 100%;
+}
+.mt-agents__text {
+  width: 100%;
+  resize: vertical;
+
+  &:focus {
+    outline: 2px solid var(--tim-primary-light);
+    border-color: var(--tim-primary);
+  }
+}
+.mt-agents__who small {
+  font-size: 0.78rem;
+  color: var(--tim-muted);
+}
+.mt-agents__replies,
+.mt-agents__rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mt-agents__reply {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--tim-radius-sm);
+  background: var(--tim-surface);
+
+  > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 0.88rem;
+    white-space: pre-line;
+  }
+}
+.mt-agents__rules li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.8rem;
+  font-size: 0.83rem;
+}
+
 /* Organigramme en rangées : chefs de canal, mesure, studio */
 .ait-org__group {
   display: flex;

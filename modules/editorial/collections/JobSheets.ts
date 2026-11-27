@@ -91,7 +91,7 @@ export const JobSheets: CollectionConfig = {
   labels: { singular: "Fiche métier", plural: "Fiches métier" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "status", "scoreSeo", "scoreGeo", "scoreCoverage", "rome", "gscClicks", "figuresUpdatedAt"],
+    defaultColumns: ["featuredImageUrl", "title", "status", "scoreSeo", "scoreGeo", "scoreCoverage", "rome", "gscClicks", "figuresUpdatedAt"],
     listSearchableFields: ["title", "slug", "rome"],
     group: "Éditorial",
     pagination: { defaultLimit: 50 },
@@ -133,6 +133,15 @@ export const JobSheets: CollectionConfig = {
     { name: "seoDescription", type: "textarea", label: "Méta description (Yoast)", admin: { position: "sidebar", readOnly: true } },
     { name: "wpFocusKeyword", type: "text", label: "Mot-clé Yoast", admin: { position: "sidebar", readOnly: true } },
     { name: "publishedAt", type: "date", label: "Publiée le", index: true, admin: { position: "sidebar", ...roWp, date: { displayFormat: "dd/MM/yyyy" } } },
+    // L'image principale (20/11/2026) : créée dans Claude Design, déposée dans le tiroir, envoyée dans WordPress.
+    { name: "featuredImageUrl", type: "text", label: "Image", admin: { position: "sidebar", readOnly: true, components: { Cell: "/modules/editorial/admin/ThumbCell#ThumbCell" } } },
+    { name: "featuredMediaId", type: "number", admin: { hidden: true } },
+    { name: "imageAlt", type: "text", label: "Texte alternatif de l'image", admin: { position: "sidebar", readOnly: true } },
+    { name: "imageCaption", type: "text", admin: { hidden: true } },
+    { name: "imageMime", type: "text", admin: { hidden: true } },
+    { name: "imageWidth", type: "number", admin: { hidden: true } },
+    { name: "imageBytes", type: "number", admin: { hidden: true } },
+    { name: "imageFile", type: "text", admin: { hidden: true } },
     {
       type: "tabs",
       tabs: [

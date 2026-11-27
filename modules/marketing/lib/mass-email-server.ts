@@ -2,7 +2,8 @@ import type { Payload } from "payload";
 
 import { partnerIdOf } from "@/core/access";
 import { MASS_EMAIL_TEMPLATES, type MassEmailTemplate } from "@/modules/marketing/lib/mass-email";
-import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
+import { renderSignature, signatureFromPartner, signatureText, supportSignature } from "@/modules/partner/lib/signature";
+import { supportAddress } from "@/core/lib/team-emails";
 import { getDomainStatus, getSenders } from "@/modules/support/lib/brevo";
 
 /**
@@ -77,9 +78,21 @@ async function partnerForAddress(payload: Payload, email: string): Promise<numbe
   return fiche?.docs[0]?.id ?? null;
 }
 
-/** Signature à poser pour un envoi depuis `senderEmail` (repli : le compte connecté). */
+/**
+ * Signature à poser pour un envoi depuis `senderEmail`. Une fiche liée à l'adresse
+ * signe ; sinon l'adresse du support signe « L'équipe Support » ; sinon le compte connecté.
+ */
 export async function signatureForSender(payload: Payload, senderEmail: string | null | undefined, user: unknown) {
-  const partnerId = senderEmail ? await partnerForAddress(payload, senderEmail.trim().toLowerCase()) : null;
+  const email = senderEmail?.trim().toLowerCase() || null;
+  const partnerId = email ? await partnerForAddress(payload, email) : null;
+  // support@ sur chaque domaine (.co, .fr), et l'adresse réglée dans « E-mails de l'équipe ».
+  if (partnerId == null && email && (email.startsWith("support@") || email === (await supportAddress(payload)).toLowerCase())) {
+    const company = (await payload.findGlobal({ slug: "company-settings" as never, depth: 0, overrideAccess: true }).catch(() => null)) as {
+      website?: string | null;
+    } | null;
+    const sig = supportSignature({ website: company?.website });
+    return { html: renderSignature(sig), text: signatureText(sig) };
+  }
   return signatureOf(payload, partnerId != null ? { partner: partnerId } : user);
 }
 

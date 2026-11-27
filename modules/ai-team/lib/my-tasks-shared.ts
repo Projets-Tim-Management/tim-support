@@ -28,7 +28,9 @@ export type MyTask = {
   form: "a-faire" | "question";
   title: string;
   /** « reporte » : un objectif de Sergey non fini à la fin de sa semaine, qu'il a repris ou mis de côté. */
-  status: "a-faire" | "en-cours" | "fait" | "reporte";
+  status: "a-faire" | "en-cours" | "fait" | "reporte" | "retire";
+  /** Une tâche retirée par un agent ou par le ménage : pourquoi. */
+  retiredWhy?: string | null;
   /** Un objectif reporté : le titre de l'objectif de cette semaine qui le reprend ; null s'il a été mis de côté. */
   carriedOver?: string | null;
   /** L'échéance (AAAA-MM-JJ), s'il y en a une. Une demande d'un chef n'en a pas : elle est pour maintenant. */
@@ -58,7 +60,7 @@ export type MyTask = {
   campaign: string | null;
 };
 
-export type TaskGroup = "retard" | "semaine" | "plus-tard" | "fait" | "reportees";
+export type TaskGroup = "retard" | "semaine" | "plus-tard" | "fait" | "reportees" | "retirees";
 
 /** Le dimanche (AAAA-MM-JJ) de la semaine d'un jour. */
 const sundayOf = (today: string) => {
@@ -76,6 +78,7 @@ export const mondayOf = (today: string) => {
 export function groupOf(t: MyTask, today: string): TaskGroup {
   if (t.status === "fait") return "fait";
   if (t.status === "reporte") return "reportees";
+  if (t.status === "retire") return "retirees";
   if (t.due && t.due < today) return "retard";
   if (!t.due || t.due <= sundayOf(today)) return "semaine";
   return "plus-tard";

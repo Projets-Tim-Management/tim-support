@@ -61,6 +61,7 @@ export function buildMyTasks(input: MyTasksInput): MyTask[] {
     const chief = OFFICES[category].chief;
     const question = r.kind === "question";
     const open = r.status === "ouverte";
+    const retired = r.status === "retiree";
     tasks.push({
       ...empty,
       id: `r${r.id}`,
@@ -68,7 +69,8 @@ export function buildMyTasks(input: MyTasksInput): MyTask[] {
       category,
       form: question ? "question" : "a-faire",
       title: String(r.title ?? ""),
-      status: open ? "a-faire" : "fait",
+      status: open ? "a-faire" : retired ? "retire" : "fait",
+      ...(retired ? { retiredWhy: str(r.answer) } : {}),
       due: null,
       at: String(r.createdAt),
       doneAt: open ? null : (str(r.closedAt) ?? String(r.createdAt)),
@@ -87,10 +89,11 @@ export function buildMyTasks(input: MyTasksInput): MyTask[] {
   }
 
   const serge = OFFICES.seo.chief;
-  const live = input.objectives.filter((o) => o.status !== "reporte");
+  const live = input.objectives.filter((o) => o.status !== "reporte" && o.status !== "abandonne");
   for (const o of input.objectives) {
     const done = o.status === "fait";
     const reported = o.status === "reporte";
+    const retired = o.status === "abandonne";
     tasks.push({
       ...empty,
       id: `o${o.id}`,
@@ -98,7 +101,8 @@ export function buildMyTasks(input: MyTasksInput): MyTask[] {
       category: "seo",
       form: "a-faire",
       title: String(o.title ?? ""),
-      status: done ? "fait" : reported ? "reporte" : "a-faire",
+      status: done ? "fait" : reported ? "reporte" : retired ? "retire" : "a-faire",
+      ...(retired ? { retiredWhy: str(o.verdict) } : {}),
       ...(reported ? { carriedOver: takenOverBy(o, live) } : {}),
       due: day(o.dueDate),
       at: String(o.createdAt ?? o.week ?? ""),
@@ -113,7 +117,7 @@ export function buildMyTasks(input: MyTasksInput): MyTask[] {
       page: str(o.page),
       minutes: typeof o.minutes === "number" ? o.minutes : null,
       steps: stepsOf(o.steps),
-      stepsCheckable: !done && !reported,
+      stepsCheckable: !done && !reported && !retired,
       slots: (Array.isArray(o.slots) ? (o.slots as Raw[]) : []).flatMap((s) => (s.start && s.end ? [{ start: String(s.start), end: String(s.end), link: str(s.link) }] : [])),
       goal: goalOf(o.goal),
     });
@@ -220,10 +224,10 @@ export async function loadMyTasks(payload: Payload, now = new Date()): Promise<{
   const since = new Date(now.getTime() - 14 * DAY_MS).toISOString();
   const safe = (p: Promise<{ docs: unknown[] }>) => p.then((r) => r.docs as Raw[]).catch(() => [] as Raw[]);
   const [requests, objectives, actions, members, goals, campaigns, pendingCreatives, proposedActions] = await Promise.all([
-    safe(payload.find({ collection: "ai-team-requests", where: { or: [{ status: { equals: "ouverte" } }, { and: [{ status: { in: ["faite", "repondue"] } }, { closedAt: { greater_than_equal: since } }] }] }, sort: "-createdAt", limit: 200, depth: 0, overrideAccess: true })),
+    safe(payload.find({ collection: "ai-team-requests", where: { or: [{ status: { equals: "ouverte" } }, { and: [{ status: { in: ["faite", "repondue"] } }, { closedAt: { greater_than_equal: since } }] }, { and: [{ status: { equals: "retiree" } }, { closedAt: { greater_than_equal: since } }, { answer: { like: "Retirée" } }] }] }, sort: "-createdAt", limit: 200, depth: 0, overrideAccess: true })),
     // Les objectifs reportés (non finis à la fin de la semaine de Sergey) : ces 14 derniers jours, pour qu'aucun ne
     // disparaisse sans que la direction le voie (16/11/2026).
-    safe(payload.find({ collection: "ai-team-objectives", where: { or: [{ status: { equals: "a-faire" } }, { and: [{ status: { in: ["fait", "reporte"] } }, { closedAt: { greater_than_equal: since } }] }] }, sort: "rank", ...common })),
+    safe(payload.find({ collection: "ai-team-objectives", where: { or: [{ status: { equals: "a-faire" } }, { and: [{ status: { in: ["fait", "reporte"] } }, { closedAt: { greater_than_equal: since } }] }, { and: [{ status: { equals: "abandonne" } }, { closedAt: { greater_than_equal: since } }, { verdict: { like: "Retirée par" } }] }] }, sort: "rank", ...common })),
     safe(payload.find({ collection: "ai-team-actions", where: { or: [{ status: { in: ["prevue", "en-cours"] } }, { and: [{ status: { equals: "faite" } }, { doneDate: { greater_than_equal: since } }] }] }, sort: "plannedDate", ...common })),
     safe(payload.find({ collection: "ai-team-members", ...common, select: { key: true, name: true, jobTitle: true, engineRoles: true, chief: true } as never })),
     safe(payload.find({ collection: "ai-team-goals", ...common, select: { title: true } as never })),

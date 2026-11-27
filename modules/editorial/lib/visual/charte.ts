@@ -49,7 +49,8 @@ export const MOTIF_LABEL: Record<Motif, string> = {
   repas: "une assiette et des couverts",
 };
 
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// « œ » et « æ » n'ont pas de forme décomposée : sans ça, « manœuvre » donnerait « man-uvre ».
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/æ/g, "ae").replace(/Æ/g, "Ae").toLowerCase();
 
 /** La catégorie d'un article : sa thématique (numéro), affinée par le titre. Pure (testée). */
 export function categoryOf(themeNumber: number | null | undefined, title: string): Category {

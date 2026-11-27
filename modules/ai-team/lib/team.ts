@@ -350,7 +350,7 @@ export const AI_TEAM_SEED: TeamSeed[] = [
     engineRoles: [],
     portrait: "pipeline",
     specialty:
-      "Lit chaque lundi matin le pipeline : les nouveaux leads sans réponse, les affaires qui stagnent (au-delà du temps que les affaires gagnées ont passé à la même étape), les affaires sans prochaine étape. Il propose à Jordan au plus cinq relances pour la semaine, chacune avec le message ou le script d'appel prêt ; elle choisit ce qui remonte à la direction. Il n'envoie rien lui-même.",
+      "Lit chaque lundi matin le pipeline : les nouveaux leads sans réponse, les affaires qui stagnent (au-delà du temps que les affaires gagnées ont passé à la même étape), les affaires sans prochaine étape. Il propose à Jordan au plus cinq relances pour la semaine, chacune avec le message ou le script d'appel prêt ; il choisit ce qui remonte à la direction. Il n'envoie rien lui-même.",
     personality: "Calme et précis : une relance apporte toujours quelque chose, jamais « je me permets de revenir vers vous ».",
   },
   {

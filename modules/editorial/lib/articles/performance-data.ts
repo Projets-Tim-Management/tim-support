@@ -1,5 +1,7 @@
 import type { Payload } from "payload";
 
+import { cached } from "@/modules/analytics/lib/seo-cache";
+
 import { keywordKey } from "@/modules/editorial/lib/competitors/content";
 import { serpContextOf, type SerpContext } from "@/modules/editorial/lib/articles/performance";
 
@@ -34,6 +36,9 @@ export const serpOfArticle = (map: Map<string, SerpContext>, a: Record<string, u
 /** Le même chargement, gardé le temps d'une requête HTTP (contexte de la requête Payload). */
 export function forRequest(req: { payload: Payload; context?: Record<string, unknown> }): Promise<Map<string, SerpContext>> {
   const ctx = (req.context ??= {});
-  if (!ctx.serpContexts) ctx.serpContexts = loadSerpContexts(req.payload).catch(() => new Map<string, SerpContext>());
+  // Gardé aussi 10 minutes d'une requête à l'autre (27/11/2026) : ce champ se calcule à CHAQUE lecture d'un article
+  // publié — les tâches de fond en lisent toutes les cinq minutes —, et chaque fois toute la table (top 10, sources
+  // des IA) sortait de la base. Les chiffres ne changent qu'une fois par heure au plus.
+  if (!ctx.serpContexts) ctx.serpContexts = cached("serp-contexts", 10 * 60_000, () => loadSerpContexts(req.payload)).catch(() => new Map<string, SerpContext>());
   return ctx.serpContexts as Promise<Map<string, SerpContext>>;
 }

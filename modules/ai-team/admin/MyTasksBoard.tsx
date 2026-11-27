@@ -23,6 +23,8 @@ const GROUPS: { key: TaskGroup; label: string; icon: string; empty?: string }[] 
   { key: "fait", label: "Fait ces 14 derniers jours", icon: "✅" },
   // Ce que Sergey n'a pas vu finir et a reporté : repris cette semaine ou mis de côté — rien ne disparaît sans être vu.
   { key: "reportees", label: "Reportées la semaine passée", icon: "↪️" },
+  // Ce que les agents ou le ménage ont retiré : la raison, et de quoi la remettre.
+  { key: "retirees", label: "Retirées ces 14 derniers jours", icon: "🗑️" },
 ];
 
 const dayFr = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -81,7 +83,8 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
   const lead = texts.find((b) => b.label !== "Ce que fait le mieux classé" && b.label !== "Ce qu'on mesurera");
   const more = texts.filter((b) => b !== lead);
   const reported = t.status === "reporte";
-  const checkable = t.source !== "a-valider" && t.form === "a-faire" && !reported;
+  const retired = t.status === "retire";
+  const checkable = t.source !== "a-valider" && t.form === "a-faire" && !reported && !retired;
 
   const send = async (gesture: Parameters<typeof call>[1], optimistic?: () => void, rollback?: () => void) => {
     setBusy(true);
@@ -130,7 +133,7 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
           </button>
         ) : (
           <span className="mt-check mt-check--fixed" aria-hidden>
-            {t.source === "a-valider" ? "↗" : reported ? "↪" : done ? "✓" : "?"}
+            {t.source === "a-valider" ? "↗" : retired ? "×" : reported ? "↪" : done ? "✓" : "?"}
           </span>
         )}
         <button type="button" className="mt-task__main" onClick={() => onOpen(open ? null : t.id)} aria-expanded={open}>
@@ -149,7 +152,9 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
               </span>
             )}
             {!chief && t.from && <span>{t.from}</span>}
-            {reported ? (
+            {retired ? (
+              <span className="mt-carried">{t.retiredWhy ?? "Retirée"}</span>
+            ) : reported ? (
               <span className={t.carriedOver ? "mt-carried" : "mt-late"}>{t.carriedOver ? "Repris cette semaine par Sergey" : "Mis de côté par Sergey"}</span>
             ) : done && t.doneAt ? <span>fait le {dayFr(t.doneAt)}</span> : t.due ? <span className={group === "retard" ? "mt-late" : undefined}>{group === "retard" ? "en retard · " : "avant "}{dayFr(t.due)}</span> : <span>dès que possible</span>}
             {steps.length > 0 && t.stepsCheckable && (
@@ -249,7 +254,7 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
             <section className="mt-question">
               <h4>❓ La question</h4>
               {t.question && <p>{t.question}</p>}
-              {done ? (
+              {retired ? null : done ? (
                 t.answer && <p className="mt-answer">Votre réponse : « {t.answer} »</p>
               ) : (
                 <div className="mt-answer-form">
@@ -293,12 +298,17 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
                 </button>
               )}
               <span className="mt-bar__spacer" />
+              {retired && (
+                <button type="button" className="an-btn rdm-btn--primary" onClick={() => send({ done: false })} disabled={busy}>
+                  ↺ Remettre dans mes tâches
+                </button>
+              )}
               {reported && (
                 <button type="button" className="an-btn rdm-btn--primary" onClick={() => send({ done: false })} disabled={busy}>
                   ↺ Le remettre cette semaine
                 </button>
               )}
-              {!done && !reported && t.source !== "a-valider" && (
+              {!done && !reported && !retired && t.source !== "a-valider" && (
                 <button type="button" className="mt-link" onClick={() => send({ drop: true, note: text })} disabled={busy}>
                   {t.source === "demande" ? "Retirer" : t.source === "objectif" ? "Abandonner (retire ses créneaux)" : "Abandonner"}
                 </button>
@@ -321,7 +331,7 @@ function Task({ t, today, people, chats, open, onOpen }: { t: MyTask; today: str
                 portrait={chief.portrait}
                 initial={chats[t.chief] ?? []}
                 context={t.title}
-                starters={["Pourquoi cette tâche maintenant ?", "Aide-moi à la faire, pas à pas.", "Je ne pense pas la faire : qu'en dis-tu ?"]}
+                starters={["Pourquoi cette tâche maintenant ?", "Aide-moi à la faire, pas à pas.", "Retire-la : je ne la ferai pas."]}
               />
             </div>
           )}
@@ -370,7 +380,7 @@ export function MyTasksBoard({ tasks, today, people, chats, focus }: { tasks: My
     for (const t of shown) by.set(groupOf(t, today), [...(by.get(groupOf(t, today)) ?? []), t]);
     return GROUPS.map((g) => ({ ...g, list: g.key === "fait" ? [...(by.get(g.key) ?? [])].sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "")) : sortTasks(by.get(g.key) ?? [], today) }));
   }, [shown, today]);
-  const openOf = (c: TaskCategory | "tout") => tasks.filter((t) => (c === "tout" || t.category === c) && t.status !== "fait" && t.status !== "reporte").length;
+  const openOf = (c: TaskCategory | "tout") => tasks.filter((t) => (c === "tout" || t.category === c) && t.status !== "fait" && t.status !== "reporte" && t.status !== "retire").length;
   // La tâche ouverte par un lien (?tache=…) reste visible même si elle est faite : son groupe s'ouvre.
   const focused = openId ? tasks.find((t) => t.id === openId) : undefined;
   const focusGroup = focused ? groupOf(focused, today) : null;
@@ -415,7 +425,7 @@ export function MyTasksBoard({ tasks, today, people, chats, focus }: { tasks: My
             {g.icon} {g.label} <span className="mt-group__n">{g.list.length}</span>
           </>
         );
-        return g.key === "fait" || g.key === "plus-tard" || g.key === "reportees" ? (
+        return g.key === "fait" || g.key === "plus-tard" || g.key === "reportees" || g.key === "retirees" ? (
           <details key={g.key} className={`mt-group mt-group--${g.key}`} open={focusGroup === g.key || undefined}>
             <summary className="mt-group__title">{title}</summary>
             {items}
