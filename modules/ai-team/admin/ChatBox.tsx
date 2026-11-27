@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Portrait } from "@/modules/ai-team/lib/portraits";
@@ -34,6 +35,7 @@ export function ChatBox({ memberKey, name, portrait, initial, context, starters 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
@@ -57,6 +59,8 @@ export function ChatBox({ memberKey, name, portrait, initial, context, starters 
       const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string; noted?: string[] };
       if (!res.ok || !data.answer) throw new Error(data.error ?? "La réponse n'a pas pu être obtenue.");
       setMessages((m) => [...m, { id: `local-${Date.now()}-r`, from: "agent", text: data.answer!, at: new Date().toISOString(), noted: data.noted }]);
+      // Il a pu changer ses tâches : l'écran se met à jour.
+      if (data.noted?.length) router.refresh();
     } catch (e) {
       // Le message n'a pas été gardé : on le retire et on le rend au champ, pour réessayer.
       setMessages((m) => m.slice(0, -1));
@@ -86,9 +90,9 @@ export function ChatBox({ memberKey, name, portrait, initial, context, starters 
               <div className="ait-bubble">
                 <p className="ait-bubble__text ait-bubble__text--long">{bold(m.text)}</p>
                 {m.noted && m.noted.length > 0 && (
-                  <ul className="ait-noted" aria-label={`Ce que ${name} a noté dans son carnet`}>
+                  <ul className="ait-noted" aria-label={`Ce que ${name} a changé et noté`}>
                     {m.noted.map((l) => (
-                      <li key={l}>📝 {l}</li>
+                      <li key={l}>{/^[\p{Extended_Pictographic}]/u.test(l) ? l : `📝 ${l}`}</li>
                     ))}
                   </ul>
                 )}
@@ -151,7 +155,7 @@ export function ChatBox({ memberKey, name, portrait, initial, context, starters 
           }}
           placeholder={`Votre message à ${name}…`}
           rows={2}
-          maxLength={1500}
+          maxLength={24000}
           disabled={busy}
         />
         <button type="submit" className="ait-chat__send" disabled={busy || !draft.trim()}>

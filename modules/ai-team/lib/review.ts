@@ -19,7 +19,7 @@ import { allTrends, ensureWeeklySnapshot, loadSnapshots, type Snapshot } from "@
 import { reserveChiefReview } from "@/modules/ai-team/lib/stale";
 import { loadBriefBlock } from "@/modules/ai-team/lib/brief";
 import { applyGoalUpdates, GOAL_RULES, goalsForChief, humanActionsToJudge, writeVerdict } from "@/modules/ai-team/lib/roadmap";
-import { carnetForModel, carnetRules, loadCarnet, teamOf, writeCarnet } from "@/modules/ai-team/lib/notebook";
+import { carnetForModel, carnetRules, consignesBlock, consignesFor, loadCarnet, teamOf, writeCarnet } from "@/modules/ai-team/lib/notebook";
 import { SEA_VEILLE_KEYS } from "@/modules/ai-team/lib/veille-domains";
 import { loadBookingInsights } from "@/modules/booking/lib/insights";
 
@@ -354,7 +354,7 @@ export async function runWeeklyReview(payload: Payload, opts: { now?: Date; forc
     const [base, notes, crew, road, humanToJudge] = await Promise.all([reviewData(payload, now, card, snaps), loadCarnet(payload, margaux.id, now), teamOf(payload, margaux.id), goalsForChief(payload, "sea", now), humanActionsToJudge(payload, "sea", now)]);
     const goalIds = new Set(road.mesObjectifsAHorizon.map((g) => g.id));
     const data = { ...base, monCarnet: carnetForModel(notes, crew), feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge };
-    const system = reviewSystem(crew) + (await loadBriefBlock(payload));
+    const system = reviewSystem(crew) + (await loadBriefBlock(payload)) + consignesBlock(await consignesFor(payload, "chef-sea").catch(() => []));
     const user = `<donnees>\n${JSON.stringify(data).replace(/<\/?donnees>/g, "")}\n</donnees>\n\nFais ta revue du lundi.`;
     const maxEur = usdToEur(claudeMaxCostUsd(REVIEW_MODEL, estimateTokens(system + user), MAX_TOKENS));
     await assertAdsBudget(payload, "agent", maxEur, now);

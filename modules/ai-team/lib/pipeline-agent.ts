@@ -13,7 +13,9 @@ import { parisNow, periodKey } from "@/modules/ads/agent/followup";
 import { tagOf, type WebCall } from "@/modules/ai-team/lib/web-model";
 import { memberByKey } from "@/modules/ai-team/lib/shared-data";
 import { CLIENT_STATUSES } from "@/modules/partner/lib/clientStatus";
+import { clientIdOfUrl, nextPlanned, PLANNED_RULE, plannedTasks } from "@/modules/ai-team/lib/planned";
 import { NO_LEGWORK } from "@/modules/ai-team/lib/requests";
+import { isLocalSource } from "@/modules/ai-team/lib/tidy";
 import { loadBookingInsights } from "@/modules/booking/lib/insights";
 
 /**
@@ -57,7 +59,8 @@ const LABEL = Object.fromEntries(CLIENT_STATUSES.map((s) => [s.value, s.label]))
 type Raw = Record<string, unknown>;
 export type DealInput = { id: string; name: string; status: string; createdAt: number; amount: number; source: string | null; offre?: string | null };
 export type ActivityInput = { client: string; at: number; type: string; title: string; done?: boolean | null; dueAt?: number | null; direction?: string | null };
-export type SubmissionInput = { id: string; at: number; client: string | null; name: string };
+/** `status` : l'étape de sa fiche (au-delà de « Nouvelle », le lead a été traité). */
+export type SubmissionInput = { id: string; at: number; client: string | null; name: string; status?: string | null };
 
 export type DealView = {
   id: string;
@@ -71,6 +74,8 @@ export type DealView = {
   lastContactDays: number | null;
   nextStep: { title: string; dueDays: number } | null;
   overdue: boolean;
+  /** Une tâche à venir est déjà prévue sur la fiche : l'affaire n'a besoin de rien d'ici là (25/11/2026). */
+  planned: boolean;
   priority: "A" | "B" | "C";
   flags: string[];
   /** L'offre évoquée en rendez-vous (modules, magasiniers, paiement annuel), si elle a été cochée sur la fiche. */
@@ -162,7 +167,8 @@ export function analyzePipeline(deals: DealInput[], won: DealInput[], activities
       const lastContactDays = contact ? (now - contact.at) / DAY : null;
       const stalled = daysInStage > threshold;
       const overdue = Boolean(open && (open.dueAt ?? now) < now - DAY);
-      const flags = [
+      const planned = Boolean(nextPlanned(acts.filter((a) => a.type === "tache").map((a) => ({ title: a.title, done: a.done, dueDate: a.dueAt != null ? new Date(a.dueAt).toISOString() : null })), new Date(now)));
+      const flags = planned ? [] : [
         ...(stalled ? [`à l'étape « ${LABEL[d.status] ?? d.status} » depuis ${Math.round(daysInStage)} j (seuil ${threshold} j)`] : []),
         ...(!open ? ["aucune prochaine étape datée"] : []),
         ...(overdue ? [`tâche en retard : « ${open!.title} »`] : []),
@@ -182,6 +188,7 @@ export function analyzePipeline(deals: DealInput[], won: DealInput[], activities
         lastContactDays: lastContactDays == null ? null : Math.round(lastContactDays),
         nextStep: open ? { title: open.title, dueDays: Math.round(((open.dueAt ?? now) - now) / DAY) } : null,
         overdue,
+        planned,
         priority: "C" as const,
         flags,
         score,
@@ -195,7 +202,9 @@ export function analyzePipeline(deals: DealInput[], won: DealInput[], activities
     .filter((s) => now - s.at <= 14 * DAY)
     .map((s) => {
       const first = s.client ? (byClient.get(s.client) ?? []).filter((a) => a.at > s.at && (a.type === "email" ? a.direction !== "recu" : a.type === "note" || (a.type === "tache" && a.done))).sort((a, b) => a.at - b.at)[0] : undefined;
-      return { id: s.id, client: s.client, name: s.name, answered: Boolean(first), hoursWaiting: first ? 0 : businessHours(s.at, now), firstResponseHours: first ? businessHours(s.at, first.at) : null };
+      // Traité aussi quand l'affaire a quitté « Nouvelle » (démo prise en ligne, perdue, client en place) ou qu'une tâche est prévue.
+      const handled = Boolean(first) || Boolean(s.status && s.status !== "nouvelle") || Boolean(s.client && nextPlanned((byClient.get(s.client) ?? []).filter((a) => a.type === "tache").map((a) => ({ title: a.title, done: a.done, dueDate: a.dueAt != null ? new Date(a.dueAt).toISOString() : null })), new Date(now)));
+      return { id: s.id, client: s.client, name: s.name, answered: handled, hoursWaiting: handled ? 0 : businessHours(s.at, now), firstResponseHours: first ? businessHours(s.at, first.at) : null };
     });
 
   return {
@@ -216,15 +225,21 @@ export async function loadPipeline(payload: Payload, now: Date): Promise<Pipelin
     // Les affaires ouvertes, les clients (gagnées : les seuils) et les fiches récentes (les nouveaux leads) — pas les perdues anciennes.
     payload.find({ collection: "partner-clients", where: { or: [{ clientStatus: { in: [...Object.keys(OPEN_STAGES), "actif", "resilie"] } }, { createdAt: { greater_than_equal: new Date(now.getTime() - 15 * DAY).toISOString() } }] }, ...common, draft: true, select: { companyName: true, clientStatus: true, createdAt: true, caPaye: true, caBrut: true, source: true, formSubmission: true, licences: true, billingPeriod: true } as never }).then((r) => r.docs as unknown as Raw[]),
     payload.find({ collection: "client-activities", where: { occurredAt: { greater_than_equal: new Date(now.getTime() - 400 * DAY).toISOString() } }, ...common, select: { client: true, type: true, title: true, occurredAt: true, done: true, dueDate: true, emailDirection: true } as never }).then((r) => r.docs as unknown as Raw[]),
-    payload.find({ collection: "form-submissions", where: { createdAt: { greater_than_equal: new Date(now.getTime() - 15 * DAY).toISOString() } }, ...common, select: { createdAt: true, summary: true } as never }).then((r) => r.docs as unknown as Raw[]),
+    payload.find({ collection: "form-submissions", where: { createdAt: { greater_than_equal: new Date(now.getTime() - 15 * DAY).toISOString() } }, ...common, select: { createdAt: true, summary: true, client: true, sourcePageUrl: true, processingStatus: true } as never }).then((r) => r.docs as unknown as Raw[]),
   ]);
   const toDeal = (c: Raw): DealInput => ({ id: String(c.id), name: String(c.companyName ?? "Sans nom"), status: String(c.clientStatus ?? ""), createdAt: time(c.createdAt), amount: Number(c.caPaye ?? c.caBrut ?? 0) || 0, source: (c.source as string | null) ?? null, offre: offerSummary(c.licences as Record<string, unknown> | null, c.billingPeriod as string | null) });
+  const statusOf = new Map(clients.map((c) => [String(c.id), String(c.clientStatus ?? "")]));
   const clientOfSub = new Map(clients.flatMap((c) => (c.formSubmission != null ? [[String(idOf(c.formSubmission)), String(c.id)]] : [])));
   return analyzePipeline(
     clients.map(toDeal),
     clients.filter((c) => c.clientStatus === "actif" || c.clientStatus === "resilie").map(toDeal),
     acts.map((a) => ({ client: String(idOf(a.client)), at: time(a.occurredAt), type: String(a.type ?? ""), title: String(a.title ?? ""), done: Boolean(a.done), dueAt: a.dueDate ? time(a.dueDate) : null, direction: (a.emailDirection as string | null) ?? null })),
-    subs.map((s) => ({ id: String(s.id), at: time(s.createdAt), client: clientOfSub.get(String(s.id)) ?? null, name: String(s.summary ?? "Demande du site") })),
+    // Un essai du formulaire, ou une demande dont l'opportunité a été supprimée, n'est pas un lead qui attend.
+    subs.flatMap((s) => {
+      const client = clientOfSub.get(String(s.id)) ?? (s.client != null ? String(idOf(s.client)) : null);
+      if (isLocalSource(s.sourcePageUrl) || (!client && s.processingStatus === "opportunite")) return [];
+      return [{ id: String(s.id), at: time(s.createdAt), client, name: String(s.summary ?? "Demande du site"), status: client ? (statusOf.get(client) ?? null) : null }];
+    }),
     now.getTime(),
   );
 }
@@ -309,7 +324,7 @@ export function parsePipeline(text: string, known: Set<string>): { summary: stri
 
 const SYSTEM = (name: string) =>
   [
-    `Tu es ${name}, responsable du pipeline et des relances de TIM Management, éditeur d'un logiciel de gestion pour les entreprises du BTP, vendu en France sur démo (lead → qualification → démo → essai → signature). Tu es un agent IA ; tu rends compte à Jordan, directeur commercial & revenu : tu lui remets tes gestes, elle choisit chaque jour ceux qui vont à la direction (qui appelle et écrit elle-même). Un geste vraiment urgent (lead sans réponse, essai fini sans décision, résiliation annoncée) part directement.`,
+    `Tu es ${name}, responsable du pipeline et des relances de TIM Management, éditeur d'un logiciel de gestion pour les entreprises du BTP, vendu en France sur démo (lead → qualification → démo → essai → signature). Tu es un agent IA ; tu rends compte à Jordan, directeur commercial & revenu : tu lui remets tes gestes, il choisit chaque jour ceux qui vont à la direction (qui appelle et écrit elle-même). Un geste vraiment urgent (lead sans réponse, essai fini sans décision, résiliation annoncée) part directement.`,
     "Chaque lundi, tu lis l'état du pipeline (calculé pour toi : pipeline) et tu choisis AU PLUS 5 actions, les plus rentables d'abord — un lead sans réponse depuis plus d'une heure ouvrée passe devant tout, puis les affaires proches de la signature qui stagnent, puis les affaires sans prochaine étape. Les essais en cours (« En phase de test ») sont suivis par Jade, responsable des essais : ne les prends pas, sauf un lead sans réponse.",
     "Ce qui marche, et ce que tu fais :",
     "- Une affaire perdue l'est le plus souvent par INDÉCISION (peur de se tromper : adoption par les équipes, reprise des données, temps à y passer), pas au profit d'un concurrent. Rassure par du concret (reprise des données faite par TIM, prise en main accompagnée, engagement mensuel) et recommande fermement une décision ; jamais d'urgence inventée, jamais de fausse remise.",
@@ -318,6 +333,7 @@ const SYSTEM = (name: string) =>
     "- Au téléphone d'abord pour un gérant du BTP (il répond plus qu'aux e-mails), l'e-mail pour laisser une trace.",
     "- Lis le dernier contact de chaque affaire : ne propose pas ce qui vient d'être fait, ne relance pas quelqu'un contacté hier.",
     "- L'HISTORIQUE de chaque fiche (historiques : l'id de la fiche → ses derniers e-mails reçus et envoyés, notes et tâches, les tâches prévues d'abord) dit ce qui s'est VRAIMENT dit. Pars-en : reprends les mots du prospect et son besoin réel ; respecte ce qu'il a demandé (« rappelez-moi en janvier », un autre interlocuteur, l'e-mail plutôt que le téléphone) — ne relance pas quelqu'un qui a demandé d'attendre avant la date ; ne réponds qu'aux objections qu'il a soulevées ; une tâche déjà prévue n'est pas à reproposer, sauf si elle est en retard. Cite dans « pourquoi » ce qui fonde la relance (« le 3/11, il a écrit : … »).",
+    PLANNED_RULE,
     "- Ne déduis rien de deux ou trois affaires : dis quand le volume est trop faible.",
     "- Pour chaque action : un titre court qui dit QUOI et QUI (« Appeler Dupont BTP : essai fini depuis 6 jours »), pourquoi (les chiffres), 2 à 4 étapes, et le MESSAGE prêt à envoyer ou le script d'appel, en français simple, vouvoiement, signé par la direction.",
     NO_LEGWORK,
@@ -407,7 +423,8 @@ export function runPipeline(payload: Payload, opts: { now?: Date; force?: boolea
       const historiques = await loadHistories(payload, measure, now).catch(() => ({}));
       // Une affaire et un lead avec sa fiche : la fiche client ; un lead sans fiche encore : sa demande.
       const links = new Map<string, string>([
-        ...measure.deals.map((d) => [d.id, clientUrl(d.id)] as [string, string]),
+        // Une affaire qui a déjà une tâche à venir n'est pas proposable.
+        ...measure.deals.filter((d) => !d.planned).map((d) => [d.id, clientUrl(d.id)] as [string, string]),
         ...measure.leads.map((l) => (l.client ? [l.client, clientUrl(l.client)] : [`demande-${l.id}`, `/admin/collections/form-submissions/${l.id}`]) as [string, string]),
       ]);
       // Urgent : un nouveau lead sans réponse depuis plus d'une heure ouvrée.
@@ -443,8 +460,10 @@ export async function fileActions(payload: Payload, memberKey: string, findings:
     select: { url: true } as never,
   });
   const taken = new Set((existing.docs as unknown as Raw[]).map((r) => String(r.url)));
+  // Une tâche à venir sur la fiche : la direction a décidé quand agir, aucun agent ne lui demande rien avant.
+  const planned = await plannedTasks(payload, items.flatMap((x) => clientIdOfUrl(x.url) ?? []), now).catch(() => new Map());
   for (const { f, url } of items) {
-    if (taken.has(url)) continue;
+    if (taken.has(url) || planned.has(clientIdOfUrl(url) ?? "")) continue;
     taken.add(url);
     await payload
       .create({

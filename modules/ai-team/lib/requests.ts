@@ -128,7 +128,9 @@ export function validateRequest(input: Record<string, unknown>): { ok: true; val
 /** Ce que la direction fait d'une demande : la nouvelle valeur, ou la raison du refus. Pure (testée). */
 export function closeRequest(req: { kind: string; status: string }, action: string, text: string): { ok: true; status: "faite" | "repondue" | "retiree" | "ouverte"; answer: string | null } | { ok: false; reason: string } {
   // Un « C'est fait » cliqué trop vite se rattrape : la demande se rouvre (une question répondue, non).
-  if (action === "rouvrir") return req.kind === "a-faire" && req.status === "faite" ? { ok: true, status: "ouverte", answer: null } : { ok: false, reason: "Seule une tâche faite se rouvre." };
+  // Une tâche retirée par un agent ou par le ménage se remet : le mot dit au ménage de ne plus y toucher.
+  if (action === "rouvrir" && req.status === "retiree") return { ok: true, status: "ouverte", answer: KEPT_MARK };
+  if (action === "rouvrir") return req.kind === "a-faire" && req.status === "faite" ? { ok: true, status: "ouverte", answer: null } : { ok: false, reason: "Seule une tâche faite ou retirée se rouvre." };
   if (req.status !== "ouverte") return { ok: false, reason: "Cette demande est déjà close." };
   const t = text.trim();
   if (t.length > 2000) return { ok: false, reason: "2 000 caractères au plus." };
@@ -145,7 +147,10 @@ export function closeRequest(req: { kind: string; status: string }, action: stri
   return { ok: false, reason: "Action inconnue." };
 }
 
-export type RequestStep = { text: string; done: boolean };
+/** Le mot d'une tâche retirée que la direction a remise (lib/tidy n'y touche plus). */
+export const KEPT_MARK = "Remise par la direction.";
+
+export type RequestStep = { text: string; done: boolean; minutes?: number | null; prompt?: string | null };
 
 /**
  * Cocher ou décocher une étape d'une demande « à faire » (« Mes tâches », 16/11/2026). Les étapes, écrites en
@@ -157,7 +162,9 @@ export function checkRequestStep(req: { kind: string; status: string; steps?: un
   if (req.status !== "ouverte" && req.status !== "faite") return { ok: false, reason: "Cette demande est close." };
   const steps: RequestStep[] = (Array.isArray(req.steps) ? req.steps : []).flatMap((s) => {
     const text = String((s && typeof s === "object" ? (s as { text?: unknown }).text : s) ?? "").trim();
-    return text ? [{ text, done: Boolean(s && typeof s === "object" && (s as { done?: unknown }).done) }] : [];
+    // Une étape garde sa durée et son prompt quand on la coche.
+    const { minutes, prompt, done: was } = (s && typeof s === "object" ? s : {}) as { minutes?: number | null; prompt?: string | null; done?: unknown };
+    return text ? [{ text, done: Boolean(was), ...(minutes ? { minutes } : {}), ...(prompt ? { prompt } : {}) }] : [];
   });
   if (!Number.isInteger(step) || step < 0 || step >= steps.length) return { ok: false, reason: "Étape inconnue." };
   steps[step] = { ...steps[step], done };

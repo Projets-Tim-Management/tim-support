@@ -20,6 +20,7 @@ import { runConversion } from "@/modules/ai-team/lib/conversion";
 import { runPipeline } from "@/modules/ai-team/lib/pipeline-agent";
 import { runHealth, runTrials } from "@/modules/ai-team/lib/commercial";
 import { runComWeekly } from "@/modules/ai-team/lib/com-weekly";
+import { runTidyDue } from "@/modules/ai-team/lib/tidy";
 import { runComTriage } from "@/modules/ai-team/lib/com-triage";
 import { runClientVoice } from "@/modules/ai-team/lib/client-voice";
 import { ensureWeeklySnapshot } from "@/modules/ai-team/lib/snapshots";
@@ -77,6 +78,8 @@ export async function GET(req: Request) {
     // Les leads restés plus d'une heure ouvrée sans réponse : chez la direction tout de suite, sans IA, toutes les
     // demi-heures — le point de Nathan, lui, est hebdomadaire (16/11/2026). Ne prend jamais le réveil.
     { name: "urgentLeads", label: "leads sans réponse", run: () => runUrgentLeads(payload).catch(fail) },
+    // Le ménage des tâches commerciales : ce que la fiche a rendu inutile (tâche déjà prévue, affaire perdue, lead traité).
+    { name: "tidy", label: "ménage des tâches", run: () => runTidyDue(payload).catch(fail) },
     // Les objectifs atteints ou manqués se closent tout seuls (16/11/2026) : la valeur du jour relue à la source, tous
     // les quarts d'heure ; le feu d'artifice attend la direction à sa prochaine page.
     {

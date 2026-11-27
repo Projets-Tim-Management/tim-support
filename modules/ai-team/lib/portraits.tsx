@@ -18,7 +18,7 @@ export const PORTRAITS = ["chef-sea", "stratege", "redacteur", "directeur-artist
 export type PortraitKey = (typeof PORTRAITS)[number];
 
 export const PORTRAIT_LABELS: Record<PortraitKey, string> = {
-  "chef-sea": "Cheffe — carré brun ondulé, casque-micro",
+  "chef-sea": "Directeur SEA — cheveux bruns bouclés courts, t-shirt gris",
   stratege: "Stratège — cheveux courts, lunettes",
   redacteur: "Rédactrice — longs cheveux roux, plume",
   "directeur-artistique": "Directeur artistique — barbe, béret",
@@ -27,7 +27,7 @@ export const PORTRAIT_LABELS: Record<PortraitKey, string> = {
   "google-ads": "Chef Google Ads — cheveux noirs, clé des mots-clés",
   "chatgpt-ads": "Cheffe ChatGPT Ads — carré lisse, bulle de dialogue",
   mesure: "Mesure & data — cheveux bouclés courts, graphique",
-  "chef-seo": "Chef SEO & GEO — cheveux en arrière, casque-micro, loupe",
+  "chef-seo": "Directeur SEO & GEO — cheveux et barbe poivre et sel, lunettes connectées",
   "seo-analyste": "Analyste de bout en bout — queue-de-cheval, entonnoir",
   "seo-concurrence": "Concurrence — cheveux courts en brosse, jumelles",
   "seo-contenu": "Contenu — carré frangé, pile de pages",
@@ -37,7 +37,7 @@ export const PORTRAIT_LABELS: Record<PortraitKey, string> = {
   "seo-reseaux": "Réseaux & vidéo — coupe courte à mèche, bouton lecture",
   pipeline: "Pipeline & relances — cheveux courts en brosse, flèche de relance",
   conversion: "Conversion — queue-de-cheval, curseur qui clique",
-  "chef-com": "Directrice commerciale — longs cheveux ondulés, casque-micro, flèche qui monte",
+  "chef-com": "Directeur commercial — cheveux gominés en arrière, costume-cravate",
   essais: "Essais — carré frangé, sablier",
   clients: "Rétention & clients — cheveux en arrière, cœur",
 };
@@ -60,7 +60,7 @@ type Look = {
 };
 
 const LOOKS: Record<PortraitKey, Look> = {
-  "chef-sea": { main: "var(--tim-primary)", bg: "var(--tim-primary-light)", skin: "#f0b494", skinShade: "#e08766", hair: "#4a3a36", hairDark: "#2a1f1c", iris: "#8b3b26", lips: "#d4453a", lipstick: true, freckles: true, liner: true },
+  "chef-sea": { main: "var(--tim-primary)", bg: "var(--tim-primary-light)", skin: "#f7d5bf", skinShade: "#e2a78c", hair: "#7a5238", hairDark: "#543520", iris: "#5f87a8", lips: "#c98372", lipstick: false, freckles: false, liner: false },
   stratege: { main: "var(--tim-indigo)", bg: "var(--tim-indigo-bg)", skin: "#f3c7a6", skinShade: "#dc9a78", hair: "#6b4a32", hairDark: "#3e2a1c", iris: "#4f6b8a", lips: "#c7765f", lipstick: false, freckles: false, liner: false },
   redacteur: { main: "var(--tim-teal)", bg: "var(--tim-teal-bg)", skin: "#f6cfb3", skinShade: "#e3a07f", hair: "#b5532f", hairDark: "#7c3518", iris: "#3f7a52", lips: "#cf5b4f", lipstick: true, freckles: true, liner: true },
   "directeur-artistique": { main: "var(--tim-amber)", bg: "var(--tim-amber-bg)", skin: "#a8704c", skinShade: "#875337", hair: "#231a16", hairDark: "#140e0b", iris: "#3b2416", lips: "#8a4a35", lipstick: false, freckles: false, liner: false },
@@ -76,9 +76,9 @@ const LOOKS: Record<PortraitKey, Look> = {
   "seo-reseaux": { main: "var(--tim-purple)", bg: "var(--tim-purple-bg)", skin: "#c58c66", skinShade: "#a56c48", hair: "#1e1714", hairDark: "#0f0b09", iris: "#3a2618", lips: "#b5525a", lipstick: true, freckles: false, liner: true },
   "seo-technique": { main: "var(--tim-green)", bg: "var(--tim-green-bg)", skin: "#b07a55", skinShade: "#8f5d3c", hair: "#2a201b", hairDark: "#17110e", iris: "#3b2a1e", lips: "#94523f", lipstick: false, freckles: false, liner: false },
   "seo-visibilite-ia": { main: "var(--tim-indigo)", bg: "var(--tim-indigo-bg)", skin: "#e3ad88", skinShade: "#c48a64", hair: "#8a8580", hairDark: "#5c5854", iris: "#3d5a73", lips: "#b06a58", lipstick: false, freckles: false, liner: false },
-  "chef-seo": { main: "var(--tim-rose)", bg: "var(--tim-rose-bg)", skin: "#efbf9c", skinShade: "#d4936d", hair: "#5a3b26", hairDark: "#3a2416", iris: "#3f6b4f", lips: "#b8705a", lipstick: false, freckles: false, liner: false },
+  "chef-seo": { main: "var(--tim-rose)", bg: "var(--tim-rose-bg)", skin: "#e6b892", skinShade: "#c58f69", hair: "#6f6a68", hairDark: "#332d2b", iris: "#4b3626", lips: "#b0705c", lipstick: false, freckles: false, liner: false },
   pipeline: { main: "var(--tim-teal)", bg: "var(--tim-teal-bg)", skin: "#c99a74", skinShade: "#a87953", hair: "#6b4a2f", hairDark: "#45301c", iris: "#3d5a73", lips: "#a8644f", lipstick: false, freckles: true, liner: false },
-  "chef-com": { main: "var(--tim-green)", bg: "var(--tim-green-bg)", skin: "#e8b48f", skinShade: "#cc8a66", hair: "#2b1d16", hairDark: "#170f0b", iris: "#4b3524", lips: "#c0504a", lipstick: true, freckles: false, liner: true },
+  "chef-com": { main: "var(--tim-green)", bg: "var(--tim-green-bg)", skin: "#f0c29c", skinShade: "#d3946c", hair: "#a9793f", hairDark: "#74491f", iris: "#4f7f9c", lips: "#b8685a", lipstick: false, freckles: false, liner: false },
   essais: { main: "var(--tim-sky)", bg: "var(--tim-sky-bg)", skin: "#f3cfb2", skinShade: "#dca582", hair: "#b5653a", hairDark: "#7f4222", iris: "#4f7a4f", lips: "#cf6a60", lipstick: true, freckles: true, liner: false },
   clients: { main: "var(--tim-red)", bg: "var(--tim-red-bg)", skin: "#a8724f", skinShade: "#87553a", hair: "#1c1410", hairDark: "#0c0806", iris: "#3a2a1c", lips: "#8e5040", lipstick: false, freckles: false, liner: false },
   conversion: { main: "var(--tim-amber)", bg: "var(--tim-amber-bg)", skin: "#f0c8a8", skinShade: "#d89f7e", hair: "#1f1916", hairDark: "#0f0c0b", iris: "#4a3a2a", lips: "#c4615a", lipstick: true, freckles: false, liner: true },
@@ -93,14 +93,30 @@ const METAL = "#2f2b2a";
 type Hair = { back?: (l: Look) => ReactElement; front: (l: Look) => ReactElement };
 
 const HAIR: Partial<Record<PortraitKey, Hair>> & Record<"chef-sea" | "stratege" | "redacteur" | "directeur-artistique" | "controleur", Hair> = {
-  // Carré brun ondulé, mèche balayée sur le côté.
+  // Mark : boucles serrées très courtes, frange droite posée haut sur le front.
   "chef-sea": {
-    back: (l) => <path d="M27 60 C22 34 38 14 61 14 C85 14 99 34 93 60 C96 72 89 82 80 80 L42 80 C32 83 24 73 27 60 Z" fill={l.hairDark} />,
     front: (l) => (
       <g>
-        <path d="M35 50 C34 29 47 19 62 19 C78 19 88 30 86 48 C83 40 77 35 69 33 C64 42 50 50 35 50 Z" fill={l.hair} />
-        <path d="M86 48 C88 58 86 66 81 72 C83 62 80 54 76 48 Z" fill={l.hair} />
-        <path d="M47 27 C54 22 64 21 72 25 M58 33 C52 40 45 44 39 46" fill="none" stroke={l.hairDark} strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M35.5 46 C33 27 45 17 60 17 C75 17 87 27 84.5 46 C83.5 41 82 38 80 36 C74 33.5 67 33 60 33 C53 33 46 33.5 40 36 C38 38 36.5 41 35.5 46 Z" fill={l.hair} />
+        <g fill={l.hair}>
+          {[
+            [40, 29],
+            [46, 22.5],
+            [54, 18.5],
+            [63, 18.2],
+            [72, 21.5],
+            [79, 28],
+            [42.5, 35],
+            [49, 33.6],
+            [55.5, 34.2],
+            [62, 33.4],
+            [68.5, 34.2],
+            [75.5, 34.6],
+          ].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="4.4" />
+          ))}
+        </g>
+        <path d="M44 27 q3 -3.4 6 0 M53 23.5 q3 -3.4 6 0 M62 24 q3 -3.4 6 0 M70 27.5 q3 -3.4 6 0 M47 32 q2.6 -3 5.2 0 M56.5 30.4 q2.6 -3 5.2 0 M66 31.6 q2.6 -3 5.2 0" fill="none" stroke={l.hairDark} strokeWidth="1.1" strokeLinecap="round" />
       </g>
     ),
   },
@@ -188,11 +204,32 @@ Object.assign(HAIR, {
     ),
   },
   // Cheveux châtains coiffés en arrière, un peu de volume sur le dessus.
-  "chef-seo": {
+  clients: {
     front: (l: Look) => (
       <g>
         <path d="M35 47 C33 27 46 16 62 16 C78 16 88 27 85 46 C82 36 76 30 66 28 C58 27 48 29 42 34 C38 38 36 42 35 47 Z" fill={l.hair} />
         <path d="M46 25 C54 20 66 19 75 23 M48 30 C56 25 66 24 74 27" fill="none" stroke={l.hairDark} strokeWidth="1.1" strokeLinecap="round" />
+      </g>
+    ),
+  },
+  // Sergey : cheveux poivre et sel ondulés, tempes dégagées et plus claires.
+  "chef-seo": {
+    front: (l: Look) => (
+      <g>
+        <path d="M35 49 C32 30 43 16.5 61 16 C79 16.5 88 30 85 49 C84.6 43 83.6 39.5 81.5 36.5 C78.5 37 77.5 31.5 72 30.5 C67 29.5 64 33 58 31.5 C52 30 49 32 45 33 C41.5 34 41.5 37 38.5 36.5 C36.4 39.5 35.4 43 35 49 Z" fill={l.hair} />
+        <path d="M35 49 C34.4 42 35.4 37 38 33 L39.6 36.5 C37 40 36 44 35.8 50 Z M85 49 C85.6 42 84.6 37 82 33 L80.4 36.5 C83 40 84 44 84.2 50 Z" fill="#b9b3af" />
+        <path d="M44 25 C49 19.5 56 24 60 20.5 C65 17.5 72 20 76 25 M42 31 C47 25.5 54 29 59 25.5 C65 22.5 71 24.5 76 30" fill="none" stroke="#b9b3af" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M48 22.5 C54 18.5 64 18 70 21" fill="none" stroke={l.hairDark} strokeWidth="1.1" strokeLinecap="round" />
+      </g>
+    ),
+  },
+  // Jordan : cheveux gominés, plaqués en arrière, raie sur le côté.
+  "chef-com": {
+    front: (l: Look) => (
+      <g>
+        <path d="M35.2 49 C32 29 43 15 61 14.5 C80 14 89 29 84.8 49 C84.4 41.5 82 36 78 32.5 C72 28.5 64 27.5 55 28.5 C47 29.5 41.5 33 38.6 38 C36.8 41 35.8 45 35.2 49 Z" fill={l.hair} />
+        <path d="M46 30.5 C47 24 53 18.5 62 17 M53 28.6 C55.5 22.5 62 18.5 70 18.6 M61 28 C64 23 70 20.5 76 21.8 M69 29 C72 25.6 76 24.4 80.5 25.8 M76 31.6 C78.4 29.8 80.8 29.8 83 31" fill="none" stroke={l.hairDark} strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M42 33 C43 26 48 20.5 54 18" fill="none" stroke="#d9b277" strokeWidth="1.6" strokeLinecap="round" />
       </g>
     ),
   },
@@ -279,9 +316,7 @@ Object.assign(HAIR, {
  */
 HAIR.pipeline = HAIR["seo-concurrence"]; // la brosse courte de Guy
 HAIR.conversion = HAIR["seo-analyste"]; // la queue-de-cheval d'Ana
-HAIR["chef-com"] = HAIR["seo-autorite"];
 HAIR.essais = HAIR["seo-contenu"];
-HAIR.clients = HAIR["chef-seo"];
 
 /* ─── Les touches de métier ──────────────────────────────────────────────── */
 
@@ -317,17 +352,8 @@ const ACCESSORY: Record<PortraitKey, (l: Look) => ReactElement> = {
       <path d="M80 104 V96 A8 8 0 0 1 87.6 106.5 Z" fill={l.main} />
     </g>
   ),
-  // La cheffe : un casque-micro (elle coordonne, elle parle à la direction) et une étoile.
-  "chef-sea": (l) => (
-    <g>
-      <path d="M29 56 Q28 11 60 11 Q92 11 91 56" fill="none" stroke={METAL} strokeWidth="3.5" strokeLinecap="round" />
-      <rect x="24" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <rect x="86" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <path d="M29 64 Q31 76 47 77" fill="none" stroke={METAL} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="49" cy="77" r="3" fill={METAL} />
-      <path d="M80 99 l2.4 4.9 5.4 .8 -3.9 3.8 .9 5.4 -4.8-2.5 -4.8 2.5 .9-5.4 -3.9-3.8 5.4-.8z" fill={WHITE} />
-    </g>
-  ),
+  // Le directeur SEA : une étoile — il mène l'équipe.
+  "chef-sea": () => <path d="M82 100 l2.2 4.5 5 .7 -3.6 3.5 .9 5 -4.5-2.4 -4.5 2.4 .9-5 -3.6-3.5 5-.7z" fill={WHITE} />,
   // L'autorité : deux maillons de chaîne — les liens que d'autres sites font vers TIM.
   "seo-autorite": () => (
     <g fill="none" stroke={WHITE} strokeWidth="2.6">
@@ -349,17 +375,8 @@ const ACCESSORY: Record<PortraitKey, (l: Look) => ReactElement> = {
       <path d="M75 95 L75 112 L79.5 107.5 L83 114.5 L86.5 113 L83 106 L89 106 Z" fill={WHITE} stroke={WHITE} strokeWidth="1" strokeLinejoin="round" />
     </g>
   ),
-  // La directrice commerciale : le casque-micro des chefs et une flèche qui monte — le MRR.
-  "chef-com": (l) => (
-    <g>
-      <path d="M29 56 Q28 11 60 11 Q92 11 91 56" fill="none" stroke={METAL} strokeWidth="3.5" strokeLinecap="round" />
-      <rect x="24" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <rect x="86" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <path d="M29 64 Q31 76 47 77" fill="none" stroke={METAL} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="49" cy="77" r="3" fill={METAL} />
-      <path d="M72 112 L79 104 L83 108 L90 99 M85 99 H90 V104" fill="none" stroke={WHITE} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
-  ),
+  // Le directeur commercial : une flèche qui monte, en épingle au revers — le MRR.
+  "chef-com": () => <path d="M78 113 L84 106.5 L87.4 109.6 L94 102 M89.4 102 H94 V106.6" fill="none" stroke="#f2c14e" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />,
   // Les essais : un sablier — l'essai a une date de décision.
   essais: () => (
     <g fill="none" stroke={WHITE} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
@@ -412,16 +429,15 @@ const ACCESSORY: Record<PortraitKey, (l: Look) => ReactElement> = {
       <path d="M71 97 H89 L82 105 V112 L78 114 V105 Z" fill={WHITE} />
     </g>
   ),
-  // Le chef SEO & GEO : un casque-micro (il parle à la direction) et une loupe — chercher, être trouvé.
-  "chef-seo": (l) => (
+  // Le directeur SEO & GEO : des lunettes connectées (un seul verre, une branche) et une loupe — chercher, être trouvé.
+  "chef-seo": () => (
     <g>
-      <path d="M29 56 Q28 11 60 11 Q92 11 91 56" fill="none" stroke={METAL} strokeWidth="3.5" strokeLinecap="round" />
-      <rect x="24" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <rect x="86" y="49" width="10" height="16" rx="4.5" fill={l.main} />
-      <path d="M29 64 Q31 76 47 77" fill="none" stroke={METAL} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="49" cy="77" r="3" fill={METAL} />
-      <circle cx="78" cy="103" r="5.5" fill="none" stroke={WHITE} strokeWidth="2.6" />
-      <path d="M82 107 L87 112" stroke={WHITE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M35 50.5 C42 46.6 50 47.6 60 50 C70 47.6 78 46.6 85 50.5" fill="none" stroke={METAL} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M56.6 52.6 L60 50 L63.4 52.6" fill="none" stroke={METAL} strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="74" y="44.6" width="12.5" height="5.6" rx="2" fill={METAL} />
+      <rect x="71.4" y="45.2" width="5" height="4.4" rx="1" fill="#9fd3f0" stroke={METAL} strokeWidth="0.8" />
+      <circle cx="79" cy="103" r="5.2" fill="none" stroke={WHITE} strokeWidth="2.6" />
+      <path d="M82.8 106.8 L87.4 111.4" stroke={WHITE} strokeWidth="3" strokeLinecap="round" />
     </g>
   ),
   // Le stratège : des lunettes, et une courbe qui monte sur le pull.
@@ -462,6 +478,63 @@ const ACCESSORY: Record<PortraitKey, (l: Look) => ReactElement> = {
   ),
 };
 
+/* ─── Les tenues et les bouches qui sortent du gabarit (les trois chefs, 25/11/2026) ───────────────────────────── */
+
+const OUTFIT: Partial<Record<PortraitKey, (l: Look) => ReactElement>> = {
+  // Le t-shirt gris, col rond.
+  "chef-sea": (l) => (
+    <g>
+      <path d="M14 122 C18 97 38 89 60 89 C82 89 102 97 106 122 Z" fill="#8b9097" />
+      <path d="M49.5 89.6 Q60 101 70.5 89.6 L68 88 H52 Z" fill={l.skin} />
+      <path d="M49 90 Q60 102.4 71 90" fill="none" stroke="#6f747b" strokeWidth="2.2" />
+    </g>
+  ),
+  // Le t-shirt noir sous une veste ouverte, au ton de son bureau.
+  "chef-seo": (l) => (
+    <g>
+      <path d="M14 122 C18 97 38 89 60 89 C82 89 102 97 106 122 Z" fill="#26262b" />
+      <path d="M50 89.6 Q60 100 70 89.6 L68 88 H52 Z" fill={l.skin} />
+      <path d="M14 122 C18 99 33 91.5 48 89.6 C46 100 47 112 50 122 Z M106 122 C102 99 87 91.5 72 89.6 C74 100 73 112 70 122 Z" fill={l.main} />
+    </g>
+  ),
+  // Le costume marine rayé, chemise blanche, cravate.
+  "chef-com": (l) => (
+    <g>
+      <path d="M14 122 C18 97 38 89 60 89 C82 89 102 97 106 122 Z" fill="#232c45" />
+      <path d="M24 118 C25 108 29 101 35 97 M34 121 C34 110 37 101 42 94.6 M96 118 C95 108 91 101 85 97 M86 98 C84 96.6 81 95 78 94.4" fill="none" stroke="#46527a" strokeWidth="0.8" />
+      <path d="M47 89.8 L60 122 L73 89.8 L68 88 H52 Z" fill={WHITE} />
+      <path d="M52 88 L60 97 L68 88 Z" fill={l.skinShade} />
+      <path d="M47 89.4 L51.6 87 L60 97 L54 101.5 Z M73 89.4 L68.4 87 L60 97 L66 101.5 Z" fill={WHITE} stroke="#cfd4e0" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d="M57 97.6 H63 L64.4 101 L62.4 103.4 H57.6 L55.6 101 Z M57.8 103.4 H62.2 L65 122 H55 Z" fill="#b3272d" />
+      <path d="M45.5 90 L38 99.5 L44 102 L41.5 105 L54 122 L48.8 106 Z M74.5 90 L82 99.5 L76 102 L78.5 105 L66 122 L71.2 106 Z" fill="#1a2136" />
+    </g>
+  ),
+};
+
+const MOUTH: Partial<Record<PortraitKey, (l: Look) => ReactElement>> = {
+  // Un sourire mince, lèvres fermées.
+  "chef-sea": (l) => <path d="M54 71 Q60 73.4 66 71" fill="none" stroke={l.lips} strokeWidth="2" strokeLinecap="round" />,
+  // Le grand sourire du vendeur, en coin.
+  "chef-com": (l) => (
+    <g>
+      <path d="M52.5 69.2 Q60 71.4 68 67.8 Q66.8 74.8 60.4 75.2 Q54.4 75 52.5 69.2 Z" fill={WHITE} stroke={l.lips} strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M51.2 68.2 Q50.8 69.6 51.8 70.4 M69.2 66.4 Q70 67.8 69 69" fill="none" stroke={l.skinShade} strokeWidth="1.1" strokeLinecap="round" />
+    </g>
+  ),
+};
+
+/** Barbe : sous les traits. Le poivre et sel ras de Sergey est une ombre, pas un aplat. */
+const BEARD: Partial<Record<PortraitKey, (l: Look) => ReactElement>> = {
+  "directeur-artistique": (l) => <path d="M38 62 C40 77 49 84 60 84 C71 84 80 77 82 62 C78 71 72 74 60 74 C48 74 42 71 38 62 Z" fill={l.hair} />,
+  "chef-seo": (l) => (
+    <g>
+      <path d="M37.2 58 C38.6 72 48 82 60 82 C72 82 81.4 72 82.8 58 C80.6 65 77 68.6 70 67.2 Q60 64.4 50 67.2 C43 68.6 39.4 65 37.2 58 Z" fill={l.hair} opacity="0.62" />
+      <path d="M53 76.4 Q60 74.6 67 76.4 Q66 81.6 60 82 Q54 81.6 53 76.4 Z" fill="#cfcac6" opacity="0.75" />
+      <path d="M53.6 70 Q60 68.2 66.4 70 Q65.4 74 60 74.2 Q54.6 74 53.6 70 Z" fill={l.skin} />
+    </g>
+  ),
+};
+
 /** Un œil : blanc en amande, iris, pupille, deux reflets, cil supérieur. */
 function Eye({ cx, look, flip }: { cx: number; look: Look; flip?: boolean }) {
   const s = flip ? -1 : 1;
@@ -494,14 +567,17 @@ export function Portrait({ portrait, size = 48, title }: { portrait: string | nu
         {hair.back?.(l)}
         {/* Cou et vêtement */}
         <rect x="52" y="72" width="16" height="20" fill={l.skinShade} />
-        <path d="M14 122 C18 97 38 89 60 89 C82 89 102 97 106 122 Z" fill={l.main} />
-        <path d="M51 89 L60 99 L69 89 Z" fill={l.skin} />
+        {OUTFIT[key]?.(l) ?? (
+          <g>
+            <path d="M14 122 C18 97 38 89 60 89 C82 89 102 97 106 122 Z" fill={l.main} />
+            <path d="M51 89 L60 99 L69 89 Z" fill={l.skin} />
+          </g>
+        )}
         {/* Oreilles et visage */}
         <ellipse cx="36" cy="58" rx="4.5" ry="7" fill={l.skin} />
         <ellipse cx="84" cy="58" rx="4.5" ry="7" fill={l.skin} />
         <path d="M36 50 C36 30 46 22 60 22 C74 22 84 30 84 50 C84 68 74 82 60 82 C46 82 36 68 36 50 Z" fill={l.skin} />
-        {/* Barbe du directeur artistique, sous les traits */}
-        {key === "directeur-artistique" && <path d="M38 62 C40 77 49 84 60 84 C71 84 80 77 82 62 C78 71 72 74 60 74 C48 74 42 71 38 62 Z" fill={l.hair} />}
+        {BEARD[key]?.(l)}
         {/* Sourcils */}
         <path d="M42 45.5 Q48.5 40.8 56 43.6 L55.6 45 Q48.5 43.2 42.6 46.8 Z" fill={l.hairDark} />
         <path d="M78 45.5 Q71.5 40.8 64 43.6 L64.4 45 Q71.5 43.2 77.4 46.8 Z" fill={l.hairDark} />
@@ -529,7 +605,9 @@ export function Portrait({ portrait, size = 48, title }: { portrait: string | nu
         {/* Nez */}
         <path d="M60.5 55 C59.5 60 58 62.5 57.5 64 C59 65.6 61.5 65.6 63 64" fill="none" stroke={l.skinShade} strokeWidth="1.3" strokeLinecap="round" />
         {/* Bouche */}
-        {l.lipstick ? (
+        {MOUTH[key] ? (
+          MOUTH[key](l)
+        ) : l.lipstick ? (
           <g>
             <path d="M53.5 70.5 Q57 68.6 60 69.8 Q63 68.6 66.5 70.5 Q60 76 53.5 70.5 Z" fill={l.lips} />
             <path d="M53.5 70.5 Q60 72.4 66.5 70.5" fill="none" stroke={INK} strokeOpacity="0.35" strokeWidth="0.7" />
