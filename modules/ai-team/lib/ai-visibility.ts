@@ -248,6 +248,16 @@ const loadRows = (payload: Payload, period: string) =>
       })),
     );
 
+/**
+ * Ce que le réveil de chaque minute lit pour savoir ce qui reste à demander : la clé de chaque réponse et son état,
+ * rien d'autre (27/11/2026). Il relisait toutes les réponses du mois, sources comprises (≈ 3 Ko chacune), chaque
+ * minute, même la mesure finie : environ 1 Go par jour sortait de la base, et le quota Supabase a été dépassé.
+ */
+const loadKeys = (payload: Payload, period: string) =>
+  payload
+    .find({ collection: "ai-team-ai-answers", where: { period: { equals: period } }, pagination: false, depth: 0, overrideAccess: true, select: { engine: true, question: true, draw: true, status: true } as never })
+    .then((r) => (r.docs as unknown as Record<string, unknown>[]).map((d) => ({ engine: d.engine as EngineKey, question: String(d.question), draw: Number(d.draw), status: d.status === "fait" ? ("fait" as const) : ("echec" as const) })));
+
 /** Ce qu'il reste à demander ce mois-ci : chaque question × tirage × IA branchée, sauf ce qui est lu ou a échoué deux fois. Pure. */
 export function todoOf(rows: Pick<Row, "engine" | "question" | "draw" | "status">[], engines: EngineKey[]) {
   const done = new Set<string>();
@@ -284,7 +294,7 @@ export async function runVisibilityTick(payload: Payload, opts: { now?: Date; fo
   const engines = activeEngines();
   if (!engines.length) return { status: "pause", message: "Aucune IA branchée (clés manquantes).", ...empty };
   const period = periodKey("mensuel", p);
-  const { total, todo } = todoOf(await loadRows(payload, period), engines.map((e) => e.key));
+  const { total, todo } = todoOf(await loadKeys(payload, period), engines.map((e) => e.key));
   if (!todo.length) return { status: "complet", measured: 0, left: 0, total, costEur: 0 };
   const [brands, start] = [await loadBrands(payload), Date.now()];
   const budgetMs = opts.budgetMs ?? TICK_MS;
@@ -319,7 +329,7 @@ export async function runVisibilityTick(payload: Payload, opts: { now?: Date; fo
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  const left = todoOf(await loadRows(payload, period), engines.map((e) => e.key)).todo.length;
+  const left = todoOf(await loadKeys(payload, period), engines.map((e) => e.key)).todo.length;
   if (stop) return { status: "budget", message: stop, measured, left, total, costEur };
   return { status: left ? "mesure" : "complet", measured, left, total, costEur };
 }
