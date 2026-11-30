@@ -1791,6 +1791,23 @@ body.tim-dev-kanban .collection-list__list-selection {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.dev-announce__role {
+  color: var(--tim-muted);
+  font-size: 0.78rem;
+}
+/* Plusieurs adresses connues pour un client : le choix, à la place de l'adresse. */
+.dev-announce__choice {
+  width: 100%;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--tim-border);
+  border-radius: var(--tim-radius-sm);
+  background: var(--tim-white);
+  color: var(--tim-foreground);
+  font: inherit;
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+}
 .dev-announce__company {
   font-size: 0.74rem;
   color: var(--tim-muted);
