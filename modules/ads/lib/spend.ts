@@ -1,5 +1,5 @@
 import type { Payload, Where } from "payload";
-import { teamMonthlyBudget } from "@/modules/ai-team/lib/availability";
+import { chiefGate } from "@/modules/ai-team/lib/availability";
 import { chiefOfSpend } from "@/modules/ai-team/lib/veille-domains";
 
 import { usdToEur } from "@/core/lib/ai-pricing";
@@ -110,7 +110,7 @@ export async function spentOf(payload: Payload, kind: AdSpendKind, now = new Dat
  * Sergey même si on dépasse ») — le plafond du jour est levé pour cet appel seulement ; l'interrupteur, le plafond du
  * mois et le budget de l'équipe restent vérifiés.
  */
-export async function assertAdsBudget(payload: Payload, kind: AdSpendKind, maxEur: number, now = new Date(), opts: { overDailyCap?: boolean } = {}) {
+export async function assertAdsBudget(payload: Payload, kind: AdSpendKind, maxEur: number, now = new Date(), opts: { overDailyCap?: boolean; ignorePause?: boolean } = {}) {
   const settings = (await payload.findGlobal({ slug: "ads-settings", overrideAccess: true })) as Settings;
   if (settings?.enabled === false) {
     throw new AdsBudgetError("Interrupteur général coupé (Publicité › Paramètres › Garde-fous) : aucune génération ne part.");
@@ -123,8 +123,15 @@ export async function assertAdsBudget(payload: Payload, kind: AdSpendKind, maxEu
   // en plus du plafond global des agents — le plus strict des deux l'emporte.
   const chief = chiefOfSpend(kind);
   if (chief) {
-    const team = await teamMonthlyBudget(payload, chief);
-    if (team && spent.month + maxEur > team.budgetEur) {
+    // Le chef en pause (Équipe IA › Organigramme) : rien ne part pour son équipe,
+    // sous-agents compris. Seule la conversation avec la direction reste ouverte.
+    const team = await chiefGate(payload, chief);
+    if (team?.paused && !opts.ignorePause) {
+      throw new AdsBudgetError(
+        `${team.name} est en pause, et toute son équipe avec : la direction peut le remettre en service dans Équipe IA › Organigramme.`,
+      );
+    }
+    if (team?.budgetEur != null && spent.month + maxEur > team.budgetEur) {
       // La direction est prévenue (une fois par mois) : sans ça, l'équipe SEA s'arrêterait sans pouvoir le dire.
       if (kind === "agent") {
         const { watchTeamBudget } = await import("@/modules/ai-team/lib/budget-watch");

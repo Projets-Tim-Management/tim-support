@@ -125,10 +125,27 @@ describe("la pause d'un membre", async () => {
     }) as never;
 
   it("met en pause tous les rôles de la personne : la cheffe, c'est l'orchestratrice ET l'analyste", async () => {
-    const roles = await pausedRoles(fakePayload([{ name: "Mark", jobTitle: "Cheffe SEA", engineRoles: ["orchestrateur", "analyste"] }]));
+    const roles = await pausedRoles(fakePayload([{ id: 1, name: "Mark", jobTitle: "Cheffe SEA", active: false, engineRoles: ["orchestrateur", "analyste"] }]));
     expect([...roles.keys()].sort()).toEqual(["analyste", "orchestrateur"]);
     expect(pausedReason(roles.get("analyste")!)).toMatch(/^Mark \(cheffe sea\) est en pause/);
     expect(await teamPort(fakePayload([])).paused("redacteur")).toBeNull();
+  });
+
+  it("un chef en pause arrête toute son équipe, au nom du chef ; un chef en service laisse chacun à sa case", async () => {
+    const team = [
+      { id: 1, name: "Mark", jobTitle: "Chef SEA", active: false, engineRoles: ["orchestrateur"] },
+      { id: 2, name: "Léa", jobTitle: "Rédactrice", active: true, chief: 1, engineRoles: ["redacteur"] },
+      { id: 3, name: "Sergey", jobTitle: "Chef SEO", active: true, engineRoles: [] },
+      { id: 4, name: "Paul", jobTitle: "Contrôleur", active: true, chief: { id: 3 }, engineRoles: ["controleur"] },
+    ];
+    const roles = await pausedRoles(fakePayload(team));
+    expect([...roles.keys()].sort()).toEqual(["orchestrateur", "redacteur"]);
+    expect(roles.get("redacteur")?.name).toBe("Mark");
+
+    const view = buildTeamView({ members: team.map((m) => ({ ...m, key: `k${m.id}`, level: "chief" in m ? "sous-agent" : "chef", portrait: "" })), agents: [], runs: [], campaigns: [], steps: [], pendingValidations: 0, now: new Date("2026-11-30T10:00:00Z") });
+    const lea = view.members.find((m) => m.name === "Léa")!;
+    expect(lea).toMatchObject({ state: "pause", active: true, chiefPaused: "Mark" });
+    expect(view.members.find((m) => m.name === "Paul")!.chiefPaused).toBeNull();
   });
 
   it("ne bloque rien quand l'équipe est illisible (migration absente, base injoignable)", async () => {

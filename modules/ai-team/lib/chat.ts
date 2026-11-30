@@ -300,7 +300,8 @@ export async function askAgent(
 
   const maxEur = usdToEur(claudeMaxCostUsd(QUESTION_MODEL, estimateTokens(JSON.stringify(req)), MAX_TOKENS));
   try {
-    await assertAdsBudget(payload, spendKind, maxEur, now);
+    // Un chef en pause répond encore à la direction : la pause arrête son travail, pas la conversation.
+    await assertAdsBudget(payload, spendKind, maxEur, now, { ignorePause: true });
   } catch (e) {
     if (e instanceof AdsBudgetError) throw new ChatError(`${chief.name} ne peut pas répondre maintenant : ${e.message}`);
     throw e;

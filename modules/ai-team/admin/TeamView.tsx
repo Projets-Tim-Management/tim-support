@@ -216,7 +216,10 @@ function MemberCard({ m, on, big, wide, spend, mastery, extra, expanded }: { m: 
       </Link>
       {m.engineRoles.length > 0 && <CardSpend m={m} spend={spend} />}
       {extra}
-      {m.engineRoles.length > 0 && <ActiveToggle id={m.id} name={m.name} active={m.active} />}
+      {/* Chaque chef a sa case : décochée, toute son équipe s'arrête. Un sous-agent branché a la sienne, figée tant que son chef est en pause. */}
+      {(m.level === "chef" || m.engineRoles.length > 0) && (
+        <ActiveToggle id={m.id} name={m.name} active={m.active} chief={m.level === "chef"} lockedBy={m.chiefPaused} />
+      )}
     </div>
   );
 }
