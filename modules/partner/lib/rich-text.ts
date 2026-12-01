@@ -12,15 +12,26 @@
  *
  * Le sous-ensemble est volontairement court — c'est ce qu'on utilise vraiment
  * dans une note commerciale :
- *   `# Titre` · `## Sous-titre` · `- puce` · `1. numéro` · `**gras**` · `*italique*`
+ *   `# Titre` · `## Sous-titre` · `- puce` · `1. numéro` · `**gras**` · `*italique*` · `[lien](https://…)`
  */
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Gras et italique, appliqués sur du texte DÉJÀ échappé. */
+/**
+ * Un lien `[texte](https://…)`, ou une adresse nue (01/12/2026 : les modèles
+ * portent le lien de réservation et le choix du lundi). La ponctuation qui suit
+ * une adresse nue reste du texte ; `"` ne peut pas en faire partie, pour ne
+ * jamais sortir de l'attribut.
+ */
+const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)|(https?:\/\/[^\s<"]*[^\s<".,;:!?)»])/g;
+
+/** Liens, gras et italique, appliqués sur du texte DÉJÀ échappé. */
 const inline = (escaped: string): string =>
   escaped
+    .replace(LINK, (_, text: string | undefined, href: string | undefined, bare: string | undefined) =>
+      `<a href="${href ?? bare}">${text ?? bare}</a>`,
+    )
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
 
@@ -114,7 +125,9 @@ export function htmlToMarkdown(root: Node): string {
         out += inner;
         return;
       }
-      if (tag === "B" || tag === "STRONG") out += `**${inner}**`;
+      const href = tag === "A" ? (el.getAttribute("href") ?? "") : "";
+      if (/^https?:\/\//.test(href)) out += inner.trim() === href ? href : `[${inner}](${href})`;
+      else if (tag === "B" || tag === "STRONG") out += `**${inner}**`;
       else if (tag === "I" || tag === "EM") out += `*${inner}*`;
       else out += inner;
     });
@@ -178,6 +191,7 @@ export function htmlToMarkdown(root: Node): string {
 export function markdownToPlain(md: string): string {
   return (md ?? "")
     .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1 : $2")
     .replace(/^\s*[-*]\s+/gm, "• ")
     .replace(/^\s*\d+[.)]\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

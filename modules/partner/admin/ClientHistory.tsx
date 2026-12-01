@@ -176,25 +176,40 @@ export function ClientHistory() {
    * reste alors utilisable, le serveur tranchera.
    */
   const [calendarReady, setCalendarReady] = useState<boolean | null>(null);
-  /** Le lien de réservation du partenaire (Calendly…) — la variable {{lien_rdv}} des modèles. */
-  const [bookingUrl, setBookingUrl] = useState<string | null>(null);
   useEffect(() => {
     if (partnerId == null) return;
     let cancelled = false;
     fetch(`/api/calendar/connections?partnerId=${partnerId}`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { connections?: { calendars?: { target?: boolean }[] }[]; bookingUrl?: string | null } | null) => {
+      .then((j: { connections?: { calendars?: { target?: boolean }[] }[] } | null) => {
         if (cancelled || !j) return;
         setCalendarReady(
           Boolean(j.connections?.some((c) => (c.calendars ?? []).some((cal) => cal.target))),
         );
-        setBookingUrl(j.bookingUrl ?? null);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [partnerId]);
+  /**
+   * Les liens des modèles, signés côté serveur : {{lien_rdv}} (réservation, déjà
+   * remplie avec le contact) et {{choix_lundi}} (les lundis cliquables).
+   */
+  const [links, setLinks] = useState<{ lienRdv: string | null; choixLundi: string | null } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    fetch(`/api/admin/email-links?clientId=${id}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!cancelled && j) setLinks(j);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
   const [contact, setContact] = useState<{ full: string; first: string } | null>(null);
   /**
    * Premier lundi démarrable, calculé avec le MÊME délai de préparation que le
@@ -589,7 +604,8 @@ export function ClientHistory() {
             contact: contact?.full ?? null,
             prenom: contact?.first ?? null,
             tarifs: tarifsMarkdown(licences),
-            lien_rdv: bookingUrl,
+            lien_rdv: links?.lienRdv ?? null,
+            choix_lundi: links?.choixLundi ?? null,
             premier_lundi: firstMonday
               ? new Date(`${firstMonday}T00:00:00Z`).toLocaleDateString("fr-FR", {
                   timeZone: "UTC",

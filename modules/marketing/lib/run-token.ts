@@ -21,7 +21,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * page qui refuse d'agir sur un test clos, pas le jeton.
  */
 
-export type TokenPurpose = "avis" | "decision";
+/**
+ * `demarrage` signe l'identifiant d'une OPPORTUNITÉ, pas d'un parcours : le lien
+ * « choisissez votre lundi » part avant que la phase de test existe.
+ */
+export type TokenPurpose = "avis" | "decision" | "demarrage";
 
 const sign = (purpose: TokenPurpose, runId: string): string => {
   const secret = process.env.PAYLOAD_SECRET;

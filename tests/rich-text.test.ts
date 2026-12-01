@@ -93,3 +93,31 @@ describe("markdown → texte brut", () => {
     expect(markdownToPlain("# Titre\n- **un**\n- *deux*")).toBe("Titre\n• un\n• deux");
   });
 });
+
+describe("liens dans un e-mail d'opportunité (01/12/2026)", () => {
+  it("rend un lien Markdown et une adresse nue, sans la ponctuation qui suit", () => {
+    expect(markdownToHtml("[Réserver](https://x.fr/rdv/demo?a=1&b=2)")).toBe(
+      '<p><a href="https://x.fr/rdv/demo?a=1&amp;b=2">Réserver</a></p>',
+    );
+    expect(markdownToHtml("Ici : https://x.fr/rdv.")).toBe('<p>Ici : <a href="https://x.fr/rdv">https://x.fr/rdv</a>.</p>');
+    expect(markdownToHtml("- [lundi 14 décembre](https://x.fr/demarrage/t?date=2026-12-14)")).toBe(
+      '<ul><li><a href="https://x.fr/demarrage/t?date=2026-12-14">lundi 14 décembre</a></li></ul>',
+    );
+  });
+
+  it("ne laisse pas sortir de l'attribut ni passer un autre protocole", () => {
+    expect(markdownToHtml('[a](javascript:alert(1))')).not.toContain("<a");
+    expect(markdownToHtml('https://x.fr/"onmouseover="x')).toBe('<p><a href="https://x.fr/">https://x.fr/</a>"onmouseover="x</p>');
+  });
+
+  it("garde le lien après un passage dans l'éditeur", () => {
+    const md = "Choisissez :\n- [lundi 14 décembre](https://x.fr/d/t?date=2026-12-14&x=1)\nhttps://x.fr/rdv";
+    const div = document.createElement("div");
+    div.innerHTML = markdownToHtml(md);
+    expect(htmlToMarkdown(div)).toBe(md);
+  });
+
+  it("donne le texte et l'adresse en texte brut", () => {
+    expect(markdownToPlain("- [lundi 14 décembre](https://x.fr/d)")).toBe("• lundi 14 décembre : https://x.fr/d");
+  });
+});
