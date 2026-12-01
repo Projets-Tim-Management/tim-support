@@ -5,7 +5,7 @@ import { payloadClient } from "@/core/payload-client";
 import { tickAdditions, tickPublications } from "@/modules/ads/lib/publish/run";
 
 /**
- * Chaque minute : les publications chez Meta qui attendent (vidéo encore en
+ * Toutes les 5 minutes (TICK_MINUTES) : les publications chez Meta qui attendent (vidéo encore en
  * traitement, passe interrompue) avancent d'une passe, sous bail. Ne crée
  * jamais une publication : seul le geste « Publier » de Charlie en ouvre une.
  * Puis les créas validées d'une campagne EN DIFFUSION y sont ajoutées

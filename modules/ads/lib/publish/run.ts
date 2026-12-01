@@ -13,7 +13,7 @@ import type { AccountState } from "@/modules/ads/platforms/types";
  * Publier une campagne chez Meta — la couche qui lit et écrit la base autour du
  * moteur (voir engine.ts). Trois gestes de Charlie, jamais d'un agent (plan :
  * créer une campagne n'est jamais autonome) : Publier (tout EN PAUSE),
- * Activer, Mettre en pause. Le cron ads-publish reprend chaque minute une
+ * Activer, Mettre en pause. Le cron ads-publish reprend toutes les 5 minutes une
  * publication qui attend (vidéo en traitement) ; un bail en base empêche deux
  * exécutions simultanées de créer deux fois la même chose.
  */
@@ -195,7 +195,7 @@ export async function tickPublications(payload: Payload): Promise<{ checked: num
 /**
  * Les créas validées d'une campagne EN DIFFUSION qui n'y sont pas encore
  * (renouvellement, §9 nonies étape 5 — décision du 29/10/2026 : la validation de
- * Charlie suffit, la publication suit seule). Chaque minute, par le cron
+ * Charlie suffit, la publication suit seule). Toutes les 5 minutes, par le cron
  * ads-publish, sous le même bail que la publication. Seules les créas nées
  * APRÈS la publication sont concernées ; une créa sans fichier, sans texte
  * principal ou sans titre attend.

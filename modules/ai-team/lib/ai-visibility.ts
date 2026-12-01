@@ -27,7 +27,7 @@ import { tagOf, type WebCall } from "@/modules/ai-team/lib/web-model";
  *
  * Même panel chaque mois (les identifiants restent) pour comparer ; deux
  * tirages par question et par IA (une IA ne répond pas deux fois pareil).
- * La mesure avance par lots, à chaque passage du cron (chaque minute), dès le
+ * La mesure avance par lots, à chaque passage du cron (toutes les 5 minutes), dès le
  * 1er du mois ; une fois complète, Georges écrit son rapport : ce qui se perd,
  * pourquoi, quoi faire — avec un prompt prêt. Il ne rédige pas.
  *
@@ -249,7 +249,7 @@ const loadRows = (payload: Payload, period: string) =>
     );
 
 /**
- * Ce que le réveil de chaque minute lit pour savoir ce qui reste à demander : la clé de chaque réponse et son état,
+ * Ce que chaque réveil lit pour savoir ce qui reste à demander : la clé de chaque réponse et son état,
  * rien d'autre (27/11/2026). Il relisait toutes les réponses du mois, sources comprises (≈ 3 Ko chacune), chaque
  * minute, même la mesure finie : environ 1 Go par jour sortait de la base, et le quota Supabase a été dépassé.
  */
@@ -280,7 +280,7 @@ export type TickResult = { status: "pas-encore" | "pause" | "mesure" | "complet"
 
 /**
  * Un lot de questions (tant que le temps du passage le permet) : le cron
- * chaque minute dès le 1er du mois à 6 h, ou la direction avec « Mesurer
+ * toutes les 5 minutes dès le 1er du mois à 6 h, ou la direction avec « Mesurer
  * maintenant ». Le plafond de dépense arrête le lot.
  */
 export async function runVisibilityTick(payload: Payload, opts: { now?: Date; force?: boolean; budgetMs?: number; fetcher?: typeof fetch } = {}): Promise<TickResult> {

@@ -100,7 +100,7 @@ export type ComWeeklyResult = { status: "faite" | "pas-encore" | "deja-faite" | 
 export async function runComWeekly(payload: Payload, opts: { now?: Date; force?: boolean; call?: WebCall } = {}): Promise<ComWeeklyResult> {
   const now = opts.now ?? new Date();
   const p = parisNow(now);
-  // Pas lundi 9 h : rien n'est lu en base (le réveil passe chaque minute).
+  // Pas lundi 9 h : rien n'est lu en base (le réveil passe toutes les 5 minutes).
   // Le lundi dès 9 h ; un point manqué (échec) se rattrape jusqu'au mercredi.
   if (!opts.force && (p.weekday > 3 || (p.weekday === 1 && p.hour < HOUR))) return { status: "pas-encore" };
   const reserved = await reserveChiefReview<{ id: number | string; name: string; active?: boolean | null }>(payload, {

@@ -262,7 +262,7 @@ async function placeCreas(s: PubState, creas: PubCrea[], plan: MediaPlan, input:
  * Ajoute des créas validées à une campagne DÉJÀ EN DIFFUSION (plan, §9 nonies,
  * étape 5) : médias, créas et publicités dans chaque ensemble existant, puis
  * chaque nouvelle publicité passe active — la campagne et ses ensembles ne
- * bougent pas. Idempotent : rejoué chaque minute jusqu'au bout. Rend les créas
+ * bougent pas. Idempotent : rejoué à chaque réveil jusqu'au bout. Rend les créas
  * posées entièrement à ce passage.
  */
 export async function advanceAdditions(state: PubState, creas: PubCrea[], input: PubInput, d: Deps, save: Save): Promise<{ state: PubState; placed: (number | string)[]; done: boolean }> {

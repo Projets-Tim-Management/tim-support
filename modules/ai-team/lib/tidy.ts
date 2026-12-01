@@ -1,3 +1,4 @@
+import { onSlot } from "@/core/lib/cron-guard";
 import type { Payload } from "payload";
 
 import { idOf } from "@/core/lib/relations";
@@ -103,7 +104,7 @@ export const isLocalSource = (url: unknown) => /^https?:\/\/(localhost|127\.0\.0
 
 /** Le ménage au réveil : toutes les dix minutes, sans IA ; ne prend jamais le réveil. */
 export async function runTidyDue(payload: Payload, now = new Date()): Promise<{ status: "pas-encore"; message?: string }> {
-  if (now.getUTCMinutes() % 10) return { status: "pas-encore" };
+  if (!onSlot(now, 10)) return { status: "pas-encore" };
   const n = await runTidy(payload, now);
   if (n) payload.logger.info(`[équipe IA] ménage : ${n} tâche(s) retirée(s).`);
   return { status: "pas-encore" };

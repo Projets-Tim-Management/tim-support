@@ -1,7 +1,7 @@
 import type { Payload } from "payload";
 
 /**
- * LES TRAVAUX COUPÉS (14/11/2026). Le réveil de chaque minute a 5 minutes au
+ * LES TRAVAUX COUPÉS (14/11/2026). Le réveil (toutes les 5 minutes) a 5 minutes au
  * plus ; si Vercel le coupe au milieu d'un rapport, la ligne réservée « en
  * cours » ne se ferme jamais, et le rapport de la période serait perdu.
  *
@@ -59,7 +59,7 @@ export type ReservedReview<C> = { chief: C; placeholderId: number | string; fini
  *
  * UNE REVUE EN ÉCHEC NE COMPTE PAS COMME FAITE (16/11/2026 : la revue de Sergey, bloquée par le plafond du jour, avait
  * fermé sa semaine) : son message (« … je n'ai pas pu … ») est ignoré, et elle se rattrape — pas le jour même (un
- * plafond du jour ne se relance pas chaque minute), mais dès le jour suivant, dans la fenêtre de `due`.
+ * plafond du jour ne se relance pas à chaque réveil), mais dès le jour suivant, dans la fenêtre de `due`.
  */
 // Le PRÉFIXE seulement (« <titre> : je n'ai pas pu … ») : une revue réussie peut dire « je n'ai pas pu lire X » dans son texte.
 export const isFailedReview = (text: unknown) => /^[^\n]{0,120}? : je n'ai pas pu/i.test(String(text ?? ""));

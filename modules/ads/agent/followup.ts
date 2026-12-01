@@ -87,7 +87,7 @@ export function missionOf(kind: FollowUpKind, campaign: string): string {
 type RawCampaign = { id: Id; name: string; publicationStatus?: string | null; status?: string | null };
 
 /**
- * Lance les passages de suivi dus (appelé chaque minute par le cron, avant de
+ * Lance les passages de suivi dus (appelé toutes les 5 minutes par le cron, avant de
  * faire avancer les passages). Un passage déjà en cours sur une campagne la
  * fait attendre ; un plafond global atteint fait sauter le passage (noté au
  * journal du serveur), il sera retenté à la minute suivante.

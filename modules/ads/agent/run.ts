@@ -24,7 +24,7 @@ import { AdsBudgetError, assertAdsBudget, recordAdsUsage, spentOf } from "@/modu
  * Piloter l'agent de campagne (plan Publicité, §9 quater, commit 6) : lancer
  * un passage, l'arrêter, montrer avant le lancement ce qu'il va lire et ce
  * qu'il peut coûter au plus, et le faire avancer (après la réponse de la route,
- * puis chaque minute par le cron).
+ * puis toutes les 5 minutes par le cron).
  */
 
 type Settings = { enabled?: boolean | null; agentPrepMaxEur?: number | null; agentDailyEur?: number | null; agentMonthlyEur?: number | null };
@@ -321,7 +321,7 @@ export async function stopRun(payload: Payload, runId: Id, who: string, now = ne
 }
 
 /**
- * Le cron (chaque minute) : les passages en cours dont personne ne tient le
+ * Le cron (toutes les 5 minutes) : les passages en cours dont personne ne tient le
  * verrou avancent ; ceux en pause de budget repartent quand le plafond global
  * le permet de nouveau (jour ou mois suivant).
  */
