@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { feedItem } from "@/admin/dashboard/data-feed";
 import { newRequesters } from "@/modules/dev/hooks/need-journal";
@@ -25,5 +25,17 @@ describe("la ligne « Besoin ajouté » et l'accueil parlent la même langue (re
   it("un titre écrit par le hook est reconnu par le fil d'activité", () => {
     const title = `${NEED_TITLE_PREFIX}« Export Silae »`;
     expect(feedItem({ id: 1, type: "systeme", title, occurredAt: "2026-12-02T09:00:00Z" }, "X", "/x")).toMatchObject({ kind: "besoin", text: "« Export Silae »" });
+  });
+});
+
+describe("pas de faux « Besoin ajouté » (02/12/2026)", async () => {
+  const { journalNeeds } = await import("@/modules/dev/hooks/need-journal");
+  it("une fusion ou une duplication (contexte marqué) n'écrit rien dans l'historique", async () => {
+    const create = vi.fn();
+    const req = { payload: { create }, context: {} };
+    const args = { doc: { id: 9, title: "Export", opportunities: [3] }, previousDoc: { opportunities: [] }, operation: "update", req, context: { skipNeedJournal: true } };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await journalNeeds(args as any);
+    expect(create).not.toHaveBeenCalled();
   });
 });

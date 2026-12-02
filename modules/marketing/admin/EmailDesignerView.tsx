@@ -1,6 +1,7 @@
 import type { AdminViewServerProps } from "payload";
 
 import { DefaultTemplate } from "@payloadcms/next/templates";
+import Link from "next/link";
 
 import { hasAdminRole } from "@/core/access";
 import EmailDesigner from "@/modules/marketing/admin/EmailDesigner";
@@ -19,6 +20,8 @@ export default async function EmailDesignerView({ initPageResult, params, search
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const id = one(q.id);
 
+  // Un lien vers un design supprimé : on le dit, plutôt que d'ouvrir un design vierge qu'« Enregistrer » créerait à neuf.
+  let missing = false;
   let initial: { id: string | null; name: string; subject: string; preheader: string; design: ReturnType<typeof normalizeDesign> } | null = null;
   if (hasAdminRole(user)) {
     const doc = id
@@ -30,7 +33,8 @@ export default async function EmailDesignerView({ initPageResult, params, search
           design?: unknown;
         } | null)
       : null;
-    if (doc) {
+    if (id && !doc) missing = true;
+    else if (doc) {
       initial = { id: String(doc.id), name: doc.name ?? "", subject: doc.subject ?? "", preheader: doc.preheader ?? "", design: normalizeDesign(doc.design) };
     } else {
       const preset = DESIGN_PRESETS.find((p) => p.key === one(q.depart)) ?? DESIGN_PRESETS[0];
@@ -49,7 +53,11 @@ export default async function EmailDesignerView({ initPageResult, params, search
       user={user ?? undefined}
       visibleEntities={initPageResult.visibleEntities}
     >
-      {initial ? (
+      {missing ? (
+        <p style={{ padding: "2rem" }}>
+          Ce design n&apos;existe plus. <Link href="/admin/emails-de-masse">Retour à l&apos;e-mail de masse</Link>
+        </p>
+      ) : initial ? (
         <EmailDesigner
           initial={initial}
           presets={DESIGN_PRESETS.map((p) => ({ key: p.key, label: p.label, subject: p.subject, preheader: p.preheader, design: p.design() }))}

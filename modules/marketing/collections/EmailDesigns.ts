@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { isAdmin } from "@/core/access";
+import { normalizeDesign } from "@/modules/marketing/lib/email-design/types";
 
 /**
  * Les designs d'e-mail sur mesure (03/12/2026) : l'éditeur par blocs de l'e-mail
@@ -20,6 +21,14 @@ export const EmailDesigns: CollectionConfig = {
     { name: "name", type: "text", label: "Nom", required: true },
     { name: "subject", type: "text", label: "Objet" },
     { name: "preheader", type: "text", label: "Texte d'aperçu" },
-    { name: "design", type: "json", label: "Blocs", required: true },
+    {
+      name: "design",
+      type: "json",
+      label: "Blocs",
+      required: true,
+      // Conformé à l'écriture, d'où qu'elle vienne (éditeur, API, agent) : la base ne garde jamais
+      // une couleur, une adresse ou un bloc que le rendu refuserait (relu de même à chaque lecture).
+      hooks: { beforeValidate: [({ value }) => (value === undefined ? value : normalizeDesign(value))] },
+    },
   ],
 };

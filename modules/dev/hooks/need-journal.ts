@@ -24,7 +24,7 @@ export const newRequesters = (after: unknown, before: unknown): number[] => {
 };
 
 export const journalNeeds: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req, context }) => {
-  // Une fusion de fiches transfère une demande existante : ce n'est pas un nouveau besoin.
+  // Une fusion de fiches transfère une demande existante, une duplication la recopie : ce n'est pas un nouveau besoin.
   if (context?.skipNeedJournal) return doc;
   const added = newRequesters(doc.opportunities, operation === "create" ? [] : previousDoc?.opportunities);
   const title = `${NEED_TITLE_PREFIX}« ${String(doc.title ?? "").trim() || `développement n° ${doc.id}`} »`;

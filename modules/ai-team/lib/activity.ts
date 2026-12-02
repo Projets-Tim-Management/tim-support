@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 
 import { idOf } from "@/core/lib/relations";
+import { firstSentence } from "@/core/lib/text";
 import { ROLE_SUBJECT } from "@/modules/ads/agent/roles";
 import { num, parisMonthStart, r2 } from "@/modules/ai-team/lib/format";
 import { spentOf } from "@/modules/ads/lib/spend";
@@ -24,18 +25,6 @@ type Raw = Record<string, unknown>;
 type Id = number | string;
 
 export type MemberState = "pause" | "bientot" | "travail" | "validation" | "repos";
-
-/**
- * L'essentiel d'un long texte : sa première phrase, coupée à `max` caractères.
- * L'écran montre ça d'abord ; le texte entier reste à un clic.
- */
-export function firstSentence(text: string | null | undefined, max = 170): string | null {
-  const t = (text ?? "").replace(/\s+/g, " ").trim();
-  if (!t) return null;
-  const m = /^(.+?[.!?…])(\s|$)/.exec(t);
-  const first = m && m[1].length >= 20 ? m[1] : t;
-  return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first;
-}
 
 /** Les lignes du fil qui parlent au moteur, pas à la direction (« X décide : lire_resultats, lire_journal. »). */
 const TECHNICAL_LINE = /\bdécide\s*:/i;

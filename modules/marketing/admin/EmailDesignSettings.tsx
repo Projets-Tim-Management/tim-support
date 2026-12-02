@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { uploadFile } from "@/core/lib/media-upload";
 import { Dialog, Field, Seg } from "@/modules/marketing/admin/email-design-ui";
-import { COLORS, RADIUS_ELEMENTS, RADIUS_LABELS, TINTS, type Align, type RadiusLevel, type Block, type Card, type ChatMessage, type ListItem, type Theme, type Tile } from "@/modules/marketing/lib/email-design/types";
+import { COLORS, MAX_TEXT, RADIUS_ELEMENTS, RADIUS_LABELS, TINTS, type Align, type RadiusLevel, type Block, type Card, type ChatMessage, type ListItem, type Theme, type Tile } from "@/modules/marketing/lib/email-design/types";
 
 /**
  * Les réglages du bloc sélectionné (colonne de droite de l'éditeur), et ceux du
@@ -12,10 +12,10 @@ import { COLORS, RADIUS_ELEMENTS, RADIUS_LABELS, TINTS, type Align, type RadiusL
  */
 
 const Text = ({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
-  <input className="ed-input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  <input className="ed-input" value={value} placeholder={placeholder} maxLength={MAX_TEXT} onChange={(e) => onChange(e.target.value)} />
 );
 const Area = ({ value, onChange, rows = 4 }: { value: string; onChange: (v: string) => void; rows?: number }) => (
-  <textarea className="ed-input ed-input--area" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
+  <textarea className="ed-input ed-input--area" rows={rows} value={value} maxLength={MAX_TEXT} onChange={(e) => onChange(e.target.value)} />
 );
 
 const AlignPick = ({ value, onChange }: { value: Align; onChange: (v: Align) => void }) => (
@@ -56,32 +56,53 @@ async function tagMedia(id: number | string, usage: Usage, current?: string | nu
   }).catch(() => undefined);
 }
 
-/** La médiathèque, en fenêtre : les images des e-mails, les logos du style, ou toutes. */
+/** Combien d'images par page de la médiathèque. */
+const PAGE = 48;
+
+/**
+ * La médiathèque, en fenêtre : les images des e-mails, les logos du style, ou
+ * toutes. Recherche par nom de fichier, et « Voir plus » : aucune image n'est
+ * hors d'atteinte, aussi ancienne soit-elle.
+ */
 function MediaPicker({ usage, onPick, onClose }: { usage: Usage; onPick: (m: MediaItem) => void; onClose: () => void }) {
   const [tab, setTab] = useState<"email" | "style" | "all">(usage === "style" ? "style" : "email");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [items, setItems] = useState<MediaItem[] | null>(null);
+  const [more, setMore] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    setItems(null);
-    const filter = tab === "all" ? "" : `&where[emailUsage][equals]=${tab}`;
-    fetch(`/payload-api/media?where[mimeType][like]=image&sort=-createdAt&limit=60&depth=0${filter}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : { docs: [] }))
-      .then((j: { docs?: MediaItem[] }) => !cancelled && setItems((j.docs ?? []).filter((m) => m.url)))
-      .catch(() => !cancelled && setItems([]));
+    const params = new URLSearchParams({ "where[and][0][mimeType][like]": "image", sort: "-createdAt", limit: String(PAGE), page: String(page), depth: "0" });
+    if (tab !== "all") params.set("where[and][1][emailUsage][equals]", tab);
+    if (query.trim()) params.set("where[and][2][filename][like]", query.trim());
+    const timer = setTimeout(() => {
+      fetch(`/payload-api/media?${params}`, { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : { docs: [] }))
+        .then((j: { docs?: MediaItem[]; hasNextPage?: boolean }) => {
+          if (cancelled) return;
+          const found = (j.docs ?? []).filter((m) => m.url);
+          setItems((cur) => (page === 1 ? found : [...(cur ?? []), ...found]));
+          setMore(Boolean(j.hasNextPage));
+        })
+        .catch(() => !cancelled && setItems((cur) => cur ?? []));
+    }, query ? 250 : 0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [tab]);
+  }, [tab, query, page]);
   return (
     <Dialog label="Médiathèque" panelClassName="ed-picker__panel" onClose={onClose}>
         <header className="ed-picker__head">
           <strong>Médiathèque</strong>
-          <Seg value={tab} onChange={setTab} options={[{ value: "email", label: "E-mail" }, { value: "style", label: "Style" }, { value: "all", label: "Tout" }]} />
+          {/* Un nouvel onglet ou une nouvelle recherche repart de la première page. */}
+          <Seg value={tab} onChange={(v) => { setTab(v); setPage(1); }} options={[{ value: "email", label: "E-mail" }, { value: "style", label: "Style" }, { value: "all", label: "Tout" }]} />
+          <input className="ed-input ed-picker__search" value={query} placeholder="Rechercher un fichier…" onChange={(e) => { setQuery(e.target.value); setPage(1); }} aria-label="Rechercher une image" />
           <button type="button" className="ed-link" onClick={onClose}>Fermer ✕</button>
         </header>
         <div className="ed-picker__grid">
           {items === null && <p className="ed-field__hint">Chargement…</p>}
-          {items?.length === 0 && <p className="ed-field__hint">Aucune image ici pour l&apos;instant.</p>}
+          {items?.length === 0 && <p className="ed-field__hint">{query.trim() ? "Aucune image ne correspond." : "Aucune image ici pour l'instant."}</p>}
           {items?.map((m) => (
             <button key={m.id} type="button" className="ed-picker__item" title={m.filename ?? ""} onClick={() => onPick(m)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- vignette d'un fichier de la médiathèque */}
@@ -90,6 +111,11 @@ function MediaPicker({ usage, onPick, onClose }: { usage: Usage; onPick: (m: Med
             </button>
           ))}
         </div>
+        {more && (
+          <button type="button" className="ed-btn ed-btn--small ed-picker__more" onClick={() => setPage((n) => n + 1)}>
+            Voir plus
+          </button>
+        )}
     </Dialog>
   );
 }

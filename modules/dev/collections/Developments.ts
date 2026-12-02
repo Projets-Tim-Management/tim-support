@@ -443,6 +443,16 @@ export const Developments: CollectionConfig = {
       hasMany: true,
       label: "Demandé par",
       index: true,
+      hooks: {
+        // Dupliquer un développement garde ses demandeurs, mais ce n'est pas un nouveau besoin :
+        // pas de « Besoin ajouté » dans leur historique (même requête que la création, voir need-journal.ts).
+        beforeDuplicate: [
+          ({ value, req }) => {
+            req.context.skipNeedJournal = true;
+            return value;
+          },
+        ],
+      },
       admin: {
         position: "sidebar",
       },

@@ -281,7 +281,8 @@ const LIST_ITEMS: Record<string, unknown> = {
   steps: "",
 };
 const MAX_LIST = 12;
-const MAX_TEXT = 4000;
+/** La longueur d'un texte de bloc : l'éditeur bloque la saisie à cette limite, la relecture coupe le reste. */
+export const MAX_TEXT = 4000;
 
 /**
  * Une valeur conformée à son modèle (la valeur par défaut du même champ) : même

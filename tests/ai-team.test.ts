@@ -114,7 +114,8 @@ describe("l'activité de l'équipe", async () => {
 
 describe("la pause d'un membre", async () => {
   const { pausedRoles, pausedReason, teamPort } = await import("@/modules/ai-team/lib/availability");
-  const { buildTeamView, firstSentence } = await import("@/modules/ai-team/lib/activity");
+  const { buildTeamView } = await import("@/modules/ai-team/lib/activity");
+  const { firstSentence } = await import("@/core/lib/text");
   const fakePayload = (docs: unknown[] | Error) =>
     ({
       find: async () => {

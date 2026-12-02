@@ -74,3 +74,30 @@ describe("enregistrement d'une ligne", () => {
     expect(res.errors?._).toBe("Téléphone invalide.");
   });
 });
+
+describe("un utilisateur redéclaré par le client (02/12/2026)", () => {
+  const admins = sectionByKey("administrateur")!;
+  const user = { firstName: "Luis", lastName: "Martin", email: "Luis@btp.fr", licenceProfile: "compagnon" };
+
+  it("réactive l'utilisateur « Inactif dans TIM » de même adresse au lieu d'en créer un second", async () => {
+    const payload = {
+      find: vi.fn().mockResolvedValue({ docs: [{ id: 42 }] }),
+      update: vi.fn().mockResolvedValue({ id: 42 }),
+      create: vi.fn(),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await saveRow(payload as any, admins, 1, user);
+    expect(res.ok).toBe(true);
+    expect(payload.create).not.toHaveBeenCalled();
+    expect(payload.find.mock.calls[0][0].where.and).toContainEqual({ email: { equals: "luis@btp.fr" } });
+    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({ id: 42, data: expect.objectContaining({ timInactive: false, firstName: "Luis" }) }));
+  });
+
+  it("crée normalement quand personne d'inactif ne porte cette adresse", async () => {
+    const payload = { find: vi.fn().mockResolvedValue({ docs: [] }), create: vi.fn().mockResolvedValue({ id: 7 }) };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await saveRow(payload as any, admins, 1, user);
+    expect(res.ok).toBe(true);
+    expect(payload.create).toHaveBeenCalledOnce();
+  });
+});

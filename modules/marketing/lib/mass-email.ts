@@ -1,4 +1,5 @@
-import { BRAND, BODY, FONT, escape, plainShell } from "@/core/lib/email-template";
+import { BRAND, BODY, FONT, plainShell } from "@/core/lib/email-template";
+import { inline } from "@/modules/marketing/lib/email-inline";
 import { appV2Path } from "@/modules/marketing/lib/app-v2";
 
 /**
@@ -133,13 +134,6 @@ export const personalize = (text: string, firstName: string | null): string =>
  * qu'on tape à l'écran reste du texte.
  */
 function bodyToHtml(text: string): string {
-  const inline = (s: string) =>
-    escape(s)
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(
-        /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
-        `<a href="$2" style="color:${BRAND};font-weight:600;text-decoration:underline;">$1</a>`,
-      );
   return text
     .trim()
     .split(/\n\s*\n/)
@@ -147,7 +141,7 @@ function bodyToHtml(text: string): string {
       (para) =>
         `<p style="margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.7;color:${BODY};">${para
           .split("\n")
-          .map(inline)
+          .map((line) => inline(line, { linkColor: BRAND }))
           .join("<br>")}</p>`,
     )
     .join("");

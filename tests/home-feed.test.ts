@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { feedItem, firstSentence } from "@/admin/dashboard/data-feed";
+import { feedItem } from "@/admin/dashboard/data-feed";
 import { when } from "@/admin/dashboard/OpportunityFeed";
 
 const at = "2026-12-02T09:00:00.000Z";
@@ -15,7 +15,7 @@ describe("activité commerciale de l'accueil", () => {
 
   it("montre la première phrase d'une note, sans mise en forme", () => {
     expect(item({ id: 4, type: "note", content: "**Rappelé** le gérant ! Il veut un devis. Relance lundi." })).toMatchObject({ kind: "note", text: "Rappelé le gérant !" });
-    expect(firstSentence("Sans point final")).toBe("Sans point final");
+    expect(item({ id: 9, type: "note", content: "Sans point final" })).toMatchObject({ text: "Sans point final" });
   });
 
   it("distingue un e-mail reçu et une tâche faite, et mène à la fiche", () => {

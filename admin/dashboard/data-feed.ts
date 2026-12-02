@@ -1,6 +1,7 @@
 import type { PayloadRequest, Where } from "payload";
 
 import { idOf } from "@/core/lib/relations";
+import { firstSentence } from "@/core/lib/text";
 import { NEED_TITLE_PREFIX } from "@/modules/dev/hooks/need-journal";
 import { markdownToPlain } from "@/modules/partner/lib/rich-text";
 
@@ -44,17 +45,11 @@ type Activity = {
   client?: unknown;
 };
 
-/** La première phrase d'un texte, sans mise en forme. */
-export const firstSentence = (s?: string | null): string => {
-  const flat = markdownToPlain(s ?? "").replace(/\s+/g, " ").trim();
-  const m = /^(.+?[.!?…])(\s|$)/.exec(flat);
-  return (m ? m[1] : flat).slice(0, 200);
-};
-
 /** Une ligne du fil, depuis une activité. Pure (testée). */
 export function feedItem(a: Activity, company: string, href: string): FeedItem {
   const title = (a.title ?? "").trim();
-  const body = firstSentence(a.content);
+  // La première phrase, même courte (« Rappelé le gérant ! ») : c'est le fait du jour.
+  const body = firstSentence(markdownToPlain(a.content ?? ""), 200, 0) ?? "";
   const base = { id: String(a.id), at: a.occurredAt ?? a.createdAt ?? "", company, href };
 
   if (a.type === "systeme") {

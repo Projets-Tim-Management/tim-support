@@ -27,6 +27,9 @@ const NEWS_TITLE = "Lettre des nouveautés";
 /** Sans lettre précédente : les deux derniers mois. */
 const DEFAULT_WINDOW_DAYS = 62;
 const MAX_DEVS = 40;
+/** La tâche pendant la préparation ; passé STALE_MS sans lien, la préparation a été coupée. */
+const PREPARING = "prépare la lettre des nouveautés";
+const STALE_MS = 15 * 60_000;
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 /** Le premier lundi d'un mois pair (février, avril…), dès 9 h à Paris. Pur. */
@@ -82,8 +85,16 @@ export async function runNewsLetter(payload: Payload, opts: { now?: Date; force?
 
   const label = newsLabel(p.date);
   const title = `${NEWS_TITLE} — ${label}`;
-  const same = await payload.count({ collection: "ai-team-requests", where: { title: { equals: title } }, overrideAccess: true });
-  if (same.totalDocs && !opts.force) return { status: "deja-faite" };
+  const same = await payload.find({ collection: "ai-team-requests", where: { title: { equals: title } }, sort: "-createdAt", limit: 1, depth: 0, overrideAccess: true });
+  if (same.docs.length && !opts.force) {
+    // Une préparation coupée en route (requête arrêtée pendant l'appel) laissait la tâche sur « prépare… »
+    // pour toujours : passé un quart d'heure sans lien, elle le dit et invite à relancer.
+    const t = same.docs[0] as { id: number | string; url?: string | null; why?: string | null; createdAt?: string };
+    if (!t.url && t.why?.includes(PREPARING) && now.getTime() - Date.parse(t.createdAt ?? "") > STALE_MS) {
+      await payload.update({ collection: "ai-team-requests", id: t.id, data: { why: `La préparation de la lettre a été interrompue. Relancez « Préparer maintenant » sur la fiche de ${malo.name}.` } as never, overrideAccess: true });
+    }
+    return { status: "deja-faite" };
+  }
 
   // Depuis la lettre précédente d'une AUTRE période qui a abouti (une lettre préparée, ou « rien de livré »),
   // sinon les deux derniers mois. Une lettre échouée ou refaite ne déplace pas le point de départ.
@@ -106,7 +117,7 @@ export async function runNewsLetter(payload: Payload, opts: { now?: Date; force?
   // La période se réserve AVANT l'appel : la tâche existe, un échec n'est pas relancé à chaque réveil.
   const request = await payload.create({
     collection: "ai-team-requests",
-    data: { member: jordan.id, kind: "a-faire", status: "ouverte", title, why: `${malo.name} prépare la lettre des nouveautés…`, origin: "agent", channel: "tous", proposedBy: CLIENTS_KEY } as never,
+    data: { member: jordan.id, kind: "a-faire", status: "ouverte", title, why: `${malo.name} ${PREPARING}…`, origin: "agent", channel: "tous", proposedBy: CLIENTS_KEY } as never,
     overrideAccess: true,
   });
   const update = (data: Record<string, unknown>) => payload.update({ collection: "ai-team-requests", id: request.id, data: data as never, overrideAccess: true });

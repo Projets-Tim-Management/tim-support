@@ -30,7 +30,9 @@ type Where = Record<string, unknown>;
 
 /**
  * Le filtre courant SANS condition de parcours (`journeyKey`) ni de statut :
- * c'est l'onglet qui les porte. Les autres filtres restent. null s'il ne reste rien.
+ * c'est l'onglet qui les porte (ouverts ou terminés) — un filtre de statut posé
+ * à la main est remplacé par celui de l'onglet choisi. Les autres filtres
+ * restent. null s'il ne reste rien.
  */
 function withoutJourney(where: unknown): Where | null {
   if (!where || typeof where !== "object") return null;
@@ -44,6 +46,33 @@ function withoutJourney(where: unknown): Where | null {
   }
   return Object.keys(out).length ? out : null;
 }
+
+/**
+ * Les valeurs d'un filtre « statut est l'un de » du filtre courant. L'adresse les
+ * rend parfois en objet à clés numériques ({ "0": …, "1": … }) plutôt qu'en liste.
+ */
+function statusIn(where: unknown): string[] | null {
+  if (!where || typeof where !== "object") return null;
+  for (const [k, v] of Object.entries(where as Where)) {
+    if (k === "status" && v && typeof v === "object" && "in" in v) {
+      const list = (v as { in: unknown }).in;
+      return (Array.isArray(list) ? list : list && typeof list === "object" ? Object.values(list) : [list]).map(String);
+    }
+    if (k === "and" || k === "or") {
+      for (const sub of Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []) {
+        const found = statusIn(sub);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+/** « Terminés » : exactement les statuts clos — un filtre de statut posé à la main n'allume pas l'onglet. */
+const isClosedTab = (where: unknown) => {
+  const values = statusIn(where);
+  return values != null && values.length === CLOSED_STATUSES.length && CLOSED_STATUSES.every((s) => values.includes(s));
+};
 
 /**
  * Filtre de l'onglet + filtres de l'utilisateur (la recherche vit à part).
@@ -61,7 +90,7 @@ const tabWhere = (current: unknown, tab: Where): Where => {
 export function JourneyRunsTabs() {
   const { query, refineListData } = useListQuery();
   const raw = JSON.stringify(query?.where ?? {});
-  const active = /"status":\{"in"/.test(raw)
+  const active = isClosedTab(query?.where)
     ? "termines"
     : raw.includes(PRODUCTION_KEY)
       ? "production"

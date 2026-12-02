@@ -560,8 +560,10 @@ export default function SectionEditor({
           onClose={() => setImporting(false)}
           onImported={() => void load()}
           /* Les lignes DÉJÀ enregistrées : la dernière est la ligne vide de
-             saisie, elle ne compte pas. */
-          existantes={rows.filter((r) => r.row.id).length}
+             saisie, elle ne compte pas. Les « Inactif dans TIM » (côté TIM
+             seulement) ne sont jamais effacés par « Remplacer » : comptés à part. */
+          existantes={rows.filter((r) => r.row.id && r.row.timInactive !== true).length}
+          gardees={rows.filter((r) => r.row.id && r.row.timInactive === true).length}
         />
       )}
 

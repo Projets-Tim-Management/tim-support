@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { DESIGN_PRESETS } from "@/modules/marketing/lib/email-design/presets";
-import { inline, renderBlock, renderDesign } from "@/modules/marketing/lib/email-design/render";
+import { renderBlock, renderDesign } from "@/modules/marketing/lib/email-design/render";
+import { inline } from "@/modules/marketing/lib/email-inline";
+import { personalize } from "@/modules/marketing/lib/mass-email";
 import { BLOCK_CATALOG, DEFAULT_THEME, newBlock, normalizeDesign, type Block } from "@/modules/marketing/lib/email-design/types";
 
 const ctx = { theme: DEFAULT_THEME, firstName: "Karim" };
@@ -32,20 +34,20 @@ describe("designs d'e-mail : le moteur de rendu", () => {
   it("un libellé de bouton ne crée pas de lien dans le lien, et une url garde ses parenthèses", () => {
     const html = renderBlock({ ...newBlock("button"), label: "[Voir](https://y.fr)", url: "https://x.fr" } as Block, ctx);
     expect(html.match(/<a /g)).toHaveLength(1);
-    expect(inline("[Page](https://fr.wikipedia.org/wiki/A_(b))", { firstName: null, linkColor: "#f00" })).toContain('href="https://fr.wikipedia.org/wiki/A_(b)"');
-    expect(inline('[x](https://a.fr/?q="z")', { firstName: null, linkColor: "#f00" })).not.toContain("href");
+    expect(inline("[Page](https://fr.wikipedia.org/wiki/A_(b))", { linkColor: "#f00" })).toContain('href="https://fr.wikipedia.org/wiki/A_(b)"');
+    expect(inline('[x](https://a.fr/?q="z")', { linkColor: "#f00" })).not.toContain("href");
   });
 
   it("échappe le texte saisi, met en gras, fait des liens sûrs et personnalise", () => {
-    const html = inline('Bonjour {{prenom}}, **voici** [le lien](https://x.fr/a?b=1&c=2) <script>alert(1)</script>', { firstName: "Karim", linkColor: "#f00" });
+    const html = inline(personalize('Bonjour {{prenom}}, **voici** [le lien](https://x.fr/a?b=1&c=2) <script>alert(1)</script>', "Karim"), { linkColor: "#f00" });
     expect(html).toContain("Bonjour Karim,");
     expect(html).toContain("<strong>voici</strong>");
     expect(html).toContain('href="https://x.fr/a?b=1&amp;c=2"');
     expect(html).not.toContain("<script>");
-    const trap = inline("[piège](javascript:alert(1))", { firstName: null, linkColor: "#f00" });
+    const trap = inline("[piège](javascript:alert(1))", { linkColor: "#f00" });
     expect(trap).not.toContain("href");
     expect(trap.startsWith("piège")).toBe(true);
-    expect(inline("Bonjour {{prenom}},", { firstName: null, linkColor: "#f00" })).toBe("Bonjour,");
+    expect(inline(personalize("Bonjour {{prenom}},", null), { linkColor: "#f00" })).toBe("Bonjour,");
   });
 
   it("ne met jamais une adresse dangereuse dans un bouton ni une image", () => {

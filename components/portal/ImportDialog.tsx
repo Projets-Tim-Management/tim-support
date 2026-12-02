@@ -36,10 +36,13 @@ export default function ImportDialog({
   onClose,
   onImported,
   existantes = 0,
+  gardees = 0,
 }: {
   section: PortalSection;
   /** Lignes déjà enregistrées : c'est ce que « remplacer » effacerait. */
   existantes?: number;
+  /** Lignes que « remplacer » n'efface pas : les utilisateurs « Inactif dans TIM » (côté TIM). */
+  gardees?: number;
   /** Base des routes — l'espace client et le back-office n'ont pas la même. */
   endpoint: string;
   query?: string;
@@ -466,6 +469,8 @@ export default function ImportDialog({
                 {existantes > 1 ? "s" : ""} existante{existantes > 1 ? "s" : ""}{" "}
                 {existantes > 1 ? "sont supprimées" : "est supprimée"} et remplacée
                 {existantes > 1 ? "s" : ""} par le fichier.
+                {gardees > 0 &&
+                  ` Les ${gardees} utilisateur${gardees > 1 ? "s" : ""} « Inactif dans TIM » ${gardees > 1 ? "sont gardés" : "est gardé"} : ils portent l'historique du logiciel.`}
               </span>
             </label>
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">

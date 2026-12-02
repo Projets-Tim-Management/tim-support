@@ -77,6 +77,10 @@
   box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .35);
   transition: max-width .2s;
 }
+/* Le boîtier du téléphone de la documentation (DocMedia), commun au canevas et à l'aperçu. */
+$phone-body: #0b0b10;
+@mixin phone-shell { box-shadow: 0 0 0 1px #2a2a33, 0 25px 50px -12px rgba(0, 0, 0, .35); }
+
 /* Canevas mobile : un écran de 375 px (marges de l'e-mail : 12 px de chaque côté → carte de 351 px),
    dans le boîtier de téléphone de la documentation. */
 .ed-phone-canvas {
@@ -85,9 +89,9 @@
   margin: 0 auto;
   padding: 28px 12px 24px;
   box-sizing: border-box;
-  border: 6px solid #0b0b10;
+  border: 6px solid $phone-body;
   border-radius: 54px;
-  box-shadow: 0 0 0 1px #2a2a33, 0 25px 50px -12px rgba(0, 0, 0, .35);
+  @include phone-shell;
 
   .ed-mail { max-width: 351px; }
   .ed-mail__foot { padding: 0 8px; }
@@ -261,8 +265,8 @@
   height: 792px;
   padding: 6px;
   border-radius: 58px;
-  background: #0b0b10;
-  box-shadow: 0 0 0 1px #2a2a33, 0 25px 50px -12px rgba(0, 0, 0, .35);
+  background: $phone-body;
+  @include phone-shell;
   transform-origin: top left;
 }
 .ed-phone__btn { position: absolute; width: 2px; background: #2a2a33; border-radius: 2px; }
@@ -303,6 +307,8 @@
 /* ─── La médiathèque en fenêtre ─── */
 .ed-picker__panel { display: flex; flex-direction: column; width: min(760px, 100%); max-height: 80vh; border-radius: 14px; background: var(--tim-white); overflow: hidden; }
 .ed-picker__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--tim-elevation-150); }
+.ed-picker__search { flex: 1; max-width: 260px; }
+.ed-picker__more { align-self: center; margin: 0 0 1rem; }
 .ed-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.6rem; padding: 1rem; overflow-y: auto; }
 .ed-picker__item {
   position: relative;

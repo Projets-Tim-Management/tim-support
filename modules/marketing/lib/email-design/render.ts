@@ -1,4 +1,5 @@
 import { COMPANY_ADDRESS, FONT, LOGO_URL, escape } from "@/core/lib/email-template";
+import { inline, MD_LINK, safeUrl } from "@/modules/marketing/lib/email-inline";
 import { personalize } from "@/modules/marketing/lib/mass-email";
 
 import { radiusPx, type Align, type Block, type Design, type RadiusKey, type Theme } from "./types";
@@ -18,32 +19,6 @@ const LINE = "#eef0f4";
 const F = `font-family:${FONT};`;
 /** La mention légale du pied, la même que celle des autres e-mails du support (adresse réglable par variable d'environnement). */
 export const FOOTER_ADDRESS = `TIM Management · ${COMPANY_ADDRESS}`;
-
-/** Un lien sûr : http(s) ou mailto seulement, sans guillemet ni chevron, sinon rien. */
-const safeUrl = (u?: string | null): string | null => {
-  const s = (u ?? "").trim();
-  return /^(https?:\/\/[^\s"'<>]+|mailto:[^\s"'<>]+)$/i.test(s) && !/^https?:\/\/$/i.test(s) ? s : null;
-};
-
-/** [libellé](url) — l'url peut contenir une paire de parenthèses (pages Wikipédia…). */
-const MD_LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
-/** L'url d'un lien markdown telle que saisie, avant l'échappement du texte. */
-const unescapeUrl = (u: string) => u.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-
-/**
- * Texte saisi → HTML : échappé, puis **gras**, [lien](url) et retours à la ligne.
- * `links: false` pour un texte qui est déjà DANS un lien (libellé de bouton) :
- * un lien n'en contient jamais un autre, on garde le libellé.
- */
-export function inline(text: string, ctx: { firstName: string | null; linkColor: string; links?: boolean }): string {
-  return escape(personalize(text ?? "", ctx.firstName))
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(MD_LINK, (whole, label: string, url: string) => {
-      const href = ctx.links === false ? null : safeUrl(unescapeUrl(url));
-      return href ? `<a href="${escape(href)}" style="color:${ctx.linkColor};font-weight:700;text-decoration:underline;">${label}</a>` : label;
-    })
-    .replace(/\n/g, "<br>");
-}
 
 const pill = (t: string, bg: string, fg: string, radius: string) =>
   `<span style="display:inline-block;white-space:nowrap;padding:5px 10px;border-radius:${radius};background:${bg};${F}font-size:11px;font-weight:700;letter-spacing:0.01em;color:${fg};">${t}</span>`;
@@ -68,9 +43,9 @@ export function renderBlock(block: Block, ctx: Ctx): string {
   // L'arrondi de chaque type d'élément, défini une fois dans le style.
   const px = (key: RadiusKey, ratio = 1) => Math.round(radiusPx(theme.radii, key) * ratio);
   const rad = (key: RadiusKey, ratio = 1) => `${px(key, ratio)}px`;
-  const t = (s: string) => inline(s, { firstName: ctx.firstName, linkColor: theme.accent });
+  const t = (s: string) => inline(personalize(s ?? "", ctx.firstName), { linkColor: theme.accent });
   /** Un libellé placé dans un lien : mis en forme, sans lien imbriqué. */
-  const tl = (s: string) => inline(s, { firstName: ctx.firstName, linkColor: theme.accent, links: false });
+  const tl = (s: string) => inline(personalize(s ?? "", ctx.firstName), { linkColor: theme.accent, links: false });
   /** Un bouton : sans lien valide, il ne part pas (l'éditeur le montre, pour qu'on le complète). */
   const cta = (label: string, url: string, bg: string, align: Align = "left", outline = false) => {
     const href = safeUrl(url);
