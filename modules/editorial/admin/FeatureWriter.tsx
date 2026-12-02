@@ -204,7 +204,20 @@ export function FeatureWriter({
       };
       if (!isVideoFile(file)) {
         // Image ou GIF : déposé tel quel, Claude en voit la première image.
-        setVideos((list) => [...list, { ...s, output: file, preview: URL.createObjectURL(file) }]);
+        // Copiée en mémoire tout de suite : le navigateur ne garde sinon qu'un lien
+        // vers le disque, et une capture glissée depuis la vignette macOS (ou
+        // déplacée, supprimée) n'est plus lisible au moment de la rédaction.
+        let img: File;
+        try {
+          img = new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+        } catch {
+          setVideos((list) => [
+            ...list,
+            { ...s, error: `« ${file.name} » n'a pas pu être lue : enregistrez-la d'abord, puis redéposez-la.` },
+          ]);
+          continue;
+        }
+        setVideos((list) => [...list, { ...s, original: img, output: img, preview: URL.createObjectURL(img) }]);
         continue;
       }
       // D'abord la retouche ; « Annuler » n'ajoute pas l'étape.
@@ -290,7 +303,13 @@ export function FeatureWriter({
         let frames = v.frames?.per === per ? v.frames.list : null;
         if (!frames) {
           setWriting(`Lecture de la vidéo ${i + 1} sur ${ready.length}…`);
-          frames = isVideoFile(v.original) ? await extractFrames(v.output!, per) : [await imageToFrame(v.original)];
+          try {
+            frames = isVideoFile(v.original) ? await extractFrames(v.output!, per) : [await imageToFrame(v.output!)];
+          } catch {
+            throw new Error(
+              `L'étape ${i + 1} (« ${v.original.name} ») n'a pas pu être relue. Retirez-la et redéposez-la, depuis un fichier enregistré.`,
+            );
+          }
           patch(v.key, { frames: { per, list: frames } });
         }
         steps.push({ caption: v.caption, frames });

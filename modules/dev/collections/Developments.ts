@@ -13,6 +13,7 @@ import { assigneeField } from "@/modules/dev/fields/assignee";
 import { computeChecklistProgress, stampChecklistComments } from "@/modules/dev/hooks/checklist";
 import { stampDocuments } from "@/core/hooks/documents";
 import { applyStatusEffects, setDefaultStatus, setDemandCount } from "@/modules/dev/hooks/stamps";
+import { journalNeeds } from "@/modules/dev/hooks/need-journal";
 import { setPotential } from "@/modules/dev/hooks/potential";
 
 /**
@@ -67,6 +68,7 @@ export const Developments: CollectionConfig = {
       stampChecklistComments,
       computeChecklistProgress,
     ],
+    afterChange: [journalNeeds],
   },
   fields: [
     {
@@ -441,6 +443,16 @@ export const Developments: CollectionConfig = {
       hasMany: true,
       label: "Demandé par",
       index: true,
+      hooks: {
+        // Dupliquer un développement garde ses demandeurs, mais ce n'est pas un nouveau besoin :
+        // pas de « Besoin ajouté » dans leur historique (même requête que la création, voir need-journal.ts).
+        beforeDuplicate: [
+          ({ value, req }) => {
+            req.context.skipNeedJournal = true;
+            return value;
+          },
+        ],
+      },
       admin: {
         position: "sidebar",
       },

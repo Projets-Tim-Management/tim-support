@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 
 import { hasAdminRole } from "@/core/access";
+import { SITE_URL } from "@/core/lib/email-template";
 import { payloadClient } from "@/core/payload-client";
-import { buildAnnounceEmail } from "@/modules/dev/lib/announce-email";
+import { buildAnnounceEmail, type AnnounceFeature } from "@/modules/dev/lib/announce-email";
 import { readAnnounceSettings } from "@/modules/dev/lib/announce-settings";
 import { logActivity } from "@/modules/partner/lib/journal";
+import { ACTIVE_CONTACT } from "@/modules/partner/lib/contact-active";
 
 /**
  * Prévenir les clients qui ont demandé un développement : c'est disponible.
  *
  * GET  ?id=…&title=…[&features=1,2] → destinataires proposés (un par
- *                                      opportunité « Demandé par »), intitulé,
+ *                                      opportunité « Demandé par », le référent
+ *                                      par défaut, voir addressesOf), intitulé,
  *                                      fiches de doc jointes, et l'APERÇU du
  *                                      message tel qu'il partira au premier
  *                                      destinataire
@@ -58,21 +61,106 @@ async function requesters(payload: Awaited<ReturnType<typeof payloadClient>>, de
   return clients.filter((c): c is Client => c != null);
 }
 
-type Feature = { id: number | string; slug: string; title?: string; shortDescription?: string };
+/** Une adresse possible pour un client, et le prénom à mettre dans « Bonjour … ». */
+type Address = { email: string; label: string; firstName: string | null; client: Client };
 
-/** Les fiches demandées (ids), publiées seulement, dans l'ordre donné. */
+/**
+ * Toutes les adresses connues de chaque client, la PREMIÈRE étant celle
+ * proposée par défaut :
+ *  1. le référent — le compte de l'espace client, comme pour le récapitulatif
+ *     des accès et les e-mails de formation « Référent du client » ;
+ *  2. l'adresse de la fiche (souvent celle des factures) ;
+ *  3. les contacts de l'onglet Contact.
+ * Une même adresse n'apparaît qu'une fois, sous son premier intitulé.
+ */
+async function addressesOf(
+  payload: Awaited<ReturnType<typeof payloadClient>>,
+  clients: Client[],
+): Promise<Map<string, Address[]>> {
+  const ids = clients.map((c) => c.id);
+  const [accounts, contacts] = ids.length
+    ? await Promise.all([
+        payload
+          .find({ collection: "client-portal-accounts", where: { client: { in: ids } }, limit: 500, depth: 0, overrideAccess: true })
+          .then((r) => r.docs as { client?: Ref; email?: string; firstName?: string }[])
+          .catch(() => []),
+        payload
+          .find({ collection: "client-contacts", where: { and: [{ client: { in: ids } }, ACTIVE_CONTACT] }, limit: 1000, depth: 0, overrideAccess: true })
+          .then(
+            (r) =>
+              r.docs as { client?: Ref; email?: string; firstName?: string; lastName?: string; role?: string }[],
+          )
+          .catch(() => []),
+      ])
+    : [[], []];
+
+  const out = new Map<string, Address[]>();
+  for (const client of clients) {
+    const list: Address[] = [];
+    const add = (email: string | undefined, label: string, firstName?: string | null) => {
+      const clean = email?.trim().toLowerCase() ?? "";
+      if (!EMAIL_RE.test(clean) || list.some((a) => a.email === clean)) return;
+      list.push({ email: clean, label, firstName: firstName?.trim() || null, client });
+    };
+    const mine = (ref: Ref) => String(idOf(ref)) === String(client.id);
+
+    const account = accounts.find((a) => mine(a.client));
+    add(account?.email, `Référent${account?.firstName ? ` (${account.firstName})` : ""}`, account?.firstName);
+    add(client.email, "Adresse de la fiche", account?.firstName);
+    for (const c of contacts.filter((x) => mine(x.client))) {
+      const name = [c.firstName, c.lastName].filter(Boolean).join(" ").trim();
+      add(c.email, `Contact${name ? ` ${name}` : ""}${c.role?.trim() ? ` — ${c.role.trim()}` : ""}`, c.firstName);
+    }
+    out.set(String(client.id), list);
+  }
+  return out;
+}
+
+type Feature = AnnounceFeature & { id: number | string };
+
+type Media = { url?: string | null; mimeType?: string | null } | null | undefined;
+type FeatureDoc = {
+  id: number | string;
+  slug?: string;
+  title?: string;
+  shortDescription?: string;
+  _status?: string;
+  platforms?: ({ name?: string } | number)[] | null;
+  thumbnail?: Media | number;
+  doc?: { titleDoc?: string | null; mediaDoc?: { image?: Media | number }[] | null }[] | null;
+};
+
+/** Une adresse d'image lisible par une messagerie : absolue, et une image (pas une vidéo). */
+const emailImage = (m: Media | number | undefined): string | null => {
+  if (!m || typeof m !== "object" || !m.url || !/^image\//.test(m.mimeType ?? "")) return null;
+  return m.url.startsWith("/") ? `${SITE_URL.replace(/\/$/, "")}${m.url}` : m.url;
+};
+
+/**
+ * Les fiches demandées (ids), publiées seulement, dans l'ordre donné — avec ce que
+ * la carte de l'e-mail montre : plateformes, titres des parties, image, vidéos.
+ */
 async function featuresOf(payload: Awaited<ReturnType<typeof payloadClient>>, ids: (number | string)[]): Promise<Feature[]> {
   const docs = await Promise.all(
     [...new Set(ids.map(String))].slice(0, 10).map(
-      (id) =>
-        payload
-          .findByID({ collection: "features", id, depth: 0, overrideAccess: true })
-          .catch(() => null) as Promise<{ id: number | string; slug?: string; title?: string; shortDescription?: string; _status?: string } | null>,
+      (id) => payload.findByID({ collection: "features", id, depth: 1, overrideAccess: true }).catch(() => null) as Promise<FeatureDoc | null>,
     ),
   );
   return docs
-    .filter((d): d is NonNullable<typeof d> => d != null && d._status === "published" && Boolean(d.slug))
-    .map((d) => ({ id: d.id, slug: d.slug!, title: d.title, shortDescription: d.shortDescription }));
+    .filter((d): d is FeatureDoc => d != null && d._status === "published" && Boolean(d.slug))
+    .map((d) => {
+      const media = (d.doc ?? []).flatMap((part) => (part.mediaDoc ?? []).map((b) => b.image));
+      return {
+        id: d.id,
+        slug: d.slug!,
+        title: d.title,
+        shortDescription: d.shortDescription,
+        platforms: (d.platforms ?? []).flatMap((p) => (typeof p === "object" && p?.name ? [p.name] : [])),
+        steps: (d.doc ?? []).map((part) => part.titleDoc?.trim() ?? "").filter(Boolean),
+        hasVideo: media.some((m) => typeof m === "object" && /^video\//.test(m?.mimeType ?? "")),
+        imageUrl: emailImage(d.thumbnail) ?? media.map(emailImage).find(Boolean) ?? null,
+      };
+    });
 }
 
 /** Le choix transmis (liste, éventuellement vide), sinon la fiche du développement. */
@@ -85,43 +173,28 @@ const chosenIds = (raw: unknown, dev: { feature?: Ref }): (number | string)[] =>
 
 /**
  * Le message pour UNE adresse, avec ce qu'on sait du client qui la porte :
- * prénom du référent, partenaire (lien de réservation, adresse de
+ * prénom de la personne choisie, partenaire (lien de réservation, adresse de
  * réponse), fiche de doc. Une adresse ajoutée à la main n'a rien de tout ça :
  * le message reste juste, il est seulement moins personnel.
  */
 async function messageFor(
   payload: Awaited<ReturnType<typeof payloadClient>>,
-  args: { email: string; title: string; client: Client | null; features: Feature[] },
+  args: { email: string; title: string; address: Address | null; features: Feature[] },
 ) {
   const settings = await readAnnounceSettings(payload);
-  const { client } = args;
-  const partnerId = client ? idOf(client.partner) : null;
-  const [partner, account] = await Promise.all([
+  const partnerId = args.address ? idOf(args.address.client.partner) : null;
+  const partner =
     partnerId != null
-      ? payload.findByID({ collection: "partners", id: partnerId, depth: 0, overrideAccess: true }).catch(() => null)
-      : Promise.resolve(null),
-    client
-      ? payload
-          .find({
-            collection: "client-portal-accounts",
-            where: { client: { equals: client.id } },
-            limit: 1,
-            depth: 0,
-            overrideAccess: true,
-          })
-          .then((r) => r.docs[0] ?? null)
-          .catch(() => null)
-      : Promise.resolve(null),
-  ]);
+      ? await payload.findByID({ collection: "partners", id: partnerId, depth: 0, overrideAccess: true }).catch(() => null)
+      : null;
   const p = partner as {
     email?: string;
     scheduling?: { enabled?: boolean; mode?: string; bookingUrl?: string };
   } | null;
-  const a = account as { firstName?: string } | null;
 
   const built = buildAnnounceEmail({
     title: args.title,
-    contactFirstName: a?.firstName ?? null,
+    contactFirstName: args.address?.firstName ?? null,
     bookingUrl:
       p?.scheduling?.enabled && p.scheduling.mode === "lien" && p.scheduling.bookingUrl?.trim()
         ? p.scheduling.bookingUrl.trim()
@@ -151,27 +224,30 @@ export async function GET(req: Request) {
   if (!dev) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const clients = await requesters(payload, dev);
+  const addresses = await addressesOf(payload, clients);
   const title = (params.get("title") ?? "").trim() || dev.title?.trim() || "";
   const features = await featuresOf(payload, chosenIds(params.has("features") ? params.get("features") : undefined, dev));
 
-  // L'aperçu : le message du PREMIER destinataire — c'est ce que verra un
-  // vrai client, prénom compris. Sans destinataire, un message
-  // générique, pour qu'on relise quand même le texte.
-  const first = clients.find((c) => c.email?.trim()) ?? null;
+  // L'aperçu : le message du PREMIER destinataire, à son adresse par défaut —
+  // c'est ce que verra un vrai client, prénom compris. Sans destinataire, un
+  // message générique, pour qu'on relise quand même le texte.
+  const first = clients.map((c) => addresses.get(String(c.id))?.[0]).find(Boolean) ?? null;
   const { built } = await messageFor(payload, {
-    email: first?.email?.trim() ?? "",
+    email: first?.email ?? "",
     title: title || "votre demande",
-    client: first,
+    address: first,
     features,
   });
 
   return NextResponse.json({
     title: dev.title ?? "",
     announcedAt: dev.announcedAt ?? null,
+    // Une ligne par client : l'adresse proposée (la première) et les autres,
+    // au choix dans la fenêtre.
     recipients: clients.map((c) => ({
       clientId: c.id,
       companyName: c.companyName ?? "",
-      email: c.email?.trim() ?? "",
+      choices: (addresses.get(String(c.id)) ?? []).map((a) => ({ email: a.email, label: a.label })),
     })),
     features: features.map((f) => ({ id: f.id, title: f.title ?? "", slug: f.slug })),
     preview: { subject: built.subject, html: built.html },
@@ -208,13 +284,19 @@ export async function POST(req: Request) {
   if (!dev) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const clients = await requesters(payload, dev);
-  const byEmail = new Map(clients.filter((c) => c.email).map((c) => [c.email!.trim().toLowerCase(), c]));
+  // Toute adresse connue d'un client (référent, fiche, contact) le retrouve :
+  // prénom dans le message, journal de la fiche.
+  const byEmail = new Map<string, Address>();
+  for (const list of (await addressesOf(payload, clients)).values()) {
+    for (const a of list) if (!byEmail.has(a.email)) byEmail.set(a.email, a);
+  }
   const features = await featuresOf(payload, chosenIds(body.featureIds, dev));
 
   const results: { email: string; sent: boolean }[] = [];
   for (const email of emails) {
-    const client = byEmail.get(email) ?? null;
-    const { built, replyTo } = await messageFor(payload, { email, title, client, features });
+    const address = byEmail.get(email) ?? null;
+    const client = address?.client ?? null;
+    const { built, replyTo } = await messageFor(payload, { email, title, address, features });
 
     try {
       await payload.sendEmail({

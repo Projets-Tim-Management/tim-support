@@ -29,7 +29,12 @@ import { createPortal } from "react-dom";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Recipient = { email: string; companyName?: string };
+/**
+ * Une ligne de destinataire : un client « Demandé par » (avec ses adresses au
+ * choix — le référent d'abord) ou une adresse ajoutée à la main.
+ */
+type Choice = { email: string; label: string };
+type Recipient = { key: string; email: string; companyName?: string; choices?: Choice[] };
 type Preview = { subject: string; html: string };
 type Doc = { id: number | string; title: string };
 
@@ -93,9 +98,9 @@ export function AnnounceDrawer({
     if (j.preview) setPreview(j.preview);
     if (withRecipients) {
       setRecipients(
-        ((j.recipients ?? []) as { email: string; companyName: string }[])
-          .filter((r) => r.email)
-          .map((r) => ({ email: r.email, companyName: r.companyName })),
+        ((j.recipients ?? []) as { clientId: number | string; companyName: string; choices?: Choice[] }[])
+          .filter((r) => r.choices?.length)
+          .map((r) => ({ key: `c${r.clientId}`, email: r.choices![0].email, companyName: r.companyName, choices: r.choices })),
       );
       setAlready(j.announcedAt ?? null);
       const got = ((j.features ?? []) as Doc[]).map((d) => ({ id: d.id, title: d.title }));
@@ -174,7 +179,7 @@ export function AnnounceDrawer({
       return;
     }
     if (!recipients.some((r) => r.email.toLowerCase() === clean)) {
-      setRecipients((list) => [...list, { email: clean }]);
+      setRecipients((list) => [...list, { key: `m${clean}`, email: clean }]);
     }
     setDraft("");
   };
@@ -325,16 +330,37 @@ export function AnnounceDrawer({
               ) : (
                 <ul className="dev-announce__list">
                   {recipients.map((r) => (
-                    <li key={r.email} className="dev-announce__item">
+                    <li key={r.key} className="dev-announce__item">
                       <span className="dev-announce__who">
-                        <span className="dev-announce__email">{r.email}</span>
+                        {r.choices && r.choices.length > 1 ? (
+                          // Plusieurs adresses connues : le référent est proposé, les autres au choix.
+                          <select
+                            className="dev-announce__choice"
+                            value={r.email}
+                            aria-label={`Adresse pour ${r.companyName || "ce client"}`}
+                            onChange={(e) =>
+                              setRecipients((list) => list.map((x) => (x.key === r.key ? { ...x, email: e.target.value } : x)))
+                            }
+                          >
+                            {r.choices.map((c) => (
+                              <option key={c.email} value={c.email}>
+                                {c.email} · {c.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="dev-announce__email">
+                            {r.email}
+                            {r.choices?.[0] && <span className="dev-announce__role"> · {r.choices[0].label}</span>}
+                          </span>
+                        )}
                         {r.companyName && <span className="dev-announce__company">{r.companyName}</span>}
                       </span>
                       <button
                         type="button"
                         className="dev-announce__remove"
                         aria-label={`Retirer ${r.email}`}
-                        onClick={() => setRecipients((list) => list.filter((x) => x.email !== r.email))}
+                        onClick={() => setRecipients((list) => list.filter((x) => x.key !== r.key))}
                       >
                         ✕
                       </button>

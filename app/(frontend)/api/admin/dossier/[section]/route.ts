@@ -36,7 +36,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
   const section = sectionByKey((await params).section);
   if (!section) return NextResponse.json({ error: "unknown_section" }, { status: 404 });
 
-  const docs = await listRows(ctx.payload, section, ctx.clientId);
+  // Les inactifs aussi, après les actifs : TIM voit tous les comptes, grisés et marqués (03/12/2026).
+  const docs = (await listRows(ctx.payload, section, ctx.clientId, { withInactive: true })).sort(
+    (a, b) => Number((a as { timInactive?: boolean }).timInactive === true) - Number((b as { timInactive?: boolean }).timInactive === true),
+  );
 
   // Mots de passe EN CLAIR, et seulement ici : l'API les masque à la lecture
   // (chiffrés au repos), or c'est précisément cet écran qui sert à les recopier
@@ -45,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
   // donc à casser celui que le client a déjà distribué.
   if (section.key === "administrateur") {
     const clair = new Map(
-      (await readTimAccesses(ctx.payload, ctx.clientId)).map((a) => [String(a.id), a.timPassword]),
+      (await readTimAccesses(ctx.payload, ctx.clientId, { withInactive: true })).map((a) => [String(a.id), a.timPassword]),
     );
     return NextResponse.json({
       docs: docs.map((d) => ({

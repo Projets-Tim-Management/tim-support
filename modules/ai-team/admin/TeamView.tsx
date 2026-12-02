@@ -216,7 +216,10 @@ function MemberCard({ m, on, big, wide, spend, mastery, extra, expanded }: { m: 
       </Link>
       {m.engineRoles.length > 0 && <CardSpend m={m} spend={spend} />}
       {extra}
-      {m.engineRoles.length > 0 && <ActiveToggle id={m.id} name={m.name} active={m.active} />}
+      {/* Chaque chef a sa case : décochée, toute son équipe s'arrête. Un sous-agent branché a la sienne, figée tant que son chef est en pause. */}
+      {(m.level === "chef" || m.engineRoles.length > 0) && (
+        <ActiveToggle id={m.id} name={m.name} active={m.active} chief={m.level === "chef"} lockedBy={m.chiefPaused} />
+      )}
     </div>
   );
 }
@@ -1938,13 +1941,14 @@ function HealthPanel({ m, chief, view, extra = [] }: { m: MemberView; chief: Mem
         note={
           chief && (
             <p className="ait-reports">
-              <Face m={chief} size={22} /> {m.name} note chaque lundi la santé de chaque client en place, sur des faits, et propose à {chief.name} les clients à appeler ; une résiliation annoncée vous arrive directement. Il tient aussi « Les mots des clients » de la fiche produit, chaque lundi.
+              <Face m={chief} size={22} /> {m.name} note chaque lundi la santé de chaque client en place, sur des faits, et propose à {chief.name} les clients à appeler ; une résiliation annoncée vous arrive directement. Il tient aussi « Les mots des clients » de la fiche produit, chaque lundi, et prépare tous les deux mois la lettre des nouveautés.
             </p>
           )
         }
       />
       <PausedNote m={m} chief={chief} />
       {m.active && <AgentRunButton kind="health" name={m.name} />}
+      {m.active && <AgentRunButton kind="newsLetter" name={m.name} />}
       {sum && health ? (
         <Kpis
           items={[

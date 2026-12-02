@@ -1,5 +1,6 @@
 import type { Payload } from "payload";
 
+import { idOf } from "@/core/lib/relations";
 import type { AgentRole } from "@/modules/ads/collections/AdAgents";
 import { consignesFor } from "@/modules/ai-team/lib/notebook";
 import type { RequestInput } from "@/modules/ai-team/lib/requests";
@@ -21,20 +22,29 @@ import { engineRoleOwner } from "@/modules/ai-team/lib/team";
 
 export type PausedMember = { name: string; jobTitle: string };
 
-/** Rôle du moteur → la personne en pause qui l'incarne. */
+/**
+ * Rôle du moteur → la personne en pause qui l'incarne. Un chef en pause met
+ * toute son équipe en pause : les rôles de ses sous-agents le sont aussi, au
+ * nom du chef (c'est lui qu'il faut remettre en service).
+ */
 export async function pausedRoles(payload: Payload): Promise<Map<string, PausedMember>> {
   try {
     const res = await payload.find({
       collection: "ai-team-members",
-      where: { active: { equals: false } },
       pagination: false,
       depth: 0,
       overrideAccess: true,
-      select: { name: true, jobTitle: true, engineRoles: true } as never,
+      select: { name: true, jobTitle: true, engineRoles: true, active: true, chief: true } as never,
     });
+    type Row = { id: number | string; name: string; jobTitle: string; active?: boolean | null; engineRoles?: string[] | null; chief?: unknown };
+    const rows = res.docs as unknown as Row[];
+    const byId = new Map(rows.map((m) => [String(m.id), m]));
     const out = new Map<string, PausedMember>();
-    for (const m of res.docs as unknown as { name: string; jobTitle: string; engineRoles?: string[] | null }[]) {
-      for (const role of m.engineRoles ?? []) out.set(role, { name: m.name, jobTitle: m.jobTitle });
+    for (const m of rows) {
+      const chief = byId.get(String(idOf(m.chief)));
+      const by = chief && chief.active === false ? chief : m.active === false ? m : null;
+      if (!by) continue;
+      for (const role of m.engineRoles ?? []) out.set(role, { name: by.name, jobTitle: by.jobTitle });
     }
     return out;
   } catch (err) {
@@ -129,16 +139,34 @@ export const teamPort = (payload: Payload) => {
 };
 
 /**
- * Le budget IA du mois d'une équipe, posé sur la carte de son chef : celui du
- * SEA (« chef-sea ») pour la dépense « agents » du registre, celui du SEO/GEO
- * (« chef-seo ») pour la dépense « seo ». Le moteur le compare à la dépense du
- * mois avant chaque appel payant. Rien de posé, ou fiche illisible : null.
+ * Ce que la carte d'un chef impose à toute son équipe, lu en UNE fois par le
+ * contrôle de budget avant chaque appel payant :
+ *  - `paused` : la case « En service » décochée — toute l'équipe s'arrête ;
+ *  - `budgetEur` : le budget IA du mois de l'équipe (celui du SEA pour la
+ *    dépense « agents », du SEO/GEO pour « seo », du commercial pour
+ *    « commercial ») ; null si rien n'est posé.
+ * Fiche illisible : null, rien n'est bloqué.
  */
-export async function teamMonthlyBudget(payload: Payload, chiefKey: ChiefKey): Promise<{ name: string; budgetEur: number } | null> {
+export async function chiefGate(payload: Payload, chiefKey: ChiefKey): Promise<{ name: string; paused: boolean; budgetEur: number | null } | null> {
   try {
-    const m = await memberByKey<{ name?: string; monthlyAiBudgetEur?: number | null }>(payload, chiefKey, { name: true, monthlyAiBudgetEur: true });
-    return m && typeof m.monthlyAiBudgetEur === "number" ? { name: String(m.name ?? "La cheffe"), budgetEur: m.monthlyAiBudgetEur } : null;
+    const m = await memberByKey<{ name?: string; active?: boolean | null; monthlyAiBudgetEur?: number | null }>(payload, chiefKey, {
+      name: true,
+      active: true,
+      monthlyAiBudgetEur: true,
+    });
+    if (!m) return null;
+    return {
+      name: String(m.name ?? "Le chef"),
+      paused: m.active === false,
+      budgetEur: typeof m.monthlyAiBudgetEur === "number" ? m.monthlyAiBudgetEur : null,
+    };
   } catch {
     return null;
   }
+}
+
+/** Le budget IA du mois d'une équipe, posé sur la carte de son chef (voir chiefGate). */
+export async function teamMonthlyBudget(payload: Payload, chiefKey: ChiefKey): Promise<{ name: string; budgetEur: number } | null> {
+  const gate = await chiefGate(payload, chiefKey);
+  return gate?.budgetEur != null ? { name: gate.name, budgetEur: gate.budgetEur } : null;
 }

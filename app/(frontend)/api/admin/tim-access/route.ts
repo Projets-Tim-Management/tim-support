@@ -4,6 +4,7 @@ import { hasAdminRole } from "@/core/access";
 import { payloadClient } from "@/core/payload-client";
 import { armAutoStep } from "@/modules/marketing/lib/auto-steps";
 import { generatePassword } from "@/modules/marketing/lib/credentials";
+import { activeContactsOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * POST /api/admin/tim-access  { clientId }
@@ -35,7 +36,8 @@ export async function POST(req: Request) {
 
   const res = await payload.find({
     collection: "client-contacts",
-    where: { client: { equals: Number(clientId) } },
+    // Pas d'accès à générer pour un compte « Inactif dans TIM » (03/12/2026).
+    where: activeContactsOf(Number(clientId)),
     limit: 500,
     depth: 0,
     overrideAccess: true,

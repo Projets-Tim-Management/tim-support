@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from "payload";
 import type { JourneyEmailContext } from "@/modules/marketing/lib/emails";
 import { sessionSummary, stepDueDate } from "@/modules/marketing/lib/journey";
 import { licenceGaps } from "@/modules/marketing/lib/licence-gaps";
+import { activeContactsOf, readyAccessesOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * Contexte d'un message de parcours : les données réelles qui remplissent le
@@ -85,7 +86,7 @@ export async function declaredProfiles(
   return payload
     .find({
       collection: "client-contacts",
-      where: { client: { equals: clientId } },
+      where: activeContactsOf(clientId),
       limit: 1000,
       depth: 0,
       select: { licenceProfile: true },
@@ -137,7 +138,7 @@ export async function buildJourneyContext(
       ? payload
           .count({
             collection: "client-contacts",
-            where: { client: { equals: clientId }, timPassword: { exists: true } },
+            where: readyAccessesOf(clientId),
             overrideAccess: true,
             ...tx,
           })

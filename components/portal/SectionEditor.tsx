@@ -13,6 +13,7 @@ import {
   type PortalField,
   type PortalSection,
 } from "@/modules/marketing/lib/portal-sections";
+import { timStatePill } from "@/modules/partner/lib/contact-active";
 
 /**
  * Éditeur d'une section du dossier de démarrage, en TABLEAU éditable.
@@ -446,6 +447,8 @@ export default function SectionEditor({
     } ${disabled ? "cursor-not-allowed text-muted" : "focus:bg-primary-light"}`;
 
   const columns = useMemo(() => fields, [fields]);
+  /** Côté TIM, les utilisateurs portent leur état (03/12/2026) : les inactifs sont listés, grisés. */
+  const showState = admin && section.collection === "client-contacts";
   const [importing, setImporting] = useState(false);
 
   /** Les lignes ENREGISTRÉES : la dernière est la ligne vide de saisie, elle ne compte pas. */
@@ -557,8 +560,10 @@ export default function SectionEditor({
           onClose={() => setImporting(false)}
           onImported={() => void load()}
           /* Les lignes DÉJÀ enregistrées : la dernière est la ligne vide de
-             saisie, elle ne compte pas. */
-          existantes={rows.filter((r) => r.row.id).length}
+             saisie, elle ne compte pas. Les « Inactif dans TIM » (côté TIM
+             seulement) ne sont jamais effacés par « Remplacer » : comptés à part. */
+          existantes={rows.filter((r) => r.row.id && r.row.timInactive !== true).length}
+          gardees={rows.filter((r) => r.row.id && r.row.timInactive === true).length}
         />
       )}
 
@@ -569,6 +574,7 @@ export default function SectionEditor({
           <thead>
             <tr className="border-b border-border bg-surface text-left">
               <th className="w-10 px-2 py-2 text-xs font-semibold text-muted">#</th>
+              {showState && <th className="px-2 py-2 text-xs font-semibold text-muted">État</th>}
               {columns.map((f) => (
                 <th
                   key={f.name}
@@ -625,11 +631,24 @@ export default function SectionEditor({
                     );
                     void commit(_key, merged);
                   }}
-                  className={`border-b border-border last:border-0 ${isLast ? "bg-surface/40" : ""}`}
+                  className={`border-b border-border last:border-0 ${isLast ? "bg-surface/40" : ""}${showState && row.timInactive === true ? " opacity-50" : ""}`}
                 >
                   <td className="px-2 py-2 text-center text-xs text-muted">
                     {isSaving ? "…" : isLast && !row.id ? "+" : i + 1}
                   </td>
+                  {showState && (
+                    <td className="px-2 py-2">
+                      {row.id ? (
+                        <span
+                          className="tim-status-pill"
+                          style={timStatePill(row.timInactive === true).style}
+                          title={row.timInactive === true ? "Ne se sert plus de TIM : le client ne le voit pas dans son espace. Se change dans les contacts de la fiche." : "Se sert de TIM"}
+                        >
+                          {timStatePill(row.timInactive === true).label}
+                        </span>
+                      ) : null}
+                    </td>
+                  )}
 
                   {columns.map((field, fieldIndex) => {
                     const visible = fieldVisible(field, row);

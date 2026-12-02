@@ -1428,6 +1428,94 @@
   box-shadow: var(--home-shadow);
 }
 
+/* ─── En tête : l'agenda (deux tiers) et l'activité commerciale (un tiers) ──
+   La colonne d'activité prend la hauteur de l'agenda (21,5 rem) et défile
+   dedans : `contain: size` l'empêche d'allonger la rangée. Empilées sur petit
+   écran. */
+.home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 64rem) { grid-template-columns: minmax(0, 1fr); }
+}
+.home-feed {
+  display: flex;
+  flex-direction: column;
+  contain: size;
+  border: 1px solid var(--home-border);
+  border-radius: var(--home-radius);
+  background: var(--tim-white);
+  box-shadow: var(--home-shadow);
+  overflow: hidden;
+
+  .home-section__head { margin: 0; padding: 0.9rem 1.1rem 0.6rem; }
+  .home-empty { margin: 0 0.8rem; border: 0; }
+
+  @media (max-width: 64rem) { contain: none; }
+}
+.home-feed__span { font-size: 0.78rem; color: var(--tim-muted); }
+.home-feed__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.4rem 0.4rem;
+  list-style: none;
+  overflow-y: auto;
+
+  @media (max-width: 64rem) { max-height: 20rem; }
+}
+.home-feed__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--tim-foreground);
+  text-decoration: none;
+
+  &:hover { background: var(--tim-surface); }
+  &:hover .home-feed__company { color: var(--tim-primary); }
+}
+.home-feed__top { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.home-feed__kind {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--tim-gray-bg);
+  color: var(--tim-gray);
+}
+.home-feed__kind--lead { background: var(--tim-green-bg); color: var(--tim-green); }
+.home-feed__kind--etape { background: var(--tim-indigo-bg); color: var(--tim-indigo); }
+.home-feed__kind--besoin { background: var(--tim-purple-bg); color: var(--tim-purple); }
+.home-feed__kind--note { background: var(--tim-slate-bg); color: var(--tim-slate); }
+.home-feed__kind--email { background: var(--tim-blue-bg); color: var(--tim-blue); }
+.home-feed__kind--tache { background: var(--tim-amber-bg); color: var(--tim-amber); }
+.home-feed__company {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-feed__when {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--tim-muted);
+  font-variant-numeric: tabular-nums;
+}
+.home-feed__text {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--tim-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ─── La carte des clients signés : la carte à gauche, les filtres à droite ── */
 .home-map {
   display: grid;

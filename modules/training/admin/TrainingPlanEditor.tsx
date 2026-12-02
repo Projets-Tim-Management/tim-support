@@ -32,6 +32,7 @@ import {
   type PlanSession,
 } from "@/modules/training/lib/plan";
 import { ACCESS_DELIVERY, TRAINED_PROFILS } from "@/modules/training/lib/training";
+import { activeContactsQuery } from "@/modules/partner/lib/contact-active";
 
 /**
  * Le plan de formation d'un client, en plein écran (ouvert depuis l'encart
@@ -141,7 +142,7 @@ export function TrainingPlanEditor({
       const [d, s, c] = await Promise.all([
         api<{ docs: Record<string, unknown>[] }>(`training-days?${by}`),
         api<{ docs: Record<string, unknown>[] }>(`training-sessions?${by}`),
-        api<{ docs: PlanContact[] }>(`client-contacts?where[client][equals]=${clientId}&depth=0&limit=300&sort=lastName`),
+        api<{ docs: PlanContact[] }>(`client-contacts?${activeContactsQuery(clientId)}&depth=0&limit=300&sort=lastName`),
       ]);
       setDays(d.docs.map(toDay));
       setSessions(s.docs.map(toSession));
@@ -365,7 +366,9 @@ export function TrainingPlanEditor({
 
   /** Cocher / décocher des personnes dans un créneau ; son groupe suit. */
   const toggleParticipants = (session: PlanSession, ids: (number | string)[], on: boolean) => {
-    const current = (session.participants ?? []).map(String);
+    // Seuls les contacts actifs sont proposés : un participant devenu « Inactif dans TIM » sort du créneau au prochain changement.
+    const shown = new Set(contacts.map((c) => String(c.id)));
+    const current = (session.participants ?? []).map(String).filter((id) => shown.has(id));
     const wanted = ids.map(String);
     const next = on ? [...current, ...wanted.filter((id) => !current.includes(id))] : current.filter((id) => !wanted.includes(id));
     patchSession(session.id, {

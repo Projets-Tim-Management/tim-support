@@ -1,3 +1,4 @@
+import { onSlot } from "@/core/lib/cron-guard";
 import type { Payload } from "payload";
 
 import { PARIS_TZ } from "@/core/lib/dates";
@@ -497,7 +498,7 @@ export function urgentLeadActions(leads: LeadView[]): PipelineAction[] {
 export async function runUrgentLeads(payload: Payload, opts: { now?: Date } = {}): Promise<{ status: "fait" | "pas-encore"; message?: string }> {
   const now = opts.now ?? new Date();
   const p = parisNow(now);
-  if (p.weekday > 5 || p.hour < 8 || p.hour >= 19 || now.getUTCMinutes() % 30) return { status: "pas-encore" };
+  if (p.weekday > 5 || p.hour < 8 || p.hour >= 19 || !onSlot(now, 30)) return { status: "pas-encore" };
   const measure = await loadPipeline(payload, now);
   const urgent = urgentLeadActions(measure.leads);
   if (!urgent.length) return { status: "pas-encore" };

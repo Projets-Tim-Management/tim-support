@@ -2,6 +2,7 @@ import type { Payload } from "payload";
 
 import { decryptSecret, encryptSecret } from "@/core/lib/secrets";
 import { profileRank } from "@/modules/partner/lib/pricing";
+import { contactsOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * Mots de passe des accès de test : chiffrés au repos, lus par exception.
@@ -125,11 +126,13 @@ export type PlainTimAccess = {
 export async function readTimAccesses(
   payload: Payload,
   clientId: number | string,
+  /** Les « Inactif dans TIM » aussi : seulement pour le tableau du dossier côté TIM (03/12/2026). */
+  opts: { withInactive?: boolean } = {},
 ): Promise<PlainTimAccess[]> {
   const res = await payload.db.find({
     collection: "client-contacts",
-    where: { client: { equals: clientId } },
-    limit: 200,
+    where: contactsOf(clientId, opts),
+    limit: 500,
     sort: "lastName",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any);

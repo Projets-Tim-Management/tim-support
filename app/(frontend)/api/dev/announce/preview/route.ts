@@ -20,7 +20,16 @@ export async function GET(req: Request) {
     title: "Export des heures & absences",
     contactFirstName: "Karim",
     bookingUrl: "https://exemple.fr/reserver",
-    features: [{ slug: "exemple", title: "Exporter les heures", shortDescription: "Exportez les heures pointées par salarié et par chantier, prêtes pour la paie." }],
+    features: [
+      {
+        slug: "exemple",
+        title: "Exporter les heures",
+        shortDescription: "Exportez les heures pointées par salarié et par chantier, prêtes pour la paie.",
+        platforms: ["Web"],
+        steps: ["Choisir la période et les chantiers", "Filtrer par salarié ou par équipe", "Télécharger l'export pour la paie", "Retrouver ses exports précédents"],
+        hasVideo: true,
+      },
+    ],
     recipientEmail: "karim@exemple.fr",
     ...settings,
   });

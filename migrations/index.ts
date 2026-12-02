@@ -235,6 +235,9 @@ import * as migration_20261119_104627_visuel_article from './20261119_104627_vis
 import * as migration_20261119_142633_note_v3 from './20261119_142633_note_v3';
 import * as migration_20261120_070825_suivi_performance_articles from './20261120_070825_suivi_performance_articles';
 import * as migration_20261120_110224_image_fiches_metier from './20261120_110224_image_fiches_metier';
+import * as migration_20261202_074535_utilisateurs_tim from './20261202_074535_utilisateurs_tim';
+import * as migration_20261202_100639_designs_email from './20261202_100639_designs_email';
+import * as migration_20261202_112417_campagnes_par_lots from './20261202_112417_campagnes_par_lots';
 
 export const migrations = [
   {
@@ -1420,6 +1423,21 @@ export const migrations = [
   {
     up: migration_20261120_110224_image_fiches_metier.up,
     down: migration_20261120_110224_image_fiches_metier.down,
-    name: '20261120_110224_image_fiches_metier'
+    name: '20261120_110224_image_fiches_metier',
+  },
+  {
+    up: migration_20261202_074535_utilisateurs_tim.up,
+    down: migration_20261202_074535_utilisateurs_tim.down,
+    name: '20261202_074535_utilisateurs_tim',
+  },
+  {
+    up: migration_20261202_100639_designs_email.up,
+    down: migration_20261202_100639_designs_email.down,
+    name: '20261202_100639_designs_email',
+  },
+  {
+    up: migration_20261202_112417_campagnes_par_lots.up,
+    down: migration_20261202_112417_campagnes_par_lots.down,
+    name: '20261202_112417_campagnes_par_lots'
   },
 ];

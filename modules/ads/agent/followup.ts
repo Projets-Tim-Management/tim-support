@@ -30,7 +30,7 @@ export type FollowUpKind = "quotidien" | "hebdomadaire" | "mensuel";
 export const FOLLOWUP_BUDGET_EUR: Record<FollowUpKind, number> = { quotidien: 0.8, hebdomadaire: 3, mensuel: 3 };
 const HOUR: Record<FollowUpKind, number> = { quotidien: 7, hebdomadaire: 8, mensuel: 9 };
 
-type ParisNow = { date: string; hour: number; weekday: number; dayOfMonth: number };
+export type ParisNow = { date: string; hour: number; weekday: number; dayOfMonth: number };
 
 /** L'heure de Paris : le jour (AAAA-MM-JJ), l'heure, le jour de la semaine (1 = lundi) et du mois. Pure. */
 export function parisNow(now: Date): ParisNow {
@@ -87,7 +87,7 @@ export function missionOf(kind: FollowUpKind, campaign: string): string {
 type RawCampaign = { id: Id; name: string; publicationStatus?: string | null; status?: string | null };
 
 /**
- * Lance les passages de suivi dus (appelé chaque minute par le cron, avant de
+ * Lance les passages de suivi dus (appelé toutes les 5 minutes par le cron, avant de
  * faire avancer les passages). Un passage déjà en cours sur une campagne la
  * fait attendre ; un plafond global atteint fait sauter le passage (noté au
  * journal du serveur), il sera retenté à la minute suivante.

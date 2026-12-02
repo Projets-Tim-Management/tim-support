@@ -55,7 +55,7 @@ export const DevAnnounceEmail: GlobalConfig = {
       label: "Image du bandeau",
       admin: {
         description:
-          "Affichée à droite du titre. 540 × 400 px, dessinée sur le fond du bandeau (#ccd0f6) avec sa vague : les messageries n'affichent pas les formes dessinées en code. Vide = la fusée par défaut.",
+          "Affichée à droite du titre. 540 × 400 px, dessinée sur le fond du bandeau (#ccd0f6) avec sa vague : les messageries n'affichent pas les formes dessinées en code. Vide = le titre seul, sans image.",
       },
     },
     {

@@ -540,44 +540,6 @@
     padding: 1rem;
   }
 
-  // ── Résultats d'envoi ─────────────────────────────────────────────────────
-  &__results {
-    margin: 1.25rem 0 0;
-    padding: 0;
-    list-style: none;
-    background: var(--tim-white);
-    border: 1px solid var(--tim-border);
-    border-radius: var(--tim-radius);
-    overflow: hidden;
-
-    li {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.5rem 1rem;
-      font-size: 0.8125rem;
-      border-top: 1px solid var(--tim-border);
-
-      &:first-child {
-        border-top: 0;
-      }
-
-      &.is-sent span:last-child {
-        color: var(--tim-success);
-        font-weight: 600;
-      }
-
-      &.is-suppressed span:last-child {
-        color: var(--tim-warning-text);
-      }
-
-      &.is-failed span:last-child {
-        color: var(--tim-danger-text);
-        font-weight: 600;
-      }
-    }
-  }
-
   // ── Barre d'envoi, collée en bas de l'écran ───────────────────────────────
   // `sticky` et non `fixed` : elle reste dans la colonne de contenu, quelle que
   // soit la largeur du menu (replié ou non).
@@ -755,10 +717,30 @@
     }
   }
 
+  // Le nom d'une rangée de filtres (« Fiches », « Profils », 03/12/2026).
+  &__filters-label {
+    min-width: 3.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--tim-muted);
+  }
+
+  &__inactive {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    color: var(--tim-muted);
+    cursor: pointer;
+  }
+
   &__filters {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.375rem;
+    margin-bottom: 0.5rem;
   }
 
   &__filter {
@@ -1259,4 +1241,66 @@
       color: var(--tim-foreground);
     }
   }
+}
+
+/* ─── Designs sur mesure (03/12/2026) ─────────────────────────────────────── */
+.mass-mail__template-edit {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: var(--tim-primary-light);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--tim-primary-dark);
+  text-decoration: none;
+
+  &:hover { background: var(--tim-primary); color: #fff; }
+}
+.mass-mail__designs {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+
+  a { text-decoration: none; }
+}
+.mass-mail__design-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--tim-primary-light);
+  font-size: 0.88rem;
+
+  a { text-decoration: none; white-space: nowrap; }
+}
+
+/* L'avancement d'une campagne envoyée par lots (03/12/2026). */
+.campaigns__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tim-blue);
+
+  &.is-suspendue { color: var(--tim-amber); }
+}
+.campaigns__action {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 0.74rem;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.5; cursor: default; }
 }

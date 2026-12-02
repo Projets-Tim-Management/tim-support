@@ -160,6 +160,38 @@ export const ClientContacts: CollectionConfig = {
       validate: validatePhone,
       admin: { placeholder: "+33 6 12 34 56 78" },
     },
+    {
+      type: "row",
+      fields: [
+        {
+          /**
+           * Ne se sert plus du logiciel (02/12/2026) : posé par l'import des
+           * utilisateurs TIM (« Inactif » dans le fichier), ou à la main quand on
+           * sait qu'il ne l'utilise plus. Le contact reste sur la fiche (on garde
+           * la trace de qui a testé) mais sort de l'espace client, des accès,
+           * des comptes de licences et de la formation.
+           */
+          name: "timInactive",
+          type: "checkbox",
+          label: "Inactif dans TIM",
+          defaultValue: false,
+          index: true,
+          admin: {
+            width: "50%",
+            description: "Ne se sert plus du logiciel : reste sur la fiche, mais sort de l'espace client, des accès et des comptes de licences.",
+            components: { Cell: "/modules/partner/admin/TimActiveCell#TimActiveCell" },
+          },
+        },
+        {
+          // L'identifiant du compte dans le logiciel TIM : c'est lui qui évite les doublons d'un import à l'autre.
+          name: "timUserId",
+          type: "number",
+          label: "Identifiant TIM",
+          index: true,
+          admin: { width: "50%", readOnly: true, description: "Posé par l'import des utilisateurs TIM." },
+        },
+      ],
+    },
     // Chiffres nationaux du numéro (« 0650461234 »), pour la recherche — tenu par setPhoneDigits.
     { name: "phoneDigits", type: "text", index: true, admin: { hidden: true } },
     // Clé de scoping partenaire — dérivée du client, non éditable en UI.

@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 
 import { idOf } from "@/core/lib/relations";
+import { firstSentence } from "@/core/lib/text";
 import { ROLE_SUBJECT } from "@/modules/ads/agent/roles";
 import { num, parisMonthStart, r2 } from "@/modules/ai-team/lib/format";
 import { spentOf } from "@/modules/ads/lib/spend";
@@ -24,18 +25,6 @@ type Raw = Record<string, unknown>;
 type Id = number | string;
 
 export type MemberState = "pause" | "bientot" | "travail" | "validation" | "repos";
-
-/**
- * L'essentiel d'un long texte : sa première phrase, coupée à `max` caractères.
- * L'écran montre ça d'abord ; le texte entier reste à un clic.
- */
-export function firstSentence(text: string | null | undefined, max = 170): string | null {
-  const t = (text ?? "").replace(/\s+/g, " ").trim();
-  if (!t) return null;
-  const m = /^(.+?[.!?…])(\s|$)/.exec(t);
-  const first = m && m[1].length >= 20 ? m[1] : t;
-  return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first;
-}
 
 /** Les lignes du fil qui parlent au moteur, pas à la direction (« X décide : lire_resultats, lire_journal. »). */
 const TECHNICAL_LINE = /\bdécide\s*:/i;
@@ -72,6 +61,8 @@ export type MemberView = {
   specialty: string;
   /** La case « en service » : décochée, le moteur ne l'emploie plus. */
   active: boolean;
+  /** Sous-agent dont le chef est en pause : il l'est aussi, quelle que soit sa propre case. */
+  chiefPaused: string | null;
   /** Sa rangée dans l'organigramme. */
   group: TeamGroup;
   /** Ses rôles dans le moteur ; vide : son travail n'est pas encore branché. */
@@ -173,6 +164,8 @@ export function buildTeamView(input: { members: Raw[]; agents: Raw[]; runs: Raw[
   const nameByRole = new Map([...roleOwner.entries()].map(([role, m]) => [role, String(m.name)]));
   const roleOfAgent = new Map(input.agents.map((a) => [String(a.id), String(a.role)]));
 
+  // Les chefs en pause, par id : leur équipe entière s'arrête avec eux.
+  const pausedChiefs = new Map(input.members.filter((m) => m.level === "chef" && m.active === false).map((m) => [String(m.id), String(m.name)]));
   const members: MemberView[] = input.members.map((m) => {
     const roles = new Set((m.engineRoles as string[] | undefined) ?? []);
     const mine = input.agents.filter((a) => roles.has(String(a.role))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -202,7 +195,8 @@ export function buildTeamView(input: { members: Raw[]; agents: Raw[]; runs: Raw[
     // leur connecteur est posé : ils travaillent sans rôle moteur.
     const reader = READERS[String(m.key)];
     const plugged = isPlugged(String(m.key), [...roles]);
-    const state: MemberState = !plugged ? "bientot" : !active ? "pause" : working ? "travail" : waiting ? "validation" : "repos";
+    const chiefPaused = isChief ? null : (pausedChiefs.get(String(idOf(m.chief))) ?? null);
+    const state: MemberState = !active || chiefPaused ? "pause" : !plugged ? "bientot" : working ? "travail" : waiting ? "validation" : "repos";
     const lastAt = mine[0] ? String(mine[0].createdAt) : null;
     const inMonth = mine.filter((a) => Date.parse(String(a.createdAt)) >= monthFrom);
     return {
@@ -217,6 +211,7 @@ export function buildTeamView(input: { members: Raw[]; agents: Raw[]; runs: Raw[
       specialty: String(m.specialty ?? ""),
       state,
       active,
+      chiefPaused,
       group: m.level === "chef" ? "direction" : groupOf(String(m.key)),
       engineRoles: [...roles],
       stateLine:
@@ -227,7 +222,11 @@ export function buildTeamView(input: { members: Raw[]; agents: Raw[]; runs: Raw[
           : state === "bientot"
           ? "Son travail arrive bientôt"
           : state === "pause"
-          ? "En pause : le moteur ne l'emploie plus"
+          ? chiefPaused && active
+            ? `En pause avec ${chiefPaused}, son chef`
+            : isChief
+              ? "En pause, avec toute son équipe"
+              : "En pause : le moteur ne l'emploie plus"
           : state === "travail"
           ? `Au travail : ${String(working!.mission).slice(0, 90)}${String(working!.mission).length > 90 ? "…" : ""}`
           : state === "validation"

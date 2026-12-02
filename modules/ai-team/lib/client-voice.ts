@@ -57,7 +57,7 @@ export async function runClientVoice(payload: Payload, opts: { now?: Date; force
     return { status: "faite", added: 0 };
   }
   // La semaine se RÉSERVE avant l'appel (relecture du 16/11/2026) : un appel qui échoue ou qui déborde sur la minute
-  // suivante n'est pas relancé chaque minute — la semaine est prise ; « maintenant » (force) reste possible.
+  // suivante n'est pas relancé à chaque réveil — la semaine est prise ; « maintenant » (force) reste possible.
   const reservation = `${VOICE_MARK} : en cours (${malo.name}).`;
   const reservedAt = now.toISOString();
   await payload.updateGlobal({ slug: "ai-team-brief" as never, data: { changelog: [...(doc.changelog ?? []), { at: reservedAt, change: reservation }] } as never, overrideAccess: true });

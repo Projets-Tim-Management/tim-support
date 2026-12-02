@@ -1,6 +1,6 @@
 import type { Payload } from "payload";
 
-import { validateRow, type PortalSection } from "@/modules/marketing/lib/portal-sections";
+import { validateRow, type PortalSection, sectionWhere } from "@/modules/marketing/lib/portal-sections";
 
 /**
  * Lecture et écriture d'une ligne du dossier de démarrage.
@@ -32,10 +32,12 @@ export const listRows = async (
   payload: Payload,
   section: PortalSection,
   clientId: number | string,
+  /** Côté TIM (03/12/2026) : les utilisateurs « Inactif dans TIM » aussi, marqués — le client, lui, ne les voit pas. */
+  opts: { withInactive?: boolean } = {},
 ) => {
   const res = await payload.find({
     collection: section.collection as "client-employees",
-    where: { client: { equals: clientId } },
+    where: opts.withInactive ? { client: { equals: clientId } } : sectionWhere(section, clientId),
     limit: 1000,
     depth: 0,
     sort: "createdAt",
@@ -94,6 +96,27 @@ export const saveRow = async (
 
   if (!id) {
     try {
+      /**
+       * Un utilisateur redéclaré (02/12/2026) : le client ne voit pas ses
+       * utilisateurs « Inactif dans TIM ». S'il ressaisit l'un d'eux (même
+       * adresse sur la fiche), c'est la même personne qui revient : on la
+       * réactive avec ce qu'il vient d'écrire, sans créer de doublon — son
+       * compte TIM et son historique restent attachés.
+       */
+      const email = typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+      if (section.collection === "client-contacts" && email) {
+        const twin = await payload.find({
+          collection: "client-contacts",
+          where: { and: [{ client: { equals: Number(clientId) } }, { email: { equals: email } }, { timInactive: { equals: true } }] },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        });
+        if (twin.docs[0]) {
+          const doc = await payload.update({ collection: "client-contacts", id: twin.docs[0].id, data: { ...data, timInactive: false } as any, overrideAccess: true });
+          return { ok: true, doc };
+        }
+      }
       const doc = await payload.create({
         collection,
         data: { ...data, client: Number(clientId) } as any,

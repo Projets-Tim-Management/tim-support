@@ -1,4 +1,5 @@
-import { BRAND, BODY, FONT, escape, plainShell } from "@/core/lib/email-template";
+import { BRAND, BODY, FONT, plainShell } from "@/core/lib/email-template";
+import { inline } from "@/modules/marketing/lib/email-inline";
 import { appV2Path } from "@/modules/marketing/lib/app-v2";
 
 /**
@@ -29,6 +30,8 @@ export type MassEmailTemplate = {
   closing: string;
   /** Texte d'aperçu affiché par la messagerie à côté de l'objet. */
   preheader?: string;
+  /** Un design sur mesure (collection `email-designs`, 03/12/2026) : le message est ses blocs, pas un texte. */
+  designId?: string;
 };
 
 /**
@@ -68,9 +71,23 @@ export const MASS_EMAIL_TEMPLATES: MassEmailTemplate[] = [
   },
 ];
 
+/**
+ * L'en-tête « De » : le nom affiché choisi pour l'envoi (03/12/2026), nettoyé
+ * — ni chevrons, ni guillemets, ni retour à la ligne, il entre dans un en-tête —,
+ * sinon le nom de l'expéditeur chez Brevo. Pur (testé).
+ */
+export function formatFrom(email: string, chosenName?: string | null, brevoName?: string | null): string {
+  const name = (chosenName ?? "").replace(/[<>"\\\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 70) || brevoName?.trim() || "";
+  return name ? `"${name}" <${email}>` : email;
+}
+
 export type Recipient = { email: string; firstName: string | null };
 
 const EMAIL_RE = /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
+/** Une adresse e-mail seule, sans nom ni chevrons. La même règle partout : liste d'envoi, tests, écran. */
+export const isEmailAddress = (value: string): boolean => EMAIL_RE.test(value);
+/** L'e-mail de test d'un design : dix adresses au plus, c'est un test, pas une campagne. */
+export const MAX_TEST_TO = 10;
 
 /**
  * Lit ce que l'on a collé : une adresse par ligne, ou séparées par des virgules
@@ -117,13 +134,6 @@ export const personalize = (text: string, firstName: string | null): string =>
  * qu'on tape à l'écran reste du texte.
  */
 function bodyToHtml(text: string): string {
-  const inline = (s: string) =>
-    escape(s)
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(
-        /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
-        `<a href="$2" style="color:${BRAND};font-weight:600;text-decoration:underline;">$1</a>`,
-      );
   return text
     .trim()
     .split(/\n\s*\n/)
@@ -131,7 +141,7 @@ function bodyToHtml(text: string): string {
       (para) =>
         `<p style="margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.7;color:${BODY};">${para
           .split("\n")
-          .map(inline)
+          .map((line) => inline(line, { linkColor: BRAND }))
           .join("<br>")}</p>`,
     )
     .join("");

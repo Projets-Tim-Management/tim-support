@@ -54,7 +54,7 @@ export const LOGO_URL =
 
 // Société (surchargable par variables d'env).
 const COMPANY_NAME = "Tim Management";
-const COMPANY_ADDRESS = process.env.COMPANY_ADDRESS || "44 quai Jayr, 69009 Lyon";
+export const COMPANY_ADDRESS = process.env.COMPANY_ADDRESS || "44 quai Jayr, 69009 Lyon";
 
 // Réseaux sociaux (liens réels TIM ; surchargables par variables d'env).
 const SOCIAL: Array<{ label: string; glyph: string; url: string }> = [

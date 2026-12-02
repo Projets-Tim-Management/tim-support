@@ -6,6 +6,7 @@ import { memoGestures, type MemoGesture, type Programme } from "@/modules/traini
 import { sessionTitle, sessionsOfDay, sortDays, type PlanDay, type PlanSession } from "@/modules/training/lib/plan";
 import { GUIDE_URL } from "@/modules/training/lib/training";
 import { PROFILS } from "@/modules/partner/lib/pricing";
+import { ACTIVE_CONTACT, activeContactsOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * Données des documents imprimés d'une formation (étiquettes, fiches par rôle,
@@ -69,7 +70,8 @@ export async function loadTrainingPrint(
   // Les personnes formées : participants des créneaux retenus, lus en BRUT
   // (l'API masque les mots de passe), déchiffrés pour TIM seulement.
   const ids = [...new Set(sessions.flatMap((s) => (s.participants ?? []).map(String)))];
-  const where = opts.allContacts ? (clientId != null ? { client: { equals: clientId } } : null) : ids.length ? { id: { in: ids } } : null;
+  // Un participant devenu « Inactif dans TIM » n'est plus imprimé : il ne se sert plus du logiciel.
+  const where = opts.allContacts ? (clientId != null ? activeContactsOf(clientId) : null) : ids.length ? { and: [{ id: { in: ids } }, ACTIVE_CONTACT] } : null;
   const raw = where
     ? ((await payload.db.find({
         collection: "client-contacts",

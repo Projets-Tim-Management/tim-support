@@ -12,7 +12,7 @@ import {
   IconUser,
   IconUsers,
 } from "@/components/ui/icons";
-import { PORTAL_SECTIONS } from "@/modules/marketing/lib/portal-sections";
+import { PORTAL_SECTIONS, sectionWhere } from "@/modules/marketing/lib/portal-sections";
 import { isDossierLocked } from "@/modules/marketing/lib/onboarding";
 import { getPortalClient } from "@/modules/marketing/lib/portal-server";
 
@@ -59,7 +59,7 @@ export default async function DossierPage() {
       total: (
         await payload.count({
           collection: section.collection as "client-employees",
-          where: { client: { equals: ctx.client.id } },
+          where: sectionWhere(section, ctx.client.id),
           overrideAccess: true,
         })
       ).totalDocs,

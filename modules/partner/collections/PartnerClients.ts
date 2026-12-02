@@ -1567,7 +1567,7 @@ export const PartnerClients: CollectionConfig = {
               label: false,
               admin: {
                 allowCreate: true,
-                defaultColumns: ["firstName", "lastName", "role", "email", "phone"],
+                defaultColumns: ["firstName", "lastName", "role", "email", "phone", "timInactive"],
               },
             },
           ],

@@ -131,6 +131,23 @@ export async function savedTemplates(payload: Payload, user: unknown): Promise<M
   });
 }
 
+/** Les designs sur mesure, proposés comme modèles (03/12/2026) : le texte est remplacé par leurs blocs. */
+async function designTemplates(payload: Payload): Promise<MassEmailTemplate[]> {
+  const res = await payload
+    .find({ collection: "email-designs", sort: "-updatedAt", limit: 100, depth: 0, overrideAccess: true, select: { name: true, subject: true, preheader: true } })
+    .catch(() => null);
+  return (res?.docs ?? []).map((d) => ({
+    key: `design-${d.id}`,
+    label: d.name ?? "Design",
+    description: "Design sur mesure",
+    subject: d.subject ?? "",
+    body: "",
+    closing: "",
+    preheader: d.preheader ?? undefined,
+    designId: String(d.id),
+  }));
+}
+
 export type DirectoryEntry = {
   email: string;
   name: string | null;
@@ -140,6 +157,12 @@ export type DirectoryEntry = {
   status: string | null;
   /** Désinscrit : affiché, mais ne peut pas être ajouté. */
   suppressed: boolean;
+  /** Profil de licence (admin, conducteur…) d'un utilisateur de la fiche — pour cibler par rôle (03/12/2026). */
+  profile: string | null;
+  /** « Inactif dans TIM » : ne se sert plus du logiciel. */
+  inactive: boolean;
+  /** Contact principal d'une fiche sans utilisateur TIM (un prospect) : compté « Admin » pour le ciblage. */
+  principal: boolean;
 };
 
 type Ref = { id?: number | string } | number | string | null | undefined;
@@ -172,13 +195,27 @@ export async function contactDirectory(payload: Payload): Promise<DirectoryEntry
     all("email-suppressions"),
   ]);
 
+  const mail = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
   const clientById = new Map(clients.map((c) => [String(c.id), c]));
-  const suppressed = new Set(suppressions.map((s) => String(s.email ?? "").trim().toLowerCase()));
+  const suppressed = new Set(suppressions.map((s) => mail(s.email)));
   const byEmail = new Map<string, DirectoryEntry>();
 
-  const add = (raw: unknown, firstName: unknown, lastName: unknown, client: Ref) => {
-    const email = String(raw ?? "").trim().toLowerCase();
+  // Une fiche SANS utilisateur TIM (un prospect, un lead) n'a pas d'admin : son
+  // contact principal — le plus ancien qui a une adresse, sinon l'adresse de la
+  // fiche — en tient lieu, pour que « Prospects + Admin » écrive au décideur
+  // (03/12/2026). Une fiche qui a des utilisateurs garde ses vrais profils.
+  const withUsers = new Set(contacts.filter((c) => c.licenceProfile).map((c) => idOf(c.client as Ref)));
+  const principal = new Map<string, string>();
+  const elect = (fiche: string | null, raw: unknown) => {
+    if (fiche && !withUsers.has(fiche) && !principal.has(fiche) && mail(raw).includes("@")) principal.set(fiche, mail(raw));
+  };
+  for (const c of [...contacts].sort((a, b) => Number(a.id) - Number(b.id))) elect(idOf(c.client as Ref), c.email);
+  for (const c of clients) elect(String(c.id), c.email);
+
+  const add = (raw: unknown, firstName: unknown, lastName: unknown, client: Ref, profile: unknown = null, inactive: unknown = false) => {
+    const email = mail(raw);
     if (!email.includes("@")) return;
+    const main = principal.get(idOf(client) ?? "") === email;
     const fiche = clientById.get(idOf(client) ?? "");
     const first = String(firstName ?? "").trim() || null;
     const name = [first, String(lastName ?? "").trim()].filter(Boolean).join(" ") || null;
@@ -191,10 +228,14 @@ export async function contactDirectory(payload: Payload): Promise<DirectoryEntry
       company: prev?.company ?? ((fiche?.companyName as string | undefined) || null),
       status: prev?.status ?? ((fiche?.clientStatus as string | undefined) || null),
       suppressed: suppressed.has(email),
+      // Le profil d'un utilisateur (contact de la fiche) l'emporte sur l'adresse nue de la fiche ou du compte.
+      profile: prev?.profile ?? ((profile as string | null) || (main ? "admin" : null)),
+      inactive: prev ? prev.inactive : inactive === true,
+      principal: (prev?.principal ?? false) || main,
     });
   };
 
-  for (const c of contacts) add(c.email, c.firstName, c.lastName, c.client as Ref);
+  for (const c of contacts) add(c.email, c.firstName, c.lastName, c.client as Ref, c.licenceProfile, c.timInactive);
   for (const a of accounts) add(a.email, a.firstName, a.lastName, a.client as Ref);
   for (const c of clients) add(c.email, null, null, c.id as Ref);
 
@@ -216,10 +257,11 @@ function defaultSenderOf(senders: MassSender[], signatures: Record<string, boole
 
 /** Tout ce que l'écran affiche à l'ouverture. */
 export async function massEmailContext(payload: Payload, user: { email?: string | null } & Record<string, unknown>) {
-  const [senders, saved, directory] = await Promise.all([
+  const [senders, saved, directory, designs] = await Promise.all([
     availableSenders(),
     savedTemplates(payload, user),
     contactDirectory(payload),
+    designTemplates(payload),
   ]);
   // Pour chaque expéditeur possible : une signature existe-t-elle ? (l'interrupteur s'y règle)
   const signatures = Object.fromEntries(
@@ -229,7 +271,7 @@ export async function massEmailContext(payload: Payload, user: { email?: string 
   );
   return {
     directory,
-    templates: [...MASS_EMAIL_TEMPLATES, ...saved],
+    templates: [...MASS_EMAIL_TEMPLATES, ...designs, ...saved],
     senders,
     defaultSender: defaultSenderOf(senders, signatures, user.email),
     signatures,

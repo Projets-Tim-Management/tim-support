@@ -54,9 +54,30 @@ describe("buildAnnounceEmail", () => {
     expect(m.html).toContain("Exporter les heures");
     expect(m.html).toContain("Pour la paie &lt;b&gt;vite&lt;/b&gt;");
     expect(m.html.match(/Voir la fiche/g)).toHaveLength(2);
-    expect(m.text).toContain("- Saisir une absence : ");
+    expect(m.text).toContain("Saisir une absence : https://");
     expect(buildAnnounceEmail(base).html).not.toContain("/features/");
     expect(buildAnnounceEmail({ ...base, features: [] }).text).not.toContain("site support");
+  });
+
+  it("montre les plateformes et les premières étapes de la fiche, et dit le reste (03/12/2026)", () => {
+    const m = buildAnnounceEmail({
+      ...base,
+      features: [
+        { slug: "export", title: "Exporter", platforms: ["Web", "Mobile"], steps: ["Choisir la période", "Filtrer <x>", "Télécharger", "Retrouver"], hasVideo: true },
+      ],
+    });
+    expect(m.html).toContain("Dans la fiche, pas à pas");
+    expect(m.html).toContain(">Web<");
+    expect(m.html).toContain("Filtrer &lt;x&gt;");
+    expect(m.html).not.toContain(">Retrouver<");
+    expect(m.html).toContain("Et 1 autre étape, illustrées en vidéo dans la fiche.");
+    expect(m.text).toContain("  3. Télécharger");
+    expect(m.text).not.toContain("Retrouver");
+  });
+
+  it("n'affiche une image que si la fiche en a une", () => {
+    expect(buildAnnounceEmail({ ...base, features: [{ slug: "a", title: "A" }] }).html).not.toContain("<img src=\"https://cdn");
+    expect(buildAnnounceEmail({ ...base, features: [{ slug: "a", title: "A", imageUrl: "https://cdn.x/a.gif" }] }).html).toContain('src="https://cdn.x/a.gif"');
   });
 
   it("reste poli sans prénom", () => {

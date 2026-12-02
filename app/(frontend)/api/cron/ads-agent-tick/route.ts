@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { cronGuard } from "@/core/lib/cron-guard";
+import { cronGuard, onSlot } from "@/core/lib/cron-guard";
 import { payloadClient } from "@/core/payload-client";
 import { scheduleFollowUps } from "@/modules/ads/agent/followup";
 import { tickDueRuns } from "@/modules/ads/agent/run";
@@ -23,6 +23,7 @@ import { runComWeekly } from "@/modules/ai-team/lib/com-weekly";
 import { runTidyDue } from "@/modules/ai-team/lib/tidy";
 import { runComTriage } from "@/modules/ai-team/lib/com-triage";
 import { runClientVoice } from "@/modules/ai-team/lib/client-voice";
+import { runNewsLetter } from "@/modules/ai-team/lib/news-letter";
 import { ensureWeeklySnapshot } from "@/modules/ai-team/lib/snapshots";
 import { ensureSnapshotMetrics } from "@/modules/ai-team/lib/roadmap-metrics";
 import { measureGoals } from "@/modules/ai-team/lib/indicators";
@@ -30,7 +31,7 @@ import { closeGoals } from "@/modules/ai-team/lib/roadmap";
 import { runUrgentLeads } from "@/modules/ai-team/lib/pipeline-agent";
 
 /**
- * Chaque minute : lance les passages de SUIVI dus sur les campagnes en ligne
+ * Toutes les 5 minutes (TICK_MINUTES) : lance les passages de SUIVI dus sur les campagnes en ligne
  * (le matin, le lundi, le premier lundi du mois — agent/followup.ts), puis fait
  * avancer les passages d'agent dont personne ne tient le verrou (fonction
  * coupée, déploiement, fin du temps après le lancement), et relance ceux en
@@ -51,9 +52,9 @@ export async function GET(req: Request) {
   // Une erreur d'ordonnancement ne doit pas empêcher les passages en cours d'avancer.
   const scheduled = await scheduleFollowUps(payload).catch((e) => (payload.logger.error(`[publicité] ordonnancement du suivi : ${(e as Error).message}`), []));
   for (const f of scheduled) {
-    // Un plafond atteint reporterait le passage chaque minute : on ne le dit qu'une fois par heure.
+    // Un plafond atteint reporterait le passage à chaque réveil : on ne le dit qu'une fois par heure.
     if (f.skipped) {
-      if (new Date().getUTCMinutes() === 0) payload.logger.warn(`[publicité] suivi ${f.kind} de la campagne ${f.campaign} reporté : ${f.skipped}`);
+      if (onSlot(new Date(), 60)) payload.logger.warn(`[publicité] suivi ${f.kind} de la campagne ${f.campaign} reporté : ${f.skipped}`);
     } else payload.logger.info(`[publicité] suivi ${f.kind} lancé sur la campagne ${f.campaign} (passage ${f.run}).`);
   }
   // La photo des chiffres de la semaine, le lundi dès 7 h (sans IA) : tendances et avant / après des recommandations.
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
   // LE TRAVAIL DE L'ÉQUIPE IA : UN SEUL gros travail par réveil (14/11/2026). Le réveil a 5 minutes au plus ; enchaîner
   // un rapport avec recherche web, les objectifs de Sergey et la revue de Mark dans la même minute pouvait les
   // dépasser, et Vercel coupait le dernier en route. Chacun regarde s'il est dû ; le premier qui travaille vraiment
-  // prend le réveil, les suivants attendent la minute d'après. L'ordre est celui de leurs dépendances.
+  // prend le réveil, les suivants attendent le réveil d'après. L'ordre est celui de leurs dépendances.
   const fail = (e: unknown) => ({ status: "echec" as const, message: (e as Error).message });
   const ran = (status: string) => status === "fait" || status === "faite" || status === "echec";
   const steps: { name: string; label: string; run: () => Promise<{ status: string; message?: string; member?: string }> }[] = [
@@ -86,7 +87,7 @@ export async function GET(req: Request) {
       name: "goalsClose",
       label: "objectifs atteints",
       run: () =>
-        new Date().getUTCMinutes() % 15
+        !onSlot(new Date(), 15)
           ? Promise.resolve({ status: "pas-encore" })
           : closeGoals(payload, new Date(), { live: true })
               .then((c) => ({ status: c.length ? "fait" : "pas-encore", message: c.length ? c.map((x) => `objectif ${x.id} ${x.status}`).join(", ") : undefined }))
@@ -119,6 +120,8 @@ export async function GET(req: Request) {
     { name: "pipeline", label: "point du pipeline", run: () => runPipeline(payload).catch(fail) },
     { name: "trials", label: "point des essais", run: () => runTrials(payload).catch(fail) },
     { name: "health", label: "santé des clients", run: () => runHealth(payload).catch(fail) },
+    // La lettre des nouveautés (Malo, le premier lundi des mois pairs dès 9 h) : un brouillon de design, jamais envoyé.
+    { name: "news", label: "lettre des nouveautés", run: () => runNewsLetter(payload).catch(fail) },
     // Le tri du jour de Jordan (chaque jour ouvré dès 9 h) : ce que Nathan, Jade et Malo proposent, il le trie.
     { name: "comTriage", label: "tri du jour de Jordan", run: () => runComTriage(payload).catch(fail) },
     // Les mots des clients de la fiche produit (Malo, le lundi dès 10 h).
@@ -138,7 +141,7 @@ export async function GET(req: Request) {
     const r = await step.run();
     team[step.name] = r.status;
     // A vraiment travaillé : fait, ou échoué APRÈS avoir travaillé. Un échec immédiat (agent introuvable…) ne prend
-    // pas le réveil : il bloquerait chaque minute tout ce qui le suit.
+    // pas le réveil : il bloquerait à chaque réveil tout ce qui le suit.
     if (r.status === "fait" || r.status === "faite" || (r.status === "echec" && Date.now() - t0 > 5_000)) {
       payload.logger.info(`[équipe IA] ${step.label} : ${r.status}${r.member ? ` (${r.member})` : ""}${r.message ? ` — ${r.message}` : ""}.`);
       break;

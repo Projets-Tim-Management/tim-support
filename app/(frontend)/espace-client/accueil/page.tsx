@@ -22,11 +22,12 @@ import {
 } from "@/components/ui/icons";
 import { getFeatures } from "@/modules/editorial/lib/content";
 import { isStepDone, TEST_RUN_WHERE } from "@/modules/marketing/lib/journey";
-import { PORTAL_SECTIONS } from "@/modules/marketing/lib/portal-sections";
+import { PORTAL_SECTIONS, sectionWhere } from "@/modules/marketing/lib/portal-sections";
 import { portalTimeline } from "@/modules/marketing/lib/portal-timeline";
 import { getPortalClient } from "@/modules/marketing/lib/portal-server";
 import { awaitingCountersign, pendingContractUpdate } from "@/modules/partner/lib/e-signature-server";
 import { PORTAL_STAGES, portalProgress, signingStarted } from "@/modules/partner/lib/signing";
+import { readyAccessesOf } from "@/modules/partner/lib/contact-active";
 
 export const metadata: Metadata = {
   title: "Mon espace",
@@ -80,7 +81,7 @@ export default async function AccueilPage() {
     // jamais ses identifiants.
     payload.count({
       collection: "client-contacts",
-      where: { client: { equals: client.id }, timPassword: { exists: true } },
+      where: readyAccessesOf(client.id),
       overrideAccess: true,
     }),
     // Le prénom du contact, pour l'accueillir par son nom. Lu depuis la SESSION
@@ -94,7 +95,7 @@ export default async function AccueilPage() {
       payload
         .count({
           collection: section.collection as "client-employees",
-          where: { client: { equals: client.id } },
+          where: sectionWhere(section, client.id),
           overrideAccess: true,
         })
         .then((r) => ({ section, total: r.totalDocs }))

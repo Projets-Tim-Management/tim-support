@@ -214,7 +214,7 @@ async function advanceAgent(deps: AgentDeps, run: RunRow, agent: AgentRow, agent
     case "resume": {
       const open = action.step;
       // Une étape reprise (coupure, délai dépassé) est comptée : au-delà de MAX_STEP_RESUMES, l'agent échoue au lieu de
-      // rejouer — et de repayer — chaque minute (relecture du 01/10/2026, G2).
+      // rejouer — et de repayer — à chaque réveil (relecture du 01/10/2026, G2).
       const resumes = ((open.input as { reprises?: number } | null)?.reprises ?? 0) + 1;
       if (resumes > MAX_STEP_RESUMES) {
         await deps.store.updateStep(open.id, { status: "echoue", line: `${ROLE_SUBJECT[agent.role]} : étape reprise ${MAX_STEP_RESUMES} fois sans aboutir, abandonnée.`, finishedAt: iso(deps.now()) });

@@ -11,7 +11,7 @@ import { isAdmin } from "@/core/access";
  * « Campagnes envoyées » de l'écran E-mail de masse agrège.
  *
  * Hors menu (NAV_HIDDEN) : on la consulte depuis l'écran, pas en naviguant.
- * Écrite par le serveur seul, au moment de l'envoi.
+ * Écrite par le serveur seul : au lancement, puis à chaque lot envoyé.
  */
 export const MassEmailCampaigns: CollectionConfig = {
   slug: "mass-email-campaigns",
@@ -50,10 +50,32 @@ export const MassEmailCampaigns: CollectionConfig = {
     { name: "suppressedCount", type: "number", label: "Non envoyés (désinscrits)", defaultValue: 0 },
     { name: "failedCount", type: "number", label: "Échecs", defaultValue: 0 },
     {
-      // [{ email, status }] — ce que l'envoi a fait pour chaque adresse.
+      // [{ email, firstName, status }] — « pending » tant que l'adresse attend son lot, puis ce que l'envoi a fait.
       name: "recipients",
       type: "json",
       label: "Destinataires",
     },
+    /**
+     * L'envoi par lots (03/12/2026, voir lib/mass-email-queue.ts) : « envoi » tant
+     * que des adresses attendent, « terminée » ensuite, « suspendue » si les rejets
+     * ou les plaintes ont dépassé le seuil (ou à la main).
+     */
+    {
+      name: "status",
+      type: "select",
+      label: "État",
+      defaultValue: "terminee",
+      index: true,
+      options: [
+        { label: "Envoi en cours", value: "envoi" },
+        { label: "Terminée", value: "terminee" },
+        { label: "Suspendue", value: "suspendue" },
+      ],
+    },
+    { name: "pausedReason", type: "text", label: "Raison de la suspension" },
+    // Ce qui part, figé au lancement (message ou design, expéditeur, signature) : les lots suivants le relisent.
+    { name: "message", type: "json", admin: { hidden: true } },
+    // Le bail de l'envoi en cours : deux exécutions simultanées n'envoient jamais deux fois.
+    { name: "leaseUntil", type: "date", admin: { hidden: true } },
   ],
 };

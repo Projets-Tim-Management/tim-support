@@ -243,7 +243,7 @@ export async function runVeille(payload: Payload, key: string, opts: { now?: Dat
 
 /**
  * Le rythme : le dimanche dès 20 h (Paris), UNE veille par appel (le cron
- * passe chaque minute), pour le premier agent qui n'a pas encore la sienne
+ * passe toutes les 5 minutes), pour le premier agent qui n'a pas encore la sienne
  * cette semaine. Une veille en échec n'est pas relancée d'elle-même.
  */
 export async function runDueVeille(payload: Payload, now = new Date(), model?: VeilleCall): Promise<VeilleResult> {
@@ -255,7 +255,7 @@ export async function runDueVeille(payload: Payload, now = new Date(), model?: V
   const ids = [...byKey.values()].filter((m) => m.active !== false).map((m) => m.id);
   if (!ids.length) return { status: "deja-faite" };
   // Une veille coupée en route reste « en cours » : close « interrompue », elle se relance (deux fois au plus).
-  // Deux requêtes pour toute l'équipe (pas deux par agent à chaque minute du dimanche soir).
+  // Deux requêtes pour toute l'équipe (pas deux par agent à chaque réveil du dimanche soir).
   await payload.update({ collection: "ai-team-methods", where: { and: [{ member: { in: ids } }, { status: { equals: "en-cours" } }, { createdAt: { less_than: staleBefore(now) } }] }, data: { status: "echec", error: INTERRUPTED } as never, overrideAccess: true }).catch(() => null);
   const rows = await payload.find({ collection: "ai-team-methods", where: { and: [{ member: { in: ids } }, { week: { equals: week } }, { trigger: { equals: "semaine" } }] }, pagination: false, depth: 0, overrideAccess: true, select: { member: true, status: true, error: true } as never });
   const byMember = new Map<string, { status?: unknown; error?: unknown }[]>();

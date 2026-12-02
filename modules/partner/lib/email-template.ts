@@ -26,9 +26,14 @@ export const TEMPLATE_VARIABLES: { token: string; label: string; hint: string }[
     hint: "Premier lundi démarrable pour la phase de test",
   },
   {
+    token: "{{choix_lundi}}",
+    label: "Choix du lundi",
+    hint: "Les prochains lundis démarrables, un lien chacun : le client clique pour choisir le sien (à mettre seul sur sa ligne)",
+  },
+  {
     token: "{{lien_rdv}}",
     label: "Lien de RDV",
-    hint: "Lien de réservation du partenaire (Calendly…), réglé dans sa fiche partenaire → Agenda → « Lien de réservation » ; vide s'il n'en a pas",
+    hint: "Lien externe du partenaire (Calendly…) s'il en a réglé un ; sinon sa page de réservation de démo, déjà remplie avec le contact",
   },
 ];
 
@@ -37,8 +42,10 @@ export type TemplateContext = {
   tarifs?: string | null;
   /** Premier lundi démarrable, en toutes lettres. */
   premier_lundi?: string | null;
-  /** Lien de réservation du partenaire (Calendly…), s'il a choisi ce mode. */
+  /** Lien de réservation : celui du partenaire (Calendly…), sinon sa page de réservation de démo. */
   lien_rdv?: string | null;
+  /** Les lundis démarrables, en liste Markdown de liens (voir lib/test-start). */
+  choix_lundi?: string | null;
   /**
    * Partenaire de l'opportunité — pas une variable de texte, mais la fiche à
    * laquelle rattacher un modèle enregistré depuis ce composeur.

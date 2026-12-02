@@ -6,7 +6,7 @@ import { trackApi } from "@/core/lib/api-health";
 import { claudeCostUsd, claudeMaxCostUsd, estimateTokens, usdToEur, type Usage } from "@/core/lib/ai-pricing";
 import { parisNow, periodKey } from "@/modules/ads/agent/followup";
 import { AdsBudgetError, assertAdsBudget, recordAdsUsage, spentOf } from "@/modules/ads/lib/spend";
-import { firstSentence } from "@/modules/ai-team/lib/activity";
+import { firstSentence } from "@/core/lib/text";
 import { BUDGET_URL, loadBudgetOutlook, outlookForModel } from "@/modules/ai-team/lib/budget-watch";
 import { ALLOWED_HOSTS, NO_LEGWORK, validateRequest, type RequestInput } from "@/modules/ai-team/lib/requests";
 import { idOf } from "@/core/lib/relations";

@@ -26,6 +26,11 @@ type Campaign = {
   sentCount?: number;
   suppressedCount?: number;
   failedCount?: number;
+  /** L'envoi par lots (03/12/2026) : en cours, terminé ou suspendu, et l'avancement. */
+  status?: string;
+  pausedReason?: string | null;
+  total?: number;
+  pending?: number;
 };
 
 type Loaded = { stats?: CampaignStats; expired?: boolean; error?: string };
@@ -126,6 +131,16 @@ export default function CampaignsTable({ refreshKey }: { refreshKey: number }) {
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [open, setOpen] = useState<string | null>(null);
+  // Relu après « Suspendre » / « Reprendre ».
+  const [reload, setReload] = useState(0);
+  const [acting, setActing] = useState<string | null>(null);
+
+  const act = async (id: number | string, action: "pause" | "resume") => {
+    setActing(String(id));
+    await fetch(API, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }).catch(() => undefined);
+    setActing(null);
+    setReload((n) => n + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -147,7 +162,7 @@ export default function CampaignsTable({ refreshKey }: { refreshKey: number }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, reload]);
 
   if (!campaigns) return <p className="campaigns__muted">Chargement des campagnes…</p>;
   if (campaigns.length === 0) {
@@ -195,6 +210,16 @@ export default function CampaignsTable({ refreshKey }: { refreshKey: number }) {
                       {c.templateLabel ? ` · ${c.templateLabel}` : ""}
                       {c.withSignature === false ? " · sans signature" : ""}
                     </span>
+                    {(c.status === "envoi" || c.status === "suspendue") && (
+                      <span className={`campaigns__progress is-${c.status}`} onClick={(e) => e.stopPropagation()}>
+                        {c.status === "envoi"
+                          ? `Envoi par lots : ${(c.total ?? 0) - (c.pending ?? 0)} / ${c.total ?? 0} — un lot toutes les 5 minutes`
+                          : `Suspendue : ${c.pausedReason ?? ""} (${c.pending ?? 0} en attente)`}
+                        <button type="button" className="campaigns__action" disabled={acting === String(c.id)} onClick={() => void act(c.id, c.status === "envoi" ? "pause" : "resume")}>
+                          {c.status === "envoi" ? "Suspendre" : "Reprendre"}
+                        </button>
+                      </span>
+                    )}
                   </td>
                   <td className="is-num">{c.sentCount ?? 0}</td>
                   <td className="is-num">{s ? s.delivered : <span className="campaigns__muted">…</span>}</td>

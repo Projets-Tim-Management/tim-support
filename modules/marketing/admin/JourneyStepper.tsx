@@ -403,6 +403,21 @@ export function JourneyStepper() {
     [dispatchFields, saveNow],
   );
 
+  /**
+   * « Mettre fin au parcours » (02/12/2026) : un client qui ne donne pas suite
+   * laissait son parcours « Test en cours » à vie, dans la liste et sur
+   * l'accueil. Le statut se pose à la main (perdu / annulé, jamais recalculé) ;
+   * les étapes, les e-mails partis et l'historique restent. Les envois pas
+   * encore partis s'arrêtent : un parcours clos n'envoie plus rien.
+   */
+  const [ending, setEnding] = useState<"perdu" | "annule" | null>(null);
+  const endRun = useCallback(() => {
+    if (!ending) return;
+    dispatchFields({ type: "UPDATE", path: "status", value: ending });
+    saveNow();
+    setEnding(null);
+  }, [dispatchFields, ending, saveNow]);
+
   if (steps.length === 0) {
     return (
       <div className="jr-stepper jr-stepper--empty">
@@ -438,6 +453,11 @@ export function JourneyStepper() {
             )}
           </span>
         </div>
+        {!closed && (
+          <button type="button" className="jr-stepper__end" onClick={() => setEnding(ending ? null : "perdu")} aria-expanded={ending != null}>
+            ⏹ Mettre fin au parcours
+          </button>
+        )}
         <div className="jr-stepper__progress">
           <div className="jr-stepper__bar">
             <span style={{ width: `${Math.round((doneCount / steps.length) * 100)}%` }} />
@@ -447,6 +467,41 @@ export function JourneyStepper() {
           </span>
         </div>
       </header>
+
+      {ending && (
+        <div className="jr-end" role="group" aria-label="Mettre fin au parcours">
+          <p className="jr-end__lead">
+            Le parcours sort de la liste et de l&apos;accueil, ses rendez-vous à venir de l&apos;agenda. Ses étapes, ses e-mails partis et
+            l&apos;historique de la fiche restent ; les envois pas encore partis s&apos;arrêtent. Un rendez-vous déjà réservé reste dans
+            l&apos;agenda Google : annulez-le si le client ne vient plus.
+          </p>
+          {(
+            [
+              ["perdu", "Perdu", "Le client n'a pas donné suite."],
+              ["annule", "Annulé", "Arrêté de notre côté, ou à reprendre plus tard."],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label key={value} className="jr-end__choice">
+              <input type="radio" name="jr-end" checked={ending === value} onChange={() => setEnding(value)} />
+              <span>
+                <strong>{label}</strong> — {hint}
+              </span>
+            </label>
+          ))}
+          <p className="jr-end__note">
+            La fiche de l&apos;opportunité ne change que si elle est encore « En phase de test » : elle passe alors en{" "}
+            {ending === "perdu" ? "« Archivée »" : "« En attente d'engagement »"}.
+          </p>
+          <div className="jr-end__actions">
+            <button type="button" className="jr-end__btn" onClick={() => setEnding(null)}>
+              Annuler
+            </button>
+            <button type="button" className="jr-end__btn jr-end__btn--danger" onClick={endRun}>
+              Mettre fin
+            </button>
+          </div>
+        </div>
+      )}
 
       {JOURNEY_PHASES.map((phase) => {
         const rows = steps.filter((s) => s.phase === phase.value);

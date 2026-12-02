@@ -7,7 +7,8 @@ import { QUESTION_MODEL } from "@/modules/ads/agent/question";
 import { payloadSuivi } from "@/modules/ads/agent/suivi-port";
 import type { AgentModelCall, Id } from "@/modules/ads/agent/types";
 import { AdsBudgetError, assertAdsBudget, recordAdsUsage } from "@/modules/ads/lib/spend";
-import { firstSentence, isPlugged, resultText } from "@/modules/ai-team/lib/activity";
+import { firstSentence } from "@/core/lib/text";
+import { isPlugged, resultText } from "@/modules/ai-team/lib/activity";
 import { loadBudgetOutlook, outlookForModel } from "@/modules/ai-team/lib/budget-watch";
 import { idOf } from "@/core/lib/relations";
 import { loadTeamMastery, MASTERY_KEYS_OF, masteryForModel } from "@/modules/ai-team/lib/mastery";
@@ -300,7 +301,8 @@ export async function askAgent(
 
   const maxEur = usdToEur(claudeMaxCostUsd(QUESTION_MODEL, estimateTokens(JSON.stringify(req)), MAX_TOKENS));
   try {
-    await assertAdsBudget(payload, spendKind, maxEur, now);
+    // Un chef en pause répond encore à la direction : la pause arrête son travail, pas la conversation.
+    await assertAdsBudget(payload, spendKind, maxEur, now, { ignorePause: true });
   } catch (e) {
     if (e instanceof AdsBudgetError) throw new ChatError(`${chief.name} ne peut pas répondre maintenant : ${e.message}`);
     throw e;
