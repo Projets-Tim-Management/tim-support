@@ -123,6 +123,7 @@ import { SmartSaveButton as SmartSaveButton_d2f84cfd7b2e15c9b318cc3949e7984f } f
 import { ArchiveClientModal as ArchiveClientModal_a512844c00e3b0e965609bd9ac0749f3 } from '../../../modules/partner/admin/ArchiveClientModal'
 import { MergeClientModal as MergeClientModal_1f7eda67423c6f92a2b4714047e8a0a7 } from '../../../modules/partner/admin/MergeClientModal'
 import { PartnerClientEditMenu as PartnerClientEditMenu_e271aadbf9279fb914faf39302326860 } from '../../../modules/partner/admin/PartnerClientEditMenu'
+import { TimActiveCell as TimActiveCell_87e9375f02c158d106fe4eefdf41f115 } from '../../../modules/partner/admin/TimActiveCell'
 import { default as default_06617f97e881e99c74ab5a8129fcef54 } from '../../../modules/partner/admin/MissionsCatalog'
 import { EditableNumberCell as EditableNumberCell_3870cc48058273f86b46eff4152d7ef5 } from '../../../admin/fields/EditableNumberCell'
 import { RewardStockCell as RewardStockCell_313b5a94900b9c722f8a2af8605c469a } from '../../../modules/partner/admin/RewardStockCell'
@@ -184,7 +185,9 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 import { default as default_a8bdfd6ec46ed48bd1e9402d58bf4c34 } from '../../../admin/dashboard/DashboardView'
 import { default as default_6971e0609c24bbf2339323e60b70e021 } from '../../../modules/support/admin/NotificationsView'
 import { default as default_a53e8fe3edc1ecea3fa295b8b21d1b14 } from '../../../modules/dev/admin/DevEmailTemplatesView'
+import { default as default_c487a36dec4c9c3e6907fd7900544354 } from '../../../modules/partner/admin/TimUsersImportView'
 import { default as default_31771f6a3fa0ba20a52c3d00b490cd26 } from '../../../admin/connections/SupportConnectionsView'
+import { default as default_3d3ef5df25d839adaa012f5485f12507 } from '../../../modules/marketing/admin/EmailDesignerView'
 import { default as default_3908d81f48b7e7be5fc8566580e8ef6f } from '../../../modules/marketing/admin/MassEmailView'
 import { default as default_d8e7bbf9f25486534fff2dfe79658e80 } from '../../../modules/partner/admin/BillingCheckView'
 import { default as default_3fac943f745ba0ff2dbf26360a2df675 } from '../../../modules/analytics/admin/BillingView'
@@ -329,6 +332,7 @@ export const importMap = {
   "/modules/partner/admin/ArchiveClientModal#ArchiveClientModal": ArchiveClientModal_a512844c00e3b0e965609bd9ac0749f3,
   "/modules/partner/admin/MergeClientModal#MergeClientModal": MergeClientModal_1f7eda67423c6f92a2b4714047e8a0a7,
   "/modules/partner/admin/PartnerClientEditMenu#PartnerClientEditMenu": PartnerClientEditMenu_e271aadbf9279fb914faf39302326860,
+  "/modules/partner/admin/TimActiveCell#TimActiveCell": TimActiveCell_87e9375f02c158d106fe4eefdf41f115,
   "/modules/partner/admin/MissionsCatalog#default": default_06617f97e881e99c74ab5a8129fcef54,
   "/admin/fields/EditableNumberCell#EditableNumberCell": EditableNumberCell_3870cc48058273f86b46eff4152d7ef5,
   "/modules/partner/admin/RewardStockCell#RewardStockCell": RewardStockCell_313b5a94900b9c722f8a2af8605c469a,
@@ -390,7 +394,9 @@ export const importMap = {
   "/admin/dashboard/DashboardView#default": default_a8bdfd6ec46ed48bd1e9402d58bf4c34,
   "/modules/support/admin/NotificationsView#default": default_6971e0609c24bbf2339323e60b70e021,
   "/modules/dev/admin/DevEmailTemplatesView#default": default_a53e8fe3edc1ecea3fa295b8b21d1b14,
+  "/modules/partner/admin/TimUsersImportView#default": default_c487a36dec4c9c3e6907fd7900544354,
   "/admin/connections/SupportConnectionsView#default": default_31771f6a3fa0ba20a52c3d00b490cd26,
+  "/modules/marketing/admin/EmailDesignerView#default": default_3d3ef5df25d839adaa012f5485f12507,
   "/modules/marketing/admin/MassEmailView#default": default_3908d81f48b7e7be5fc8566580e8ef6f,
   "/modules/partner/admin/BillingCheckView#default": default_d8e7bbf9f25486534fff2dfe79658e80,
   "/modules/analytics/admin/BillingView#default": default_3fac943f745ba0ff2dbf26360a2df675,

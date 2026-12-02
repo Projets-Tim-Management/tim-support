@@ -20,15 +20,12 @@ import "./mass-email.scss";
  */
 
 type Sender = MassSender;
-type Result = { email: string; status: "sent" | "suppressed" | "failed" };
-
-const STATUS_LABEL: Record<Result["status"], string> = {
-  sent: "Envoyé",
-  suppressed: "Non envoyé — désinscrit",
-  failed: "Échec",
-};
+/** Le premier lot d'une campagne lancée (le reste part par lots, voir lib/mass-email-pacing.ts). */
+type Launched = { total: number; first: { sent: number; suppressed: number; failed: number; pending: number } | null };
 
 // Route Next, hors de l'API REST de Payload (/payload-api) : chemin absolu.
+/** L'éditeur de designs d'e-mail (03/12/2026). */
+const DESIGNER = "/admin/emails-de-masse/design";
 const API = "/api/admin/emails-de-masse";
 
 /** La liste telle que l'API la relit : « Prénom <adresse> » garde le prénom. */
@@ -73,6 +70,12 @@ export default function MassEmailForm({
   const [withSignature, setWithSignature] = useState(true);
   const hasSignature = Boolean(signatures[fromEmail]);
   const sender = senders.find((s) => s.email === fromEmail) ?? null;
+  /**
+   * Le nom affiché dans la boîte du destinataire (03/12/2026) : celui de Brevo
+   * par défaut (« Export - TIM Management » pour info@…), modifiable pour cet
+   * envoi sans rien changer chez Brevo. Vide = celui de Brevo.
+   */
+  const [fromName, setFromName] = useState(sender?.name ?? "");
   const first = initialTemplates[0];
   const [templates, setTemplates] = useState<MassEmailTemplate[]>(initialTemplates);
   const [templateKey, setTemplateKey] = useState(first?.key ?? "");
@@ -85,18 +88,20 @@ export default function MassEmailForm({
   const [body, setBody] = useState(first?.body ?? "");
   const [closing, setClosing] = useState(first?.closing ?? "");
 
-  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
+  const [preview, setPreview] = useState<{ subject: string; html: string; sizeKb?: number; clipped?: boolean } | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [results, setResults] = useState<Result[] | null>(null);
+  const [launched, setLaunched] = useState<Launched | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saveName, setSaveName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   const template = templates.find((t) => t.key === templateKey);
+  /** Un design sur mesure : ses blocs remplacent le texte, la formule et la signature (03/12/2026). */
+  const designId = template?.designId ?? null;
   const recipients = serialize(list);
 
   const applyTemplate = (t: MassEmailTemplate) => {
@@ -156,13 +161,15 @@ export default function MassEmailForm({
           preheader: template?.preheader,
           recipients,
           from: fromEmail,
+          fromName,
           signature: withSignature && hasSignature,
+          designId,
         }),
       });
-      if (res.ok) setPreview((await res.json()) as { subject: string; html: string });
+      if (res.ok) setPreview((await res.json()) as { subject: string; html: string; sizeKb?: number; clipped?: boolean });
     }, 450);
     return () => window.clearTimeout(timer.current);
-  }, [templateKey, subject, body, closing, recipients, template?.preheader, withSignature, hasSignature, fromEmail]);
+  }, [templateKey, subject, body, closing, recipients, template?.preheader, withSignature, hasSignature, fromEmail, fromName, designId]);
 
   /** Supprime un modèle enregistré ; si c'était celui à l'écran, on revient à la page blanche. */
   async function deleteTemplate(key: string) {
@@ -226,11 +233,13 @@ export default function MassEmailForm({
           preheader: template?.preheader,
           recipients,
           from: fromEmail,
+          fromName,
           signature: withSignature && hasSignature,
           templateLabel: template?.label,
+          designId,
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; to?: string; results?: Result[] };
+      const json = (await res.json().catch(() => ({}))) as { error?: string; to?: string; etaMin?: number } & Partial<Launched>;
       if (!res.ok) {
         setNotice({ kind: "error", text: json.error ?? "L'envoi n'a pas abouti." });
         return;
@@ -239,17 +248,18 @@ export default function MassEmailForm({
         setNotice({ kind: "ok", text: `E-mail de test envoyé à ${json.to}. Vérifiez votre boîte de réception.` });
         return;
       }
-      const out = json.results ?? [];
-      setResults(out);
+      // La campagne est en file : le premier lot vient de partir, le reste suit à chaque réveil (5 minutes).
+      const first = json.first ?? null;
+      setLaunched({ total: json.total ?? count, first });
       onSent?.();
-      const sent = out.filter((r) => r.status === "sent").length;
+      const waiting = first ? first.pending : (json.total ?? count);
+      const eta = json.etaMin ?? 0;
       setNotice({
-        kind: sent === out.length ? "ok" : "error",
-        text: `${sent} e-mail${sent > 1 ? "s" : ""} envoyé${sent > 1 ? "s" : ""} sur ${out.length}.`,
+        kind: "ok",
+        text: `Campagne lancée : ${first?.sent ?? 0} envoyé${(first?.sent ?? 0) > 1 ? "s" : ""} tout de suite${waiting ? `, ${waiting} en file (${eta ? `environ ${eta < 90 ? `${eta} min` : `${Math.round(eta / 60)} h`}` : "au prochain réveil"}, pour ménager l'adresse d'envoi)` : ""}.`,
       });
-      // Les adresses servies sortent de la liste : un second clic ne renvoie rien en double.
-      const done = new Set(out.filter((r) => r.status === "sent").map((r) => r.email));
-      setList((prev) => prev.filter((r) => !done.has(r.email)));
+      // Toute la liste est confiée à la campagne : un second clic ne renverrait rien en double.
+      setList([]);
     } catch {
       setNotice({ kind: "error", text: "L'envoi n'a pas abouti — vérifiez la connexion." });
     } finally {
@@ -259,10 +269,11 @@ export default function MassEmailForm({
   }
 
   const count = list.length;
-  const complete = Boolean(subject.trim() && body.trim());
+  const complete = Boolean(subject.trim() && (designId || body.trim()));
   const canSend = Boolean(sender) && complete && count > 0 && !busy;
   const edited = template && (subject !== template.subject || body !== template.body || closing !== template.closing);
-  const from = sender ? (sender.name ? `${sender.name} <${sender.email}>` : sender.email) : "—";
+  const shownName = fromName.trim() || sender?.name;
+  const from = sender ? (shownName ? `${shownName} <${sender.email}>` : sender.email) : "—";
 
   return (
     <div className="mass-mail">
@@ -310,6 +321,11 @@ export default function MassEmailForm({
                       <span className="mass-mail__template-name">{t.label}</span>
                       <span className="mass-mail__template-desc">{t.description}</span>
                     </button>
+                    {t.designId && (
+                      <a className="mass-mail__template-edit" href={`${DESIGNER}?id=${t.designId}`} title="Modifier ce design">
+                        Modifier
+                      </a>
+                    )}
                     {saved && (
                       <button
                         type="button"
@@ -326,6 +342,14 @@ export default function MassEmailForm({
                   </div>
                 );
               })}
+            </div>
+            <div className="mass-mail__designs">
+              <a className="mass-mail__btn" href={DESIGNER}>
+                ＋ Créer un design sur mesure
+              </a>
+              <a className="mass-mail__link" href={`${DESIGNER}?depart=messages`}>
+                Partir de « Nouveauté : les Messages »
+              </a>
             </div>
           </Step>
 
@@ -442,7 +466,14 @@ export default function MassEmailForm({
             <div className="mass-mail__row">
               <label className="mass-mail__field mass-mail__field--grow">
                 <span className="mass-mail__label">De</span>
-                <select value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} disabled={senders.length === 0}>
+                <select
+                  value={fromEmail}
+                  onChange={(e) => {
+                    setFromEmail(e.target.value);
+                    setFromName(senders.find((x) => x.email === e.target.value)?.name ?? "");
+                  }}
+                  disabled={senders.length === 0}
+                >
                   {senders.map((s) => (
                     <option key={s.email} value={s.email}>
                       {s.name ? `${s.name} — ${s.email}` : s.email}
@@ -451,6 +482,12 @@ export default function MassEmailForm({
                 </select>
                 <span className="mass-mail__hint">Les réponses arrivent à cette adresse.</span>
               </label>
+              <label className="mass-mail__field mass-mail__field--grow">
+                <span className="mass-mail__label">Nom affiché</span>
+                <input value={fromName} maxLength={70} placeholder={sender?.name ?? "TIM Management"} onChange={(e) => setFromName(e.target.value)} />
+                <span className="mass-mail__hint">Ce que le destinataire voit comme expéditeur. Ne change rien chez Brevo.</span>
+              </label>
+              {!designId && (
               <label className={`mass-mail__switch ${hasSignature ? "" : "is-disabled"}`}>
                 <input
                   type="checkbox"
@@ -470,11 +507,23 @@ export default function MassEmailForm({
                   </span>
                 </span>
               </label>
+              )}
             </div>
             <label className="mass-mail__field">
               <span className="mass-mail__label">Objet</span>
               <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
             </label>
+            {designId ? (
+              <div className="mass-mail__design-box">
+                <span>
+                  🎨 Le message est le design <strong>« {template?.label} »</strong> : ses blocs, son pied de page et sa désinscription.
+                </span>
+                <a className="mass-mail__btn" href={`${DESIGNER}?id=${designId}`}>
+                  Modifier le design
+                </a>
+              </div>
+            ) : (
+            <>
             <label className="mass-mail__field">
               <span className="mass-mail__label">Texte</span>
               <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} />
@@ -523,6 +572,8 @@ export default function MassEmailForm({
                 </button>
               )}
             </div>
+            </>
+            )}
           </Step>
         </div>
 
@@ -553,6 +604,12 @@ export default function MassEmailForm({
                 <dd className="mass-mail__subject">{preview?.subject || subject || "(sans objet)"}</dd>
               </div>
             </dl>
+            {preview?.clipped && (
+              <p className="mass-mail__banner is-warning">
+                E-mail lourd ({preview.sizeKb} Ko) : au-delà d&apos;environ 100 Ko, Gmail le coupe et masque son pied de page, donc le lien de
+                désinscription. Allégez-le (moins de blocs ou de texte).
+              </p>
+            )}
             {preview ? (
               <iframe title="Aperçu de l'e-mail" srcDoc={preview.html} className="mass-mail__frame" />
             ) : (
@@ -562,20 +619,10 @@ export default function MassEmailForm({
         </aside>
       </div>
 
-      {results && results.length > 0 && onShowCampaigns && (
+      {launched && onShowCampaigns && (
         <button type="button" className="mass-mail__link mass-mail__to-stats" onClick={onShowCampaigns}>
-          Suivre les ouvertures et les clics de cet envoi →
+          Suivre l&apos;avancement, les ouvertures et les clics de cette campagne →
         </button>
-      )}
-      {results && results.length > 0 && (
-        <ul className="mass-mail__results">
-          {results.map((r) => (
-            <li key={r.email} className={`is-${r.status}`}>
-              <span>{r.email}</span>
-              <span>{STATUS_LABEL[r.status]}</span>
-            </li>
-          ))}
-        </ul>
       )}
 
       {/* La barre d'envoi reste visible : on n'a pas à remonter pour envoyer. */}

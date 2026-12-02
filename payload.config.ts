@@ -101,8 +101,10 @@ import { PresentationBookings } from "./modules/marketing/collections/Presentati
 import { BookingTypes } from "./modules/booking/collections/BookingTypes";
 import { Bookings } from "./modules/booking/collections/Bookings";
 import { MassEmailCampaigns } from "./modules/marketing/collections/MassEmailCampaigns";
+import { EmailDesigns } from "./modules/marketing/collections/EmailDesigns";
 import { seedJourneys } from "./modules/marketing/lib/seed";
 import { ContractSettings, seedContractSettings } from "./modules/partner/globals/ContractSettings";
+import { TimUsersImport } from "./modules/partner/globals/TimUsersImport";
 import { Trainings } from "./modules/training/collections/Trainings";
 import { TrainingDays } from "./modules/training/collections/TrainingDays";
 import { TrainingSessions } from "./modules/training/collections/TrainingSessions";
@@ -288,6 +290,13 @@ export default buildConfig({
           exact: true,
           meta: { title: "Modèles d'e-mail" },
         },
+        // Partenaires › Import utilisateurs TIM — voir modules/partner/admin/TimUsersImportView.
+        importUtilisateurs: {
+          Component: "/modules/partner/admin/TimUsersImportView#default",
+          path: "/import-utilisateurs",
+          exact: true,
+          meta: { title: "Import des utilisateurs TIM" },
+        },
         connexionsSupport: {
           Component: "/admin/connections/SupportConnectionsView#default",
           path: "/connexions-support",
@@ -296,6 +305,13 @@ export default buildConfig({
         },
         // Marketing › E-mail de masse : un message, une liste d'adresses, un
         // e-mail par personne — voir modules/marketing/admin/MassEmailView.
+        // L'éditeur de designs d'e-mail (03/12/2026) — voir modules/marketing/admin/EmailDesigner.
+        emailsDeMasseDesign: {
+          Component: "/modules/marketing/admin/EmailDesignerView#default",
+          path: "/emails-de-masse/design",
+          exact: true,
+          meta: { title: "Design d'e-mail" },
+        },
         emailsDeMasse: {
           Component: "/modules/marketing/admin/MassEmailView#default",
           path: "/emails-de-masse",
@@ -458,6 +474,7 @@ export default buildConfig({
       Bookings,
       // E-mail de masse : la trace de chaque envoi, clé des statistiques Brevo
       MassEmailCampaigns,
+      EmailDesigns,
       // Les étapes commerciales renvoyées à GA4 (plan de mesure) : une ligne par opportunité et par étape
       Ga4Sends,
       VideoViews,
@@ -723,7 +740,7 @@ export default buildConfig({
        */
     }),
   ],
-  globals: [Appearance, SupportConnectionsGlobal, CompanySettings, ContractSettings, TrainingSettings, DevAnnounceEmail, AdsSettings, AdsBrandKit, TeamEmails, ExpenseCategories, AiTeamBrief, SeoMarket],
+  globals: [Appearance, SupportConnectionsGlobal, CompanySettings, ContractSettings, TrainingSettings, DevAnnounceEmail, AdsSettings, AdsBrandKit, TeamEmails, ExpenseCategories, AiTeamBrief, SeoMarket, TimUsersImport],
 
   db: postgresAdapter({
     // Migrations versionnées (dossier ./migrations). Le push auto est DÉSACTIVÉ :

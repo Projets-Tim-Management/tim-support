@@ -37,6 +37,10 @@
       "schedule": "0 5 * * *"
     },
     {
+      "path": "/api/cron/mass-email",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/sequence-emails",
       "schedule": "0 8 * * *"
     },

@@ -58,6 +58,8 @@ export const NAV_HIDDEN = new Set([
   "presentation-bookings",
   // E-mail de masse : les campagnes se lisent dans l'onglet « Campagnes envoyées ».
   "mass-email-campaigns",
+  // Les designs d'e-mail : ouverts depuis l'écran E-mail de masse (03/12/2026).
+  "email-designs",
   // Équipe IA : la conversation avec un chef se lit sur sa fiche, dans l'organigramme.
   "ai-team-messages",
   // Équipe IA : les demandes des chefs se traitent dans « Mes tâches » (Agent › Mes tâches).
@@ -253,6 +255,8 @@ export const NAV_LAYOUT: Record<string, NavItem[]> = {
     "mailbox-connections",
     "media",
     { label: "Connexions du support", href: "/admin/connexions-support", adminOnly: true },
+    // L'export des comptes du logiciel devient les utilisateurs de chaque fiche (02/12/2026) : un réglage qu'on lance de temps en temps.
+    { label: "Import utilisateurs TIM", href: "/admin/import-utilisateurs", adminOnly: true },
   ],
 };
 

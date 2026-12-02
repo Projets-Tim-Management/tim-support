@@ -103,6 +103,7 @@ export interface Config {
     'booking-types': BookingType;
     bookings: Booking;
     'mass-email-campaigns': MassEmailCampaign;
+    'email-designs': EmailDesign;
     'ga4-sends': Ga4Send;
     'video-views': VideoView;
     'axonaut-invoices': AxonautInvoice;
@@ -219,6 +220,7 @@ export interface Config {
     'booking-types': BookingTypesSelect<false> | BookingTypesSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     'mass-email-campaigns': MassEmailCampaignsSelect<false> | MassEmailCampaignsSelect<true>;
+    'email-designs': EmailDesignsSelect<false> | EmailDesignsSelect<true>;
     'ga4-sends': Ga4SendsSelect<false> | Ga4SendsSelect<true>;
     'video-views': VideoViewsSelect<false> | VideoViewsSelect<true>;
     'axonaut-invoices': AxonautInvoicesSelect<false> | AxonautInvoicesSelect<true>;
@@ -293,6 +295,7 @@ export interface Config {
     'expense-categories': ExpenseCategory;
     'ai-team-brief': AiTeamBrief;
     'seo-market': SeoMarket;
+    'tim-users-import': TimUsersImport;
   };
   globalsSelect: {
     appearance: AppearanceSelect<false> | AppearanceSelect<true>;
@@ -307,6 +310,7 @@ export interface Config {
     'expense-categories': ExpenseCategoriesSelect<false> | ExpenseCategoriesSelect<true>;
     'ai-team-brief': AiTeamBriefSelect<false> | AiTeamBriefSelect<true>;
     'seo-market': SeoMarketSelect<false> | SeoMarketSelect<true>;
+    'tim-users-import': TimUsersImportSelect<false> | TimUsersImportSelect<true>;
   };
   locale: null;
   widgets: {
@@ -422,6 +426,10 @@ export interface Ticket {
 export interface Media {
   id: number;
   alt?: string | null;
+  /**
+   * Posée par l'éditeur d'e-mails. Une image utilisée dans un design ou une campagne envoyée ne peut pas être supprimée.
+   */
+  emailUsage?: ('email' | 'style') | null;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -1777,6 +1785,14 @@ export interface ClientContact {
   role?: string | null;
   email?: string | null;
   phone?: string | null;
+  /**
+   * Ne se sert plus du logiciel : reste sur la fiche, mais sort de l'espace client, des accès et des comptes de licences.
+   */
+  timInactive?: boolean | null;
+  /**
+   * Posé par l'import des utilisateurs TIM.
+   */
+  timUserId?: number | null;
   phoneDigits?: string | null;
   partner?: (number | null) | Partner;
   displayName?: string | null;
@@ -1829,7 +1845,7 @@ export interface JourneyRun {
    */
   sessionLocation?: string | null;
   /**
-   * Réservé par le client depuis son espace, ou saisi ici à la main. Au plus tard le lundi de démarrage. Attention : une saisie à la main ne crée PAS l'événement dans l'agenda et ne génère donc aucun lien de visio — à coller vous-même dans ce cas.
+   * Réservé par le client depuis son espace, ou saisi ici à la main. Au plus tard le lundi de démarrage. Enregistrer crée ou déplace l'événement dans l'agenda du partenaire (lien de visio compris), et Google prévient le client invité. Déplacer la tâche « Session de prise en main » de l'historique fait de même.
    */
   sessionAt?: string | null;
   attendeeFirstName?: string | null;
@@ -1854,11 +1870,11 @@ export interface JourneyRun {
     | null;
   sessionEventId?: string | null;
   /**
-   * Attention : une saisie à la main ne crée PAS l'événement dans l'agenda et ne génère donc aucun lien de visio — à coller vous-même dans ce cas.
+   * Enregistrer crée ou déplace l'événement dans l'agenda du partenaire (même lien de visio), et Google prévient le client invité. Déplacer la tâche « Bilan de fin de test » de l'historique fait de même.
    */
   reviewAt?: string | null;
   /**
-   * Créé avec l'événement d'agenda. À remplir à la main si vous calez le rendez-vous vous-même.
+   * Créé avec l'événement d'agenda. À remplir à la main seulement si aucun agenda n'est connecté.
    */
   reviewLink?: string | null;
   reviewEventId?: string | null;
@@ -2973,7 +2989,7 @@ export interface ClientActivity {
   createdAt: string;
 }
 /**
- * Messages types réutilisables lors d'un envoi depuis une opportunité. Variables disponibles : {{entreprise}}, {{contact}}, {{prenom}}, {{email}}, {{partenaire}}, {{tarifs}}, {{premier_lundi}}, {{lien_rdv}}.
+ * Messages types réutilisables lors d'un envoi depuis une opportunité. Variables disponibles : {{entreprise}}, {{contact}}, {{prenom}}, {{email}}, {{partenaire}}, {{tarifs}}, {{premier_lundi}}, {{choix_lundi}}, {{lien_rdv}}.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "email-templates".
@@ -3477,6 +3493,39 @@ export interface MassEmailCampaign {
   suppressedCount?: number | null;
   failedCount?: number | null;
   recipients?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status?: ('envoi' | 'terminee' | 'suspendue') | null;
+  pausedReason?: string | null;
+  message?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  leaseUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-designs".
+ */
+export interface EmailDesign {
+  id: number;
+  name: string;
+  subject?: string | null;
+  preheader?: string | null;
+  design:
     | {
         [k: string]: unknown;
       }
@@ -5716,6 +5765,10 @@ export interface PayloadLockedDocument {
         value: number | MassEmailCampaign;
       } | null)
     | ({
+        relationTo: 'email-designs';
+        value: number | EmailDesign;
+      } | null)
+    | ({
         relationTo: 'ga4-sends';
         value: number | Ga4Send;
       } | null)
@@ -6837,6 +6890,8 @@ export interface ClientContactsSelect<T extends boolean = true> {
   role?: T;
   email?: T;
   phone?: T;
+  timInactive?: T;
+  timUserId?: T;
   phoneDigits?: T;
   partner?: T;
   displayName?: T;
@@ -7448,6 +7503,22 @@ export interface MassEmailCampaignsSelect<T extends boolean = true> {
   suppressedCount?: T;
   failedCount?: T;
   recipients?: T;
+  status?: T;
+  pausedReason?: T;
+  message?: T;
+  leaseUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-designs_select".
+ */
+export interface EmailDesignsSelect<T extends boolean = true> {
+  name?: T;
+  subject?: T;
+  preheader?: T;
+  design?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -8669,6 +8740,7 @@ export interface CalendarConnectionsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  emailUsage?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -8929,7 +9001,7 @@ export interface DevAnnounceEmail {
   preheader?: string | null;
   heading?: string | null;
   /**
-   * Affichée à droite du titre. 540 × 400 px, dessinée sur le fond du bandeau (#ccd0f6) avec sa vague : les messageries n'affichent pas les formes dessinées en code. Vide = la fusée par défaut.
+   * Affichée à droite du titre. 540 × 400 px, dessinée sur le fond du bandeau (#ccd0f6) avec sa vague : les messageries n'affichent pas les formes dessinées en code. Vide = le titre seul, sans image.
    */
   image?: (number | null) | Media;
   /**
@@ -9315,6 +9387,35 @@ export interface SeoMarket {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tim-users-import".
+ */
+export interface TimUsersImport {
+  id: number;
+  companyMap?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  profileMap?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lastImportAt?: string | null;
+  lastSummary?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "appearance_select".
  */
 export interface AppearanceSelect<T extends boolean = true> {
@@ -9610,6 +9711,19 @@ export interface SeoMarketSelect<T extends boolean = true> {
   ourTop10?: T;
   competitors?: T;
   errors?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tim-users-import_select".
+ */
+export interface TimUsersImportSelect<T extends boolean = true> {
+  companyMap?: T;
+  profileMap?: T;
+  lastImportAt?: T;
+  lastSummary?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
