@@ -23,6 +23,7 @@ import { runComWeekly } from "@/modules/ai-team/lib/com-weekly";
 import { runTidyDue } from "@/modules/ai-team/lib/tidy";
 import { runComTriage } from "@/modules/ai-team/lib/com-triage";
 import { runClientVoice } from "@/modules/ai-team/lib/client-voice";
+import { runNewsLetter } from "@/modules/ai-team/lib/news-letter";
 import { ensureWeeklySnapshot } from "@/modules/ai-team/lib/snapshots";
 import { ensureSnapshotMetrics } from "@/modules/ai-team/lib/roadmap-metrics";
 import { measureGoals } from "@/modules/ai-team/lib/indicators";
@@ -119,6 +120,8 @@ export async function GET(req: Request) {
     { name: "pipeline", label: "point du pipeline", run: () => runPipeline(payload).catch(fail) },
     { name: "trials", label: "point des essais", run: () => runTrials(payload).catch(fail) },
     { name: "health", label: "santé des clients", run: () => runHealth(payload).catch(fail) },
+    // La lettre des nouveautés (Malo, le premier lundi des mois pairs dès 9 h) : un brouillon de design, jamais envoyé.
+    { name: "news", label: "lettre des nouveautés", run: () => runNewsLetter(payload).catch(fail) },
     // Le tri du jour de Jordan (chaque jour ouvré dès 9 h) : ce que Nathan, Jade et Malo proposent, il le trie.
     { name: "comTriage", label: "tri du jour de Jordan", run: () => runComTriage(payload).catch(fail) },
     // Les mots des clients de la fiche produit (Malo, le lundi dès 10 h).

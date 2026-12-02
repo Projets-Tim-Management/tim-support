@@ -30,7 +30,7 @@ export type FollowUpKind = "quotidien" | "hebdomadaire" | "mensuel";
 export const FOLLOWUP_BUDGET_EUR: Record<FollowUpKind, number> = { quotidien: 0.8, hebdomadaire: 3, mensuel: 3 };
 const HOUR: Record<FollowUpKind, number> = { quotidien: 7, hebdomadaire: 8, mensuel: 9 };
 
-type ParisNow = { date: string; hour: number; weekday: number; dayOfMonth: number };
+export type ParisNow = { date: string; hour: number; weekday: number; dayOfMonth: number };
 
 /** L'heure de Paris : le jour (AAAA-MM-JJ), l'heure, le jour de la semaine (1 = lundi) et du mois. Pure. */
 export function parisNow(now: Date): ParisNow {

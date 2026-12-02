@@ -1941,13 +1941,14 @@ function HealthPanel({ m, chief, view, extra = [] }: { m: MemberView; chief: Mem
         note={
           chief && (
             <p className="ait-reports">
-              <Face m={chief} size={22} /> {m.name} note chaque lundi la santé de chaque client en place, sur des faits, et propose à {chief.name} les clients à appeler ; une résiliation annoncée vous arrive directement. Il tient aussi « Les mots des clients » de la fiche produit, chaque lundi.
+              <Face m={chief} size={22} /> {m.name} note chaque lundi la santé de chaque client en place, sur des faits, et propose à {chief.name} les clients à appeler ; une résiliation annoncée vous arrive directement. Il tient aussi « Les mots des clients » de la fiche produit, chaque lundi, et prépare tous les deux mois la lettre des nouveautés.
             </p>
           )
         }
       />
       <PausedNote m={m} chief={chief} />
       {m.active && <AgentRunButton kind="health" name={m.name} />}
+      {m.active && <AgentRunButton kind="newsLetter" name={m.name} />}
       {sum && health ? (
         <Kpis
           items={[
