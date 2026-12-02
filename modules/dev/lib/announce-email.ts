@@ -55,13 +55,20 @@ export const DEFAULT_ANNOUNCE_TEXTS: Required<{ [K in keyof AnnounceTexts]: stri
   signoff: "À très vite,\nL'équipe TIM Management",
 };
 
-/**
- * Visuel du bandeau par défaut (fusée sur vague), servi par le site depuis
- * `public/email/`. Remplacé par l'image choisie en back-office, s'il y en a une.
- */
-export const DEFAULT_ANNOUNCE_HERO = `${SITE_URL}/email/annonce-dev.png`;
 
-export type AnnounceFeature = { slug: string; title?: string | null; shortDescription?: string | null };
+export type AnnounceFeature = {
+  slug: string;
+  title?: string | null;
+  shortDescription?: string | null;
+  /** « Web », « Mobile » : les étiquettes de la carte. */
+  platforms?: string[] | null;
+  /** Les titres des parties de la fiche, dans l'ordre : l'encart « pas à pas ». */
+  steps?: string[] | null;
+  /** Des parties illustrées en vidéo (les messageries ne lisent pas la vidéo : on le dit). */
+  hasVideo?: boolean | null;
+  /** Une image affichable dans un e-mail (image à la une, ou GIF / image d'une partie), absolue. */
+  imageUrl?: string | null;
+};
 
 export type AnnounceContext = {
   /** Titre du développement, tel que saisi — c'est ce que le client reconnaîtra. */
@@ -79,23 +86,87 @@ export type AnnounceContext = {
   recipientEmail?: string;
   /** Textes repris en back-office ; vides ou absents = texte d'origine. */
   texts?: AnnounceTexts | null;
-  /** Image du bandeau choisie en back-office (URL absolue) ; absente = la fusée. */
+  /** Image du bandeau choisie en back-office (URL absolue) ; absente = le titre seul. */
   heroImageUrl?: string | null;
 };
 
-/** Une fiche de la doc en carte : tout le bloc est le lien, le client voit ce qu'il va ouvrir. */
+/** Combien d'étapes on montre dans la carte ; le reste se résume en « et N autres ». */
+const STEPS_SHOWN = 3;
+
+/**
+ * Une fiche de la doc en carte (03/12/2026, refaite : « le visuel ne me plaît
+ * pas ») : l'image s'il y en a une, les plateformes, le titre et la description,
+ * puis « Dans la fiche, pas à pas » — les premières étapes numérotées — et un vrai
+ * bouton. Le client voit ce qu'il va apprendre avant d'ouvrir. Tableaux et styles
+ * en ligne : c'est ce que les messageries (Outlook compris) savent afficher.
+ */
 const featureCard = (f: AnnounceFeature, url: string, fallbackTitle: string) => {
+  const title = escape(f.title?.trim() || fallbackTitle);
   const desc = f.shortDescription?.trim();
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border-collapse:separate;"><tr>
-     <td style="padding:14px 18px;background:${OUTER};border:1px solid ${BORDER};border-left:4px solid ${BRAND};border-radius:10px;">
-       <a href="${url}" style="text-decoration:none;display:block;">
-         <span style="display:block;font-family:${FONT};font-size:16px;font-weight:700;color:${INK};">${escape(f.title?.trim() || fallbackTitle)}</span>
-         ${desc ? `<span style="display:block;margin-top:4px;font-family:${FONT};font-size:14px;line-height:1.5;color:${MUTED};">${escape(desc)}</span>` : ""}
-         <span style="display:block;margin-top:8px;font-family:${FONT};font-size:14px;font-weight:700;color:${BRAND};">Voir la fiche &rarr;</span>
-       </a>
-     </td>
-   </tr></table>`;
+  const steps = (f.steps ?? []).map((x) => x.trim()).filter(Boolean);
+  const more = steps.length - STEPS_SHOWN;
+  const badges = (f.platforms ?? [])
+    .filter(Boolean)
+    .map(
+      (p) =>
+        `<span style="display:inline-block;margin:0 6px 8px 0;padding:3px 9px;border-radius:4px;background:${OUTER};font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.03em;color:#4a4d57;text-transform:uppercase;">${escape(p)}</span>`,
+    )
+    .join("");
+  const image = f.imageUrl
+    ? `<tr><td style="padding:0;font-size:0;line-height:0;border-bottom:1px solid ${BORDER};">
+         <a href="${url}"><img src="${escape(f.imageUrl)}" alt="${title}" width="538" style="display:block;width:100%;max-width:538px;height:auto;border:0;"></a>
+       </td></tr>`
+    : "";
+  const stepRows = steps
+    .slice(0, STEPS_SHOWN)
+    .map(
+      (label, i) => `<tr>
+         <td width="30" style="padding:5px 0;vertical-align:top;">
+           <span style="display:inline-block;width:22px;height:22px;border-radius:11px;background:${BRAND};font-family:${FONT};font-size:12px;font-weight:700;line-height:22px;text-align:center;color:#ffffff;">${i + 1}</span>
+         </td>
+         <td style="padding:6px 0 5px;font-family:${FONT};font-size:14px;line-height:1.45;color:${INK};">${escape(label)}</td>
+       </tr>`,
+    )
+    .join("");
+  const stepsNote = [more > 0 ? `et ${more} autre${more > 1 ? "s" : ""} étape${more > 1 ? "s" : ""}` : "", f.hasVideo ? "illustrées en vidéo dans la fiche" : ""].filter(Boolean).join(", ");
+  const stepsBox = steps.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:separate;"><tr>
+         <td style="padding:12px 14px 10px;background:${OUTER};border-radius:8px;">
+           <div style="margin:0 0 4px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED};">Dans la fiche, pas à pas</div>
+           <table role="presentation" cellpadding="0" cellspacing="0">${stepRows}</table>
+           ${stepsNote ? `<div style="margin:4px 0 2px;font-family:${FONT};font-size:13px;color:${MUTED};">${escape(stepsNote.charAt(0).toUpperCase() + stepsNote.slice(1))}.</div>` : ""}
+         </td>
+       </tr></table>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-collapse:separate;border:1px solid ${BORDER};border-radius:12px;background:#ffffff;overflow:hidden;">
+     ${image}
+     <tr><td style="padding:20px 22px 22px;">
+       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+         <td width="46" style="vertical-align:top;padding-top:2px;">
+           <div style="width:40px;height:40px;border-radius:10px;background:#fff0f1;font-size:20px;line-height:40px;text-align:center;">📘</div>
+         </td>
+         <td style="vertical-align:top;padding-left:12px;">
+           ${badges ? `<div>${badges}</div>` : ""}
+           <a href="${url}" style="font-family:${FONT};font-size:18px;font-weight:800;line-height:1.3;color:${INK};text-decoration:none;">${title}</a>
+           ${desc ? `<div style="margin-top:6px;font-family:${FONT};font-size:14px;line-height:1.55;color:#4a4d57;">${escape(desc)}</div>` : ""}
+         </td>
+       </tr></table>
+       ${stepsBox}
+       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 0;"><tr>
+         <td style="border:2px solid ${BRAND};border-radius:8px;">
+           <a href="${url}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:700;color:${BRAND};text-decoration:none;">Voir la fiche pas à pas &rarr;</a>
+         </td>
+       </tr></table>
+     </td></tr>
+   </table>`;
 };
+
+/** L'en-tête de la partie documentation : une étiquette, puis la phrase d'amorce. */
+const docHeader = (lead: string) =>
+  `<div style="margin:26px 0 12px;">
+     <div style="margin:0 0 6px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${BRAND};">La documentation</div>
+     <div style="font-family:${FONT};font-size:15px;line-height:1.6;color:#4a4d57;">${lead}</div>
+   </div>`;
 
 const button = (label: string, url: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td>
@@ -128,7 +199,17 @@ export function buildAnnounceEmail(ctx: AnnounceContext): BuiltEmail {
     hello,
     "",
     plain(intro),
-    ...(docs.length ? ["", plain(featureLead), ...docs.map(({ f, url }) => `- ${f.title?.trim() || ctx.title} : ${url}`)] : []),
+    ...(docs.length
+      ? [
+          "",
+          plain(featureLead),
+          ...docs.flatMap(({ f, url }) => [
+            "",
+            `${f.title?.trim() || ctx.title} : ${url}`,
+            ...(f.steps ?? []).filter((x) => x.trim()).slice(0, STEPS_SHOWN).map((x, i) => `  ${i + 1}. ${x.trim()}`),
+          ]),
+        ]
+      : []),
     "",
     plain(proposition),
     ...(ctx.bookingUrl ? ["", `${ctaLabel} : ${ctx.bookingUrl}`] : []),
@@ -139,13 +220,14 @@ export function buildAnnounceEmail(ctx: AnnounceContext): BuiltEmail {
   const html = shell({
     // `shell` insère titre et pré-en-tête tels quels : on les échappe ici.
     heading: escape(oneLine(t("heading"))),
-    heroImageUrl: ctx.heroImageUrl?.trim() || DEFAULT_ANNOUNCE_HERO,
+    // Pas de visuel par défaut (03/12/2026 : la fusée retirée) : le bandeau porte le titre seul, sauf image choisie en back-office.
+    heroImageUrl: ctx.heroImageUrl?.trim() || undefined,
     preheader: escape(oneLine(t("preheader"))),
     recipientEmail: ctx.recipientEmail,
     bodyHtml:
       paragraph(escape(hello)) +
       paragraph(richHtml(intro)) +
-      (docs.length ? paragraph(richHtml(featureLead)) + docs.map(({ f, url }) => featureCard(f, url, ctx.title)).join("") + `<div style="height:8px;"></div>` : "") +
+      (docs.length ? docHeader(richHtml(featureLead)) + docs.map(({ f, url }) => featureCard(f, url, ctx.title)).join("") + `<div style="height:6px;"></div>` : "") +
       paragraph(richHtml(proposition)) +
       (ctx.bookingUrl ? button(ctaLabel, ctx.bookingUrl) : "") +
       `<p style="margin:18px 0 0;font-family:${FONT};font-size:15px;color:#4a4d57;">${richHtml(signoff)}</p>`,

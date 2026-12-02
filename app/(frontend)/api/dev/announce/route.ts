@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { hasAdminRole } from "@/core/access";
+import { SITE_URL } from "@/core/lib/email-template";
 import { payloadClient } from "@/core/payload-client";
-import { buildAnnounceEmail } from "@/modules/dev/lib/announce-email";
+import { buildAnnounceEmail, type AnnounceFeature } from "@/modules/dev/lib/announce-email";
 import { readAnnounceSettings } from "@/modules/dev/lib/announce-settings";
 import { logActivity } from "@/modules/partner/lib/journal";
+import { ACTIVE_CONTACT } from "@/modules/partner/lib/contact-active";
 
 /**
  * Prévenir les clients qui ont demandé un développement : c'est disponible.
@@ -83,7 +85,7 @@ async function addressesOf(
           .then((r) => r.docs as { client?: Ref; email?: string; firstName?: string }[])
           .catch(() => []),
         payload
-          .find({ collection: "client-contacts", where: { client: { in: ids } }, limit: 1000, depth: 0, overrideAccess: true })
+          .find({ collection: "client-contacts", where: { and: [{ client: { in: ids } }, ACTIVE_CONTACT] }, limit: 1000, depth: 0, overrideAccess: true })
           .then(
             (r) =>
               r.docs as { client?: Ref; email?: string; firstName?: string; lastName?: string; role?: string }[],
@@ -114,21 +116,51 @@ async function addressesOf(
   return out;
 }
 
-type Feature = { id: number | string; slug: string; title?: string; shortDescription?: string };
+type Feature = AnnounceFeature & { id: number | string };
 
-/** Les fiches demandées (ids), publiées seulement, dans l'ordre donné. */
+type Media = { url?: string | null; mimeType?: string | null } | null | undefined;
+type FeatureDoc = {
+  id: number | string;
+  slug?: string;
+  title?: string;
+  shortDescription?: string;
+  _status?: string;
+  platforms?: ({ name?: string } | number)[] | null;
+  thumbnail?: Media | number;
+  doc?: { titleDoc?: string | null; mediaDoc?: { image?: Media | number }[] | null }[] | null;
+};
+
+/** Une adresse d'image lisible par une messagerie : absolue, et une image (pas une vidéo). */
+const emailImage = (m: Media | number | undefined): string | null => {
+  if (!m || typeof m !== "object" || !m.url || !/^image\//.test(m.mimeType ?? "")) return null;
+  return m.url.startsWith("/") ? `${SITE_URL.replace(/\/$/, "")}${m.url}` : m.url;
+};
+
+/**
+ * Les fiches demandées (ids), publiées seulement, dans l'ordre donné — avec ce que
+ * la carte de l'e-mail montre : plateformes, titres des parties, image, vidéos.
+ */
 async function featuresOf(payload: Awaited<ReturnType<typeof payloadClient>>, ids: (number | string)[]): Promise<Feature[]> {
   const docs = await Promise.all(
     [...new Set(ids.map(String))].slice(0, 10).map(
-      (id) =>
-        payload
-          .findByID({ collection: "features", id, depth: 0, overrideAccess: true })
-          .catch(() => null) as Promise<{ id: number | string; slug?: string; title?: string; shortDescription?: string; _status?: string } | null>,
+      (id) => payload.findByID({ collection: "features", id, depth: 1, overrideAccess: true }).catch(() => null) as Promise<FeatureDoc | null>,
     ),
   );
   return docs
-    .filter((d): d is NonNullable<typeof d> => d != null && d._status === "published" && Boolean(d.slug))
-    .map((d) => ({ id: d.id, slug: d.slug!, title: d.title, shortDescription: d.shortDescription }));
+    .filter((d): d is FeatureDoc => d != null && d._status === "published" && Boolean(d.slug))
+    .map((d) => {
+      const media = (d.doc ?? []).flatMap((part) => (part.mediaDoc ?? []).map((b) => b.image));
+      return {
+        id: d.id,
+        slug: d.slug!,
+        title: d.title,
+        shortDescription: d.shortDescription,
+        platforms: (d.platforms ?? []).flatMap((p) => (typeof p === "object" && p?.name ? [p.name] : [])),
+        steps: (d.doc ?? []).map((part) => part.titleDoc?.trim() ?? "").filter(Boolean),
+        hasVideo: media.some((m) => typeof m === "object" && /^video\//.test(m?.mimeType ?? "")),
+        imageUrl: emailImage(d.thumbnail) ?? media.map(emailImage).find(Boolean) ?? null,
+      };
+    });
 }
 
 /** Le choix transmis (liste, éventuellement vide), sinon la fiche du développement. */
