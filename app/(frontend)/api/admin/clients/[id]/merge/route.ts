@@ -362,6 +362,8 @@ export async function POST(req: Request, { params }: Params) {
         id: d.id,
         data: { opportunities: next } as never,
         overrideAccess: true,
+        // La fiche gardée REPREND la demande de l'absorbée, dont l'historique vient d'être déplacé : pas de second « Besoin ajouté ».
+        context: { skipNeedJournal: true },
       })
       .catch((e) => {
         payload.logger.error(`[fusion] développement ${d.id} : ${e}`);

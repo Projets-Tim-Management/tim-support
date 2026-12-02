@@ -12,7 +12,7 @@
  */
 
 /** Combien de lundis on propose, à partir du premier démarrable. */
-export const MONDAYS_OFFERED = 4;
+const MONDAYS_OFFERED = 4;
 
 /** Marque, dans l'historique, de la tâche créée par le choix du client. */
 export const TEST_START_STEP = "choix-lundi";

@@ -8,11 +8,13 @@ import { TicketNotifications } from "@/modules/support/admin/TicketNotifications
 import AgendaBoard from "./AgendaBoard";
 import ClientMap from "./ClientMap";
 import { getSupportMetrics } from "./data";
+import { getOpportunityFeed } from "./data-feed";
 import { getHomeData } from "./data-home";
 import { getPartnerMetrics } from "./data-partner";
 import HomeHeader from "./HomeHeader";
 import KeyFigures from "./KeyFigures";
 import MonthlyOverview from "./MonthlyOverview";
+import OpportunityFeed from "./OpportunityFeed";
 import PartnerSection from "./PartnerSection";
 import SupportSection from "./SupportSection";
 import TestCards from "./TestCards";
@@ -101,7 +103,10 @@ export default async function DashboardView({ initPageResult }: AdminViewServerP
   }
 
   // ── Admin, ou partenaire-métier scopé à sa fiche : le même accueil.
-  const d = await getHomeData(req, adminRoute, { admin, partnerId });
+  const [d, feed] = await Promise.all([
+    getHomeData(req, adminRoute, { admin, partnerId }),
+    getOpportunityFeed(req, adminRoute, partnerId),
+  ]);
 
   return (
     <Gutter>
@@ -110,7 +115,12 @@ export default async function DashboardView({ initPageResult }: AdminViewServerP
 
         {/* En tête : le mois à gauche, la journée à côté — ce qui est à heure
             fixe passe avant ce qui attend. */}
-        <AgendaBoard items={d.agenda.items} retard={d.agenda.retard} now={d.agenda.now} />
+        {/* À côté, sur un tiers : ce qui s'est passé sur les opportunités ces
+            15 derniers jours. */}
+        <div className="home-top">
+          <AgendaBoard items={d.agenda.items} retard={d.agenda.retard} now={d.agenda.now} />
+          <OpportunityFeed items={feed} now={d.now} />
+        </div>
 
         {/* Puis ce qui vit, et les repères chiffrés. */}
         <TestCards tests={d.tests} showPartner={admin} />
