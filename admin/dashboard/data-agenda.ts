@@ -51,7 +51,16 @@ type TaskRow = {
   dueDate?: string | null;
   done?: boolean | null;
   client?: { id?: number | string; companyName?: string } | number | string | null;
+  journeyRun?: { status?: string | null } | number | string | null;
 };
+
+/**
+ * Une tâche à faire d'un parcours TERMINÉ (perdu, annulé : « Mettre fin au
+ * parcours », 02/12/2026) n'a plus sa place dans l'agenda : la prise en main ou
+ * le bilan n'aura pas lieu. Une tâche déjà cochée reste, c'est de l'histoire.
+ */
+const parcoursClos = (t: TaskRow) =>
+  !t.done && typeof t.journeyRun === "object" && t.journeyRun != null && ["perdu", "annule"].includes(t.journeyRun.status ?? "");
 
 const nomClient = (c: RunRow["client"]): string | null =>
   c && typeof c === "object" ? (c.companyName ?? null) : null;
@@ -200,6 +209,8 @@ export async function getTodayAgenda(
       .catch(() => [] as TaskRow[]),
   ]);
 
+  const actives = (list: TaskRow[]) => list.filter((t) => !parcoursClos(t));
+
   /** Une ligne d'historique devient une ligne d'agenda. */
   const versItem = (t: TaskRow): AgendaItem => ({
     id: `tache-${t.id}`,
@@ -268,7 +279,7 @@ export async function getTodayAgenda(
         mode: r.sessionMode ?? null,
         done: sessionFaite(r, maintenant),
       })),
-    ...taches.filter((t) => t.dueDate).map(versItem),
+    ...actives(taches).filter((t) => t.dueDate).map(versItem),
     ...etapes.filter((e) => dansLaFenetre(e.at)),
   ];
 
@@ -280,7 +291,7 @@ export async function getTodayAgenda(
     items: items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
     retard: enRetard(
       [
-        ...tachesEnRetard.filter((t) => t.dueDate).map(versItem),
+        ...actives(tachesEnRetard).filter((t) => t.dueDate).map(versItem),
         ...etapes.filter((e) => e.at >= plancherRetard),
       ],
       jour,

@@ -1010,7 +1010,9 @@ const syncClientStatus: CollectionAfterChangeHook = async ({ doc, previousDoc, r
   if (["actif", "resilie", "archive"].includes(client?.clientStatus ?? "") && target !== "archive") return doc;
   // Un No-Go ne ramène en arrière QUE ce que le parcours avait avancé : une
   // fiche restée au pipeline pour une autre raison n'a pas à bouger.
-  if (status === "annule" && client?.clientStatus !== "en-test") return doc;
+  // Idem pour « Perdu » (02/12/2026) : une fiche déjà « Perdue » ou « En attente
+  // longue » garde son statut — le parcours se clôt, l'affaire est déjà classée.
+  if ((status === "annule" || status === "perdu") && client?.clientStatus !== "en-test") return doc;
 
   /**
    * Affaire gagnée : c'est la date de début de contrat qui déclenche le calcul
