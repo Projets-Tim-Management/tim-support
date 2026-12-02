@@ -1,3 +1,5 @@
+import type { Where } from "payload";
+
 import { validateBirthDate, validatePhone } from "@/core/lib/validators";
 import {
   CONTRACT_NEEDS_END_DATE,
@@ -5,6 +7,7 @@ import {
   LICENCE_PROFILE_OPTIONS,
 } from "@/modules/marketing/lib/onboarding";
 import { COUNTRIES, SITE_ZONES } from "@/modules/marketing/lib/reference-lists";
+import { activeContactsOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * Les 5 sections du dossier de démarrage, décrites une seule fois.
@@ -82,6 +85,13 @@ export const fieldVisible = (field: PortalField, row: Record<string, unknown>): 
 /** Le champ est-il obligatoire pour cette ligne ? */
 export const fieldRequired = (field: PortalField, row: Record<string, unknown>): boolean =>
   Boolean(field.required) || (Boolean(field.requiredIf) && evaluate(field.requiredIf, row));
+
+/**
+ * Les lignes d'une section pour une fiche. Les utilisateurs « Inactif dans TIM »
+ * n'apparaissent pas dans l'espace client (02/12/2026).
+ */
+export const sectionWhere = (section: PortalSection, clientId: number | string): Where =>
+  section.collection === "client-contacts" ? activeContactsOf(clientId) : { client: { equals: clientId } };
 
 export const PORTAL_SECTIONS: PortalSection[] = [
   {

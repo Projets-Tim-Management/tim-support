@@ -30,6 +30,7 @@ import {
   sendPartnerStepAlert,
   sendPartnerWeeklyRecap,
 } from "@/modules/marketing/lib/send";
+import { readyAccessesOf } from "@/modules/partner/lib/contact-active";
 
 /**
  * Envoi quotidien des messages datés du parcours.
@@ -151,7 +152,7 @@ async function gatherFacts(
         // passe : sans ça, « Vos accès TIM sont prêts » ne partait jamais et TIM
         // recevait chaque matin de démarrage une fausse alerte « accès manquants ».
         collection: "client-contacts",
-        where: { client: { equals: clientId }, timPassword: { exists: true } },
+        where: readyAccessesOf(clientId),
         overrideAccess: true,
       })
       .then((r) => r.totalDocs)

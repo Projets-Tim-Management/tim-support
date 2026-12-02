@@ -1,0 +1,112 @@
+/* ─── Import des utilisateurs TIM (/admin/import-utilisateurs) ───────────── */
+.tui__head { margin: 1.5rem 0 1.25rem; }
+.tui__title { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.tui__sub { margin: 0.4rem 0 0; max-width: 52rem; color: var(--tim-muted); }
+.tui { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 3rem; }
+.tui__card {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--tim-border) 70%, transparent);
+  border-radius: 0.75rem;
+  background: var(--tim-white);
+}
+.tui__cardhead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.tui__todo { padding: 0.1rem 0.5rem; border-radius: 4px; background: var(--tim-amber-bg); color: var(--tim-amber); font-size: 0.75rem; font-weight: 700; }
+.tui__hint { margin: 0 0 0.75rem; font-size: 0.86rem; color: var(--tim-muted); }
+.tui__muted { color: var(--tim-muted); font-size: 0.8rem; }
+.tui__check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; cursor: pointer; }
+.tui__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+
+  th { text-align: left; padding: 0.45rem 0.5rem; color: var(--tim-muted); font-weight: 700; border-bottom: 1px solid var(--tim-elevation-150); }
+  td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--tim-elevation-100); vertical-align: middle; }
+  tr.is-todo td { background: color-mix(in srgb, var(--tim-amber-bg) 55%, transparent); }
+}
+.tui__name { font-weight: 700; }
+.tui__select { width: 100%; max-width: 26rem; padding: 0.35rem 0.4rem; border: 1px solid var(--tim-elevation-150); border-radius: 0.4rem; background: var(--tim-white); }
+.tui__hintbtn {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.78rem;
+  color: var(--tim-primary);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.tui__btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--tim-elevation-150);
+  border-radius: 0.45rem;
+  background: var(--tim-white);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+.tui__btn--primary { border-color: var(--tim-primary); background: var(--tim-primary); color: #fff; }
+.tui__tiles { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0; }
+.tui__tile { padding: 0.55rem 0.9rem; border-radius: 0.5rem; background: var(--tim-surface); font-size: 0.86rem; strong { font-size: 1.1rem; margin-right: 0.25rem; } }
+.tui__tile--create { background: var(--tim-green-bg); color: var(--tim-green); }
+.tui__tile--update { background: var(--tim-blue-bg); color: var(--tim-blue); }
+.tui__list { margin: 0.3rem 0 0.6rem; padding-left: 1.2rem; font-size: 0.84rem; }
+.tui__details { margin-top: 0.4rem; font-size: 0.86rem; summary { cursor: pointer; font-weight: 600; } }
+.tui__warn { margin: 0; font-size: 0.84rem; color: var(--tim-amber); }
+.tui__busy { font-weight: 600; color: var(--tim-primary); }
+.tui__error { padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: var(--tim-red-bg); color: var(--tim-red); }
+.tui__done { padding: 0.8rem 1rem; border-radius: 0.6rem; background: var(--tim-green-bg); color: var(--tim-foreground); }
+
+/* ─── La fenêtre par étapes ─────────────────────────────────────────────── */
+.tui__drop { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; .tui__hint { margin: 0; } }
+.tui__todo { margin-left: 0.5rem; }
+.tui-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--tim-foreground) 45%, transparent);
+}
+.tui-modal__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(60rem, 100%);
+  max-height: calc(100vh - 3rem);
+  border-radius: 0.9rem;
+  background: var(--tim-white);
+  box-shadow: 0 30px 80px -20px color-mix(in srgb, var(--tim-foreground) 50%, transparent);
+  overflow: hidden;
+}
+.tui-modal__head { display: flex; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem 0.6rem; }
+.tui-modal__title { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.tui-modal__file { margin: 0.2rem 0 0; font-size: 0.84rem; color: var(--tim-muted); }
+.tui-modal__close { border: 0; background: none; font-size: 1.1rem; color: var(--tim-muted); cursor: pointer; align-self: flex-start; }
+.tui-modal__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0.4rem 1.4rem 1rem; }
+.tui-modal__foot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1.4rem;
+  border-top: 1px solid var(--tim-elevation-100);
+  .tui__warn { text-align: right; }
+}
+.tui-steps { display: flex; gap: 0.4rem; margin: 0; padding: 0.4rem 1.4rem 0.8rem; list-style: none; border-bottom: 1px solid var(--tim-elevation-100); }
+.tui-steps__item { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem 0.3rem 0.35rem; border-radius: 999px; font-size: 0.84rem; color: var(--tim-muted); }
+.tui-steps__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--tim-elevation-150);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.tui-steps__item.is-on { background: var(--tim-primary-light); color: var(--tim-foreground); font-weight: 700; .tui-steps__dot { background: var(--tim-primary); color: #fff; } }
+.tui-steps__item.is-done .tui-steps__dot { background: var(--tim-green-bg); color: var(--tim-green); }

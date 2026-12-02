@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ReminderDrawer, reminderLine, type ReminderHistory } from "@/modules/partner/admin/ReminderDrawer";
 import { PROFILS, type ProfilKey } from "@/modules/partner/lib/pricing";
+import { activeContactsQuery } from "@/modules/partner/lib/contact-active";
 
 /**
  * Récap du dossier de démarrage, en tête de l'onglet de la fiche client.
@@ -106,8 +107,9 @@ export function OnboardingRecap() {
         // Les UTILISATEURS déclarés sont chargés en entier (et non comptés) : il
         // faut le détail par profil de licence, qu'aucun compteur serveur ne
         // donne. C'est cette liste qui alimente les comptes à créer et le devis.
+        // Sans les « Inactif dans TIM » (02/12/2026) : ils ne prennent plus de licence.
         const empRes = await fetch(
-          `/payload-api/client-contacts?where[client][equals]=${id}&limit=1000&depth=0`,
+          `/payload-api/client-contacts?${activeContactsQuery(id)}&limit=1000&depth=0`,
           { credentials: "include" },
         );
         const empData = empRes.ok ? await empRes.json() : { docs: [] };
@@ -125,8 +127,9 @@ export function OnboardingRecap() {
         // chargement ci-dessus afficherait le nombre d'utilisateurs en face de
         // « Salariés » — soit exactement la confusion que ce panneau existe pour
         // dissiper, et une section « Salariés » cochée alors qu'elle est vide.
-        const [contacts, employees, sites, vehicles, machines] = await Promise.all([
-          countDocs("client-contacts", id),
+        // Les administrateurs du dossier : les utilisateurs actifs chargés ci-dessus (un inactif ne compte plus).
+        const contacts = users;
+        const [employees, sites, vehicles, machines] = await Promise.all([
           countDocs("client-employees", id),
           countDocs("client-sites", id),
           countDocs("client-vehicles", id),

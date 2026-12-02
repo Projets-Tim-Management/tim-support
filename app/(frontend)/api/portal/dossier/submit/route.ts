@@ -7,7 +7,7 @@ import {
   markJourneyEmailSent,
   sendJourneyEmailForClient,
 } from "@/modules/marketing/lib/send";
-import { PORTAL_SECTIONS } from "@/modules/marketing/lib/portal-sections";
+import { PORTAL_SECTIONS, sectionWhere } from "@/modules/marketing/lib/portal-sections";
 import { getPortalClient } from "@/modules/marketing/lib/portal-server";
 
 /**
@@ -30,7 +30,7 @@ export async function POST() {
       total: (
         await payload.count({
           collection: section.collection as "client-employees",
-          where: { client: { equals: ctx.client.id } },
+          where: sectionWhere(section, ctx.client.id),
           overrideAccess: true,
         })
       ).totalDocs,

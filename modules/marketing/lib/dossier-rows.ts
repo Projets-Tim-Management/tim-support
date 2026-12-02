@@ -1,6 +1,6 @@
 import type { Payload } from "payload";
 
-import { validateRow, type PortalSection } from "@/modules/marketing/lib/portal-sections";
+import { validateRow, type PortalSection, sectionWhere } from "@/modules/marketing/lib/portal-sections";
 
 /**
  * Lecture et écriture d'une ligne du dossier de démarrage.
@@ -32,10 +32,12 @@ export const listRows = async (
   payload: Payload,
   section: PortalSection,
   clientId: number | string,
+  /** Côté TIM (03/12/2026) : les utilisateurs « Inactif dans TIM » aussi, marqués — le client, lui, ne les voit pas. */
+  opts: { withInactive?: boolean } = {},
 ) => {
   const res = await payload.find({
     collection: section.collection as "client-employees",
-    where: { client: { equals: clientId } },
+    where: opts.withInactive ? { client: { equals: clientId } } : sectionWhere(section, clientId),
     limit: 1000,
     depth: 0,
     sort: "createdAt",
