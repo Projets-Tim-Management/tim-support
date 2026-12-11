@@ -98,3 +98,67 @@ export async function startProductionJourney(
     return { ok: false };
   }
 }
+
+/**
+ * Une mise en production ouverte VAUT un process de signature lancé.
+ *
+ * `signingStartedAt` se pose d'ordinaire au passage « En signature » de la
+ * fiche. Mais un parcours « Mise en production » peut aussi être créé depuis la
+ * liste « Parcours clients » : la fiche ne change pas de statut, la date n'est
+ * jamais posée, et tout ce qui en dépend reste fermé — le bouton « Envoyer
+ * l'invitation au client » répondait « process de signature non lancé », et la
+ * page « Signature » de l'espace client restait vide (SBTP, 11/12/2026).
+ *
+ * Pose la date si elle manque ; ne la réécrit jamais. Renvoie `true` si le
+ * process est (désormais) lancé.
+ */
+export async function markSigningStarted(
+  payload: Payload,
+  clientId: number | string,
+  req?: PayloadRequest,
+): Promise<boolean> {
+  try {
+    const client = (await payload.findByID({
+      collection: "partner-clients",
+      id: clientId,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })) as { signingStartedAt?: string | null; signatureDate?: string | null } | null;
+    if (!client) return false;
+    if (client.signingStartedAt || client.signatureDate) return true;
+    await payload.update({
+      collection: "partner-clients",
+      id: clientId,
+      data: { signingStartedAt: new Date().toISOString() } as never,
+      overrideAccess: true,
+      req,
+    });
+    payload.logger.info(`[mise en production] process de signature marqué lancé pour le client ${clientId}.`);
+    return true;
+  } catch (err) {
+    payload.logger.error(`[mise en production] marquage de la signature pour ${clientId} échoué : ${err}`);
+    return false;
+  }
+}
+
+/** Le client a-t-il une mise en production ouverte ? */
+export async function hasOpenProduction(
+  payload: Payload,
+  clientId: number | string,
+): Promise<boolean> {
+  const res = await payload.find({
+    collection: "journey-runs",
+    where: {
+      and: [
+        { client: { equals: clientId } },
+        { journeyKey: { equals: PRODUCTION_KEY } },
+        { status: { in: OPEN } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  return res.docs.length > 0;
+}

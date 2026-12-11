@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authorizeClient } from "@/modules/partner/lib/client-access";
 import { SIGNING_ACCESS_ERRORS, ensureSigningAccess } from "@/modules/partner/lib/signing-access";
 import { signingStarted } from "@/modules/partner/lib/signing";
+import { hasOpenProduction, markSigningStarted } from "@/modules/marketing/lib/production";
 
 /**
  * L'accès à l'espace client, vu depuis l'onglet « Signature » de la fiche.
@@ -59,7 +60,14 @@ export async function POST(req: Request) {
   const ctx = await authorize(req, body?.clientId);
   if ("error" in ctx) return NextResponse.json({ error: "denied" }, { status: ctx.error });
 
-  if (!signingStarted(ctx.client as Record<string, unknown>)) {
+  // Une mise en production ouverte hors du passage « En signature » (créée
+  // depuis la liste des parcours) n'a pas posé la date : on la pose ici plutôt
+  // que de laisser le client dehors.
+  const started =
+    signingStarted(ctx.client as Record<string, unknown>) ||
+    ((await hasOpenProduction(ctx.payload, ctx.client.id)) &&
+      (await markSigningStarted(ctx.payload, ctx.client.id)));
+  if (!started) {
     return NextResponse.json(
       { error: "not_started", message: "Le process de signature n'est pas lancé sur cette fiche." },
       { status: 409 },

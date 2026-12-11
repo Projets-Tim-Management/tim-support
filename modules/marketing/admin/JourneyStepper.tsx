@@ -26,6 +26,7 @@ import {
   firstActionableStep,
   tooEarlyToValidate,
   isAdminStep,
+  isProductionRun,
   runStatusMeta,
   selfValidationDate,
   stepDueDate,
@@ -180,7 +181,7 @@ export function JourneyStepper() {
    * (`steps.0.key`, `steps.0.state`…) : on remonte les lignes tant qu'une clé
    * existe, plutôt que de dépendre de la structure interne des `rows`.
    */
-  const { steps, mails, startDate, sessionAt, reviewAt, durationWeeks, extraDays, status, clientId } =
+  const { steps, mails, startDate, sessionAt, reviewAt, durationWeeks, extraDays, status, clientId, isProduction } =
     useFormFields(([fields]) => {
     const collected: StepView[] = [];
     for (let i = 0; fields[`steps.${i}.key`] !== undefined; i += 1) {
@@ -238,6 +239,9 @@ export function JourneyStepper() {
       status: (fields.status?.value as string | undefined) ?? "preparation",
       // Sert les renvois « le geste se fait sur la fiche client ».
       clientId: (fields.client?.value as number | string | undefined) ?? null,
+      // Une mise en production n'a pas de date de démarrage : ses étapes
+      // s'enchaînent au fil des gestes (devis, contrat, activation).
+      isProduction: isProductionRun({ journeyKey: fields.journeyKey?.value as string | undefined }),
     };
   });
 
@@ -443,15 +447,17 @@ export function JourneyStepper() {
               {statusMeta.label}
             </span>
           )}
-          <span className="jr-stepper__dates">
-            {startDate ? (
-              <>
-                {fmtFullDate(startDate)} → {fmtFullDate(endDate)}
-              </>
-            ) : (
-              <em>Date de démarrage à définir (un lundi)</em>
-            )}
-          </span>
+          {!isProduction && (
+            <span className="jr-stepper__dates">
+              {startDate ? (
+                <>
+                  {fmtFullDate(startDate)} → {fmtFullDate(endDate)}
+                </>
+              ) : (
+                <em>Date de démarrage à définir (un lundi)</em>
+              )}
+            </span>
+          )}
         </div>
         {!closed && (
           <button type="button" className="jr-stepper__end" onClick={() => setEnding(ending ? null : "perdu")} aria-expanded={ending != null}>
