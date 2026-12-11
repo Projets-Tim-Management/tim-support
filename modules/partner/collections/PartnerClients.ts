@@ -418,6 +418,14 @@ const stampSigning: CollectionBeforeChangeHook = ({ data, originalDoc, req }) =>
   if (entered && !(next.signingStartedAt ?? originalDoc?.signingStartedAt)) {
     next.signingStartedAt = now;
   }
+  // Posée par le serveur, jamais effacée par un formulaire. La fiche ouverte
+  // avant le passage « En signature » garde `signingStartedAt` vide dans son
+  // état ; le réenregistrer renvoyait ce vide et EFFAÇAIT la date — le process
+  // de signature redevenait « non lancé » (SBTP, 11/12/2026 : posée à 08:23:57,
+  // effacée à 08:28:30 par une nouvelle sauvegarde de la fiche).
+  if (!next.signingStartedAt && originalDoc?.signingStartedAt) {
+    next.signingStartedAt = originalDoc.signingStartedAt;
+  }
   return next;
 };
 

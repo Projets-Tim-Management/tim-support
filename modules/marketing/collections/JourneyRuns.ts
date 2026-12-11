@@ -56,6 +56,7 @@ import {
   totalExtensionDays,
 } from "@/modules/marketing/lib/journey";
 import { syncJourneyTasks } from "@/modules/marketing/lib/journey-tasks";
+import { markSigningStarted } from "@/modules/marketing/lib/production";
 import { awaitingCountersign, contractStartOf } from "@/modules/partner/lib/contract-lifecycle";
 
 /**
@@ -1161,6 +1162,18 @@ const notifyQuoteNeeded: CollectionAfterChangeHook = async ({ doc, operation, re
 };
 
 /**
+ * Ouvrir une mise en production lance le process de signature de la fiche,
+ * quel que soit le chemin — y compris une création depuis la liste « Parcours
+ * clients », qui ne passe pas la fiche « En signature ». Voir markSigningStarted.
+ */
+const startSigningOnProduction: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
+  if (operation !== "create" || doc?.journeyKey !== PRODUCTION_KEY) return doc;
+  const clientId = idOf(doc?.client);
+  if (clientId != null) await markSigningStarted(req.payload, clientId, req);
+  return doc;
+};
+
+/**
  * Valider « Dossier vérifié par TIM » VERROUILLE le dossier du client.
  *
  * Le geste et son effet au même endroit : cocher l'étape passe l'état du dossier
@@ -1503,6 +1516,7 @@ export const JourneyRuns: CollectionConfig = {
       syncClientStatus,
       notifyNewRequest,
       notifyQuoteNeeded,
+      startSigningOnProduction,
       notifyContractNeeded,
       notifyProductionStepHook,
       openPortalOnGo,
