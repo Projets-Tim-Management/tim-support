@@ -67,7 +67,7 @@ export const SOCLES: Record<string, string[]> = {
     "Des annonces qui répondent à une question précise d'acheteur, dans ses mots, avec une preuve.",
   ],
   "sea-mesure": [
-    "Le CRM est la vérité ; GA4 sous-compte (environ 40 % de refus des cookies en France) et la modélisation du mode consentement estime, elle ne mesure pas.",
+    "Le CRM est la vérité ; GA4 sous-compte (environ 40 % de refus des cookies en France avant le 11/12/2026 ; depuis, aucune balise avant l'accord, la part comptée est inconnue) et la modélisation du mode consentement estime, elle ne mesure pas.",
     "Chaque lead doit arriver avec son canal (paramètres UTM, gclid, fbclid, page d'arrivée) ; un lead sans source est une fuite de mesure.",
     "Renvoyer aux régies les leads QUALIFIÉS et les signatures, pas seulement les formulaires.",
   ],
