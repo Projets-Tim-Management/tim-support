@@ -12,7 +12,9 @@ import { applyGoalUpdates, GOAL_FORMAT, GOAL_RULES, goalsForChief, horizonsOf, h
 import { parseObjectiveVerdicts } from "@/modules/ai-team/lib/seo-weekly";
 import { reserveChiefReview } from "@/modules/ai-team/lib/stale";
 import { latestMethods } from "@/modules/ai-team/lib/shared-data";
-import { PLANNED_RULE } from "@/modules/ai-team/lib/planned";
+import { clientIdOfUrl, PLANNED_RULE } from "@/modules/ai-team/lib/planned";
+import { DIRECTION_TASK_RULES, slotsLeft } from "@/modules/ai-team/lib/direction-quota";
+import { validateRequest, type RequestInput } from "@/modules/ai-team/lib/requests";
 import { consignesBlock, consignesFor } from "@/modules/ai-team/lib/notebook";
 import { runWebModel, tagOf, WebRunError, type WebCall } from "@/modules/ai-team/lib/web-model";
 import { loadBookingInsights } from "@/modules/booking/lib/insights";
@@ -92,7 +94,29 @@ const SYSTEM = (name: string) =>
     "Rends :",
     "<message>le point de la semaine, tel que la direction le lira</message>",
     '<verdicts>[{"id": "…", "resultat": "a-marche|sans-effet|a-empire", "lecon": "…"}] — sur les actions humaines à juger (actionsHumainesAJuger) ; [] sinon</verdicts>',
+    DIRECTION_TASK_RULES,
+    "- Tes tâches de la semaine pour la direction viennent d'ici, et seulement d'ici (ton tri du jour pose le cas par cas sur les fiches du CRM) : des sujets de FOND qui font avancer l'objectif de revenu — l'offre, le déroulé des essais, une relance groupée, un argumentaire, un outil du CRM —, jamais « appeler tel client ». Au plus placesChezLaDirectionCetteSemaine ; aucune si rien ne le justifie.",
+    '<taches>[{"type": "a-faire", "titre": "verbe d\'action, court", "pourquoi": "les chiffres, et l\'objectif servi", "lien": "/admin/… ou vide", "etapes": ["…", "…"]}, {"type": "question", "titre": "…", "pourquoi": "…", "question": "fermée, avec ta recommandation"}] — [] si rien</taches>',
   ].join("\n");
+
+/**
+ * Les tâches de fond de Jordan pour la direction, vérifiées : la forme d'une demande (lib/requests), au plus `max`,
+ * et jamais une action sur une fiche client (le cas par cas va au CRM). Pure (testée).
+ */
+export function parseChiefTasks(text: string, max: number): RequestInput[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(tagOf(text, "taches") ?? "[]");
+  } catch {
+    return [];
+  }
+  return (Array.isArray(raw) ? raw : [])
+    .flatMap((x) => {
+      const v = x && typeof x === "object" ? validateRequest(x as Record<string, unknown>) : null;
+      return v?.ok && !clientIdOfUrl(v.value.url) ? [v.value] : [];
+    })
+    .slice(0, Math.max(0, max));
+}
 
 export type ComWeeklyResult = { status: "faite" | "pas-encore" | "deja-faite" | "pause" | "echec"; message?: string; costEur?: number };
 
@@ -129,7 +153,8 @@ export async function runComWeekly(payload: Payload, opts: { now?: Date; force?:
       humanActionsToJudge(payload, "com", now),
       loadBriefBlock(payload),
     ]);
-    const data = { ...base, feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge, monCarnet: carnetForModel(notes, crew), maitriseDeLEquipe: COM_MASTERY_KEYS.flatMap((k) => (mastery[k] ? [masteryForModel(mastery[k])] : [])) };
+    const places = await slotsLeft(payload, "com", now);
+    const data = { ...base, placesChezLaDirectionCetteSemaine: places, feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge, monCarnet: carnetForModel(notes, crew), maitriseDeLEquipe: COM_MASTERY_KEYS.flatMap((k) => (mastery[k] ? [masteryForModel(mastery[k])] : [])) };
     const run = await runWebModel(payload, {
       model: MODEL,
       system: [SYSTEM(chief.name), carnetRules(crew), "Relis ton carnet face aux nouveaux chiffres : ferme ce qui est fait, abandonne ce que les chiffres contredisent (en disant pourquoi), donne ou retire des consignes à ton équipe.", CARNET_FORMAT, GOAL_RULES, `Pour la feuille de route, ajoute à ta réponse : ${GOAL_FORMAT}`].join("\n") + brief + consignesBlock(await consignesFor(payload, COM_CHIEF).catch(() => [])),
@@ -154,7 +179,17 @@ export async function runComWeekly(payload: Payload, opts: { now?: Date; force?:
     const noted = await writeCarnet(payload, { chiefId: chief.id, raw, origin: "revue", sourceMessage: placeholder.id, now, notes, team: crew });
     const goals = await applyGoalUpdates(payload, { team: "com", chiefId: chief.id, raw: horizonsOf(answer), now }).catch(() => ({ proposed: 0, points: 0 }));
     if (noted.length) await payload.update({ collection: "ai-team-messages", id: placeholder.id, data: { noted } as never, overrideAccess: true });
+    // Ses tâches de fond pour la direction (2 par semaine au plus, 12/12/2026).
+    let filed = 0;
+    for (const t of parseChiefTasks(answer, places)) {
+      const ok = await payload
+        .create({ collection: "ai-team-requests", data: { member: chief.id, kind: t.kind, status: "ouverte", title: t.title, why: t.why, url: t.url, steps: t.steps, question: t.question, origin: "revue", channel: "tous" } as never, overrideAccess: true })
+        .then(() => true)
+        .catch((e) => (payload.logger.warn(`[équipe IA] tâche de ${chief.name} : ${e instanceof Error ? e.message : String(e)}`), false));
+      if (ok) filed += 1;
+    }
     const extra = [
+      filed ? `➡️ ${filed} tâche${filed > 1 ? "s" : ""} pour vous dans « Mes tâches ».` : "",
       verdicts.length ? `📏 ${verdicts.length} action${verdicts.length > 1 ? "s" : ""} des équipes jugée${verdicts.length > 1 ? "s" : ""} sur ses résultats.` : "",
       goals.proposed ? `🗺️ ${goals.proposed} objectif${goals.proposed > 1 ? "s" : ""} à 3, 6 ou 12 mois proposé${goals.proposed > 1 ? "s" : ""} : à valider dans la Feuille de route.` : "",
     ].filter(Boolean);

@@ -18,6 +18,7 @@ import { cachedScorecard, memberByKey } from "@/modules/ai-team/lib/shared-data"
 import { runWebModel, tagOf, WebRunError, type WebCall } from "@/modules/ai-team/lib/web-model";
 import { loadBing } from "@/modules/analytics/lib/seo-bing";
 import { loadGa4 } from "@/modules/analytics/lib/seo-ga4";
+import { DIRECTION_TASK_RULES, slotsLeft, WEEKLY_TASKS_PER_CHIEF } from "@/modules/ai-team/lib/direction-quota";
 import { loadGsc } from "@/modules/analytics/lib/seo-gsc";
 import { loadOrganicAnalytics } from "@/modules/analytics/lib/seo-sources";
 import { loadTeamMastery, masteryForModel, SEO_MASTERY_KEYS } from "@/modules/ai-team/lib/mastery";
@@ -41,7 +42,7 @@ import { controlObjectives } from "@/modules/ai-team/lib/seo-control";
  *     ligne SEO de la fiche des canaux, et ce qui reste de la semaine passée ;
  *  2. il peut lire sur le web la page de TIM en cause et celle du numéro 1 sur
  *     la requête visée (recherches et lectures plafonnées) ;
- *  3. il fixe au plus 5 objectifs, classés par importance, qui TIENNENT dans le
+ *  3. il fixe au plus 2 objectifs (plafond de « Mes tâches », 12/12/2026 ; ses questions comptent dedans), classés par importance, qui TIENNENT dans le
  *     temps de la direction (5 h par défaut, réglé sur sa fiche) : un
  *     diagnostic chiffré, ce que fait le mieux classé, des étapes à cocher
  *     (concrètes : la direction fait tout, du code au graphisme), un prompt
@@ -58,7 +59,7 @@ export const SEO_CHIEF = "chef-seo";
 const SEO_MODEL = "claude-opus-5-5" as const;
 const SEO_HOUR = 7;
 const DEFAULT_HOURS = 5;
-const MAX_OBJECTIVES = 5;
+const MAX_OBJECTIVES = WEEKLY_TASKS_PER_CHIEF;
 const MAX_STEPS = 8;
 /** Au-delà (depuis le début du travail), le contrôle avant envoi est abandonné : il reste à poser les objectifs et l'agenda. */
 const CONTROL_DEADLINE_MS = 255_000;
@@ -92,7 +93,8 @@ const seoSystem = (name: string) => [
   "- Pour un objectif sur une page : lis-la (web_fetch sur tim-management.co), cherche la requête visée (web_search) et lis la page du numéro 1. Dis précisément ce qu'il fait que nous ne faisons pas (structure, longueur, FAQ, preuves, comparatif, vidéo, maillage, balise title). S'inspirer et faire mieux — jamais recopier un concurrent.",
   "- Le GEO (visibilité dans les IA) repose d'abord sur le socle SEO ; le reste (mentions de marque, avis, forums) est corrélé, pas prouvé ; llms.txt et le balisage « pour l'IA » sont sans effet démontré. Étiquette chaque objectif : « prouve », « correle » ou « speculatif ».",
   "- Reprends un objectif non fini de la semaine passée s'il reste parmi les plus importants (ne le recommence pas de zéro : pars des étapes cochées).",
-  `- Au plus ${MAX_OBJECTIVES} objectifs, les plus rentables d'abord. La SOMME des minutes de toutes les étapes ne dépasse pas le temps de la direction (donné en minutes). Chaque étape : une action concrète, faisable en une fois, avec ses minutes. Au plus ${MAX_STEPS} étapes par objectif.`,
+  DIRECTION_TASK_RULES,
+  `- Au plus ${MAX_OBJECTIVES} objectifs (et pas plus que placesChezLaDirectionCetteSemaine), les plus rentables d'abord. La SOMME des minutes de toutes les étapes ne dépasse pas le temps de la direction (donné en minutes). Chaque étape : une action concrète, faisable en une fois, avec ses minutes. Au plus ${MAX_STEPS} étapes par objectif.`,
   "- NE FAIS JAMAIS FAIRE À LA DIRECTION CE QUE TON ÉQUIPE SAIT DÉJÀ (16/11/2026) : l'indexation page par page et la raison de Google, les liens cassés, les pages en erreur (controleTechnique.problemesRelevesParLeCode), les requêtes et les clics (Search Console), les visites et la conversion (GA4, entonnoir), la présence dans les IA. Pas d'étape « exportez la liste », « relevez », « vérifiez dans la Search Console combien… » : écris la liste ou le chiffre DANS l'étape (les adresses, la raison), et l'étape commence directement par l'action. La direction ne fait que ce qu'aucun agent ne peut faire : modifier le site, écrire, publier, appeler, décider.",
   "- Tu ne rédiges PAS les textes : quand une étape demande d'écrire (une page, une FAQ, un titre, un script vidéo, un post), donne un « prompt » complet à coller dans ChatGPT ou Claude — contexte TIM, cible, intention, angle, structure, mots-clés, preuves à citer, longueur, ton, et ce que fait le numéro 1 à dépasser.",
   "- Ton périmètre est la visibilité GRATUITE (SEO, IA, réseaux). La publicité payante (Meta, Google Ads, ChatGPT Ads) relève de Mark, directeur SEA : n'en fais jamais un objectif ni une étape. Si tu vois un problème côté publicité payante (une campagne qui dépense sans lead, par exemple), écris-le en une étape qui commence par « Hors SEO : » : elle sera retirée de tes objectifs et transmise à Mark, qui tranchera.",
@@ -125,7 +127,7 @@ export type ObjectiveDraft = {
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
 /**
- * La réponse de Sergey, vérifiée : au plus 5 objectifs, des étapes non vides,
+ * La réponse de Sergey, vérifiée : au plus 2 objectifs, des étapes non vides,
  * et la somme des minutes DANS le temps de la direction — un objectif qui
  * dépasse est retiré (les suivants, moins importants, aussi s'ils dépassent).
  * Une échéance hors des jours du plan est ramenée au dernier. Pure (testée).
@@ -169,7 +171,10 @@ export function parseSeoWeekly(text: string, capacityMin: number, dates: string[
   // Ce que Sergey a vu côté publicité payante : retiré de ses objectifs, transmis à Mark.
   const paid: string[] = [];
   let used = 0;
-  for (const o of raw.slice(0, MAX_OBJECTIVES) as Record<string, unknown>[]) {
+  // Les plus importants QUI TIENNENT dans le temps de la direction, jusqu'au plafond : un objectif trop long laisse
+  // sa place au suivant.
+  for (const o of raw.slice(0, 8) as Record<string, unknown>[]) {
+    if (objectives.length >= MAX_OBJECTIVES) break;
     const steps = (Array.isArray(o?.etapes) ? (o.etapes as Record<string, unknown>[]) : [])
       .map((s) => ({ text: clip(s?.texte, 600), minutes: Math.max(5, Math.min(240, Math.round(Number(s?.minutes) || 15))), prompt: clip(s?.prompt, 6000) }))
       .filter((s) => s.text)
@@ -338,7 +343,8 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
     // Les consignes de la direction : jointes à sa revue, et opposées à ses objectifs avant envoi.
     const consignes = await consignesFor(payload, SEO_CHIEF).catch(() => [] as string[]);
     const goalIds = new Set(road.mesObjectifsAHorizon.map((g) => g.id));
-    const data = { ...base, feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge, monCarnet: carnetForModel(notes, crew), maitriseDeLEquipe: SEO_MASTERY_KEYS.flatMap((k) => (mastery[k] ? [masteryForModel(mastery[k])] : [])) };
+    const places = await slotsLeft(payload, "seo", now);
+    const data = { ...base, placesChezLaDirectionCetteSemaine: places, feuilleDeRoute: road, actionsHumainesAJuger: humanToJudge, monCarnet: carnetForModel(notes, crew), maitriseDeLEquipe: SEO_MASTERY_KEYS.flatMap((k) => (mastery[k] ? [masteryForModel(mastery[k])] : [])) };
     const user = `<donnees>\n${JSON.stringify(data).replace(/<\/?donnees>/g, "")}\n</donnees>\n\nFixe les objectifs du ${dayLabel(days[0])} au ${dayLabel(days[days.length - 1])}.`;
     const run = await runWebModel(payload, {
       model: SEO_MODEL,
@@ -375,6 +381,9 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
     const left = CONTROL_DEADLINE_MS - (Date.now() - startedAt);
     const check = opts.call && !opts.control ? null : await Promise.race([(opts.control ?? controlObjectives)(payload, { objectives: parsed.objectives, consignes, now }), new Promise<Awaited<ReturnType<typeof controlObjectives>>>((r) => setTimeout(() => r({ kept: parsed.objectives, questions: [], dropped: [], costEur: 0, checked: false }), Math.max(0, left)))]);
     if (check) parsed.objectives = check.kept;
+    // Le plafond de la semaine (2 par bureau) : objectifs d'abord, puis les questions du contrôle dans ce qui reste.
+    parsed.objectives = parsed.objectives.slice(0, places);
+    const questions = (check?.questions ?? []).slice(0, Math.max(0, places - parsed.objectives.length));
 
     // Ce que Sergey a vu côté publicité payante va à Mark : une note « à suivre » dans son carnet, tranchée à sa revue.
     if (parsed.paid.length) await notifyMargaux(payload, parsed.paid, chief.name, now);
@@ -410,7 +419,7 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
     );
 
     // Ce que le contrôle a changé en question : une question fermée à la direction, pas une tâche.
-    for (const q of check?.questions ?? []) {
+    for (const q of questions) {
       await payload
         .create({ collection: "ai-team-requests", data: { member: chief.id, kind: "question", status: "ouverte", title: q.title, why: q.why || q.title, question: q.question, steps: [], origin: "revue", channel: "seo", proposedBy: q.proposedBy } as never, overrideAccess: true })
         .catch((e) => payload.logger.warn(`[équipe IA] question de ${chief.name} : ${e instanceof Error ? e.message : String(e)}`));
@@ -450,7 +459,7 @@ export async function runSeoWeekly(payload: Payload, opts: { now?: Date; force?:
     const noted = await writeCarnet(payload, { chiefId: chief.id, raw, origin: "revue", sourceMessage: placeholder.id, now, notes, team: crew });
     const goals = await applyGoalUpdates(payload, { team: "seo", chiefId: chief.id, raw: horizonsOf(answer), now }).catch(() => ({ proposed: 0, points: 0 }));
     if (noted.length) await payload.update({ collection: "ai-team-messages", id: placeholder.id, data: { noted } as never, overrideAccess: true });
-    await finish(`${mark}\n\n${parsed.synthese}\n\n✅ ${parsed.objectives.length} objectif${parsed.objectives.length > 1 ? "s" : ""} d'ici ${dayLabel(days[days.length - 1])}, dans vos ${hours} h.${!check ? "" : !check.checked ? "\n⚠️ Le contrôle de mes constats face aux pages du site n'a pas pu se faire cette fois." : `${check.dropped.length ? `\n🔎 Écarté${check.dropped.length > 1 ? "s" : ""} au contrôle : ${check.dropped.map((d) => `« ${d.title} » (${d.reason})`).join(" ; ")}` : ""}${check.questions.length ? `\n❓ ${check.questions.length} question${check.questions.length > 1 ? "s" : ""} pour vous dans « Mes tâches ».` : ""}`}\n${agendaLine}${verdicts.length ? `\n📏 ${verdicts.length} objectif${verdicts.length > 1 ? "s" : ""} passé${verdicts.length > 1 ? "s" : ""} jugé${verdicts.length > 1 ? "s" : ""} sur ses résultats.` : ""}${goals.proposed ? `\n🗺️ ${goals.proposed} objectif${goals.proposed > 1 ? "s" : ""} à 3, 6 ou 12 mois proposé${goals.proposed > 1 ? "s" : ""} : à valider dans la Feuille de route.` : ""}`, run.costEur);
+    await finish(`${mark}\n\n${parsed.synthese}\n\n✅ ${parsed.objectives.length} objectif${parsed.objectives.length > 1 ? "s" : ""} d'ici ${dayLabel(days[days.length - 1])}, dans vos ${hours} h.${!check ? "" : !check.checked ? "\n⚠️ Le contrôle de mes constats face aux pages du site n'a pas pu se faire cette fois." : `${check.dropped.length ? `\n🔎 Écarté${check.dropped.length > 1 ? "s" : ""} au contrôle : ${check.dropped.map((d) => `« ${d.title} » (${d.reason})`).join(" ; ")}` : ""}${questions.length ? `\n❓ ${questions.length} question${questions.length > 1 ? "s" : ""} pour vous dans « Mes tâches ».` : ""}`}\n${agendaLine}${verdicts.length ? `\n📏 ${verdicts.length} objectif${verdicts.length > 1 ? "s" : ""} passé${verdicts.length > 1 ? "s" : ""} jugé${verdicts.length > 1 ? "s" : ""} sur ses résultats.` : ""}${goals.proposed ? `\n🗺️ ${goals.proposed} objectif${goals.proposed > 1 ? "s" : ""} à 3, 6 ou 12 mois proposé${goals.proposed > 1 ? "s" : ""} : à valider dans la Feuille de route.` : ""}`, run.costEur);
     return { status: "faite", objectives: parsed.objectives.length, booked, costEur: run.costEur };
   } catch (e) {
     const why = e instanceof WebRunError || e instanceof Error ? e.message : "un incident technique";

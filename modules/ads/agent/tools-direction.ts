@@ -22,6 +22,7 @@ const demander: AgentTool = {
       "Deux formes : « a-faire » — un lien vers la page où agir et des étapes numérotées, courtes et concrètes, dans l'ordre (la direction clique ensuite « C'est fait ») ; « question » — une question claire, la direction répond en texte.",
       `Lien : une page du back-office (« /admin/… ») ou une console connue (${ALLOWED_HOSTS.join(", ")}), sinon la demande est refusée. Une demande identique encore ouverte n'est pas redéposée.`,
       "Ne demande pas ce que « À valider » couvre déjà (créas, actions proposées) : la direction le voit déjà.",
+      "PLAFOND : le bureau publicité ne donne que 2 tâches par semaine à la direction, revue du lundi comprise ; au-delà la demande est refusée. Ne l'utilise que pour ce qui bloque vraiment un objectif, avec des étapes très précises.",
     ].join(" "),
     input_schema: {
       type: "object",
@@ -42,6 +43,7 @@ const demander: AgentTool = {
     const v = validateRequest(input);
     if (!v.ok) return { kind: "ok", isError: true, output: { refus: v.reason }, line: `${who(ctx)} : demande à la direction à reprendre (${v.reason})` };
     const id = await ask(ctx.agent.role, v.value, { run: ctx.run.id, campaign: ctx.run.campaign });
+    if (typeof id === "object") return { kind: "ok", isError: true, output: { refus: id.refus }, line: `${who(ctx)} : demande à la direction non déposée (plafond de la semaine atteint) — « ${v.value.title} ».` };
     return { kind: "ok", output: { demande: id }, line: `${who(ctx)} demande à la direction : « ${v.value.title} ».` };
   },
 };

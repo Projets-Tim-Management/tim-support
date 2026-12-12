@@ -2,6 +2,7 @@ import type { Payload } from "payload";
 
 import { idOf } from "@/core/lib/relations";
 import type { AgentRole } from "@/modules/ads/collections/AdAgents";
+import { quotaFullReason, slotsLeft } from "@/modules/ai-team/lib/direction-quota";
 import { consignesFor } from "@/modules/ai-team/lib/notebook";
 import type { RequestInput } from "@/modules/ai-team/lib/requests";
 import type { ChiefKey } from "@/modules/ai-team/lib/veille-domains";
@@ -108,6 +109,8 @@ export const teamPort = (payload: Payload) => {
       overrideAccess: true,
     });
     if (same.docs[0]) return same.docs[0].id as number | string;
+    // Le plafond de la semaine (2 tâches par bureau, 12/12/2026) : le moteur publicitaire parle pour le bureau de Mark.
+    if ((await slotsLeft(payload, "sea", new Date())) <= 0) return { refus: quotaFullReason("sea") };
     const doc = await payload.create({
       collection: "ai-team-requests",
       data: { member: member.id, kind: r.kind, status: "ouverte", title: r.title, why: member.via ? `Soulevé par ${member.via} : ${r.why}` : r.why, url: r.url, steps: r.steps, question: r.question, run: origin.run, campaign: origin.campaign, origin: "agent" } as never,
