@@ -57,6 +57,8 @@ export type TrialInput = {
   extensions: number;
   satisfaction: number | null;
   steps: TrialStep[];
+  /** Les développements que ce client attend, avec leur colonne (« Export Excel — Besoin - lead en test »). */
+  needs?: string[];
 };
 export type TrialView = {
   id: string;
@@ -71,6 +73,8 @@ export type TrialView = {
   lastContactDays: number | null;
   overdue: string[];
   flags: string[];
+  /** Les développements que le client attend (Développement › « Demandé par »), avec leur colonne. */
+  needs: string[];
   priority: "A" | "B" | "C";
 };
 
@@ -141,6 +145,7 @@ export function analyzeTrials(trials: TrialInput[], lastContact: Map<string, num
           lastContactDays,
           overdue: overdue.slice(0, 6),
           flags,
+          needs: t.needs ?? [],
           priority: "C" as "A" | "B" | "C",
         },
         score: (t.amount || 100) * urgency,
@@ -171,13 +176,38 @@ const openRuns = (payload: Payload, journeyKey: string) =>
     .then((r) => r.docs as unknown as Raw[]);
 const iso = (v: unknown) => (v ? String(v) : null);
 
+/**
+ * Les développements que ces clients attendent (« Demandé par »), encore ouverts, avec leur colonne du Kanban : la
+ * colonne « Besoin - lead en test » (14/12/2026) y range ce qu'un lead en essai demande pour signer. Un statut qui
+ * clôt (Terminé, Non retenu) n'est pas un besoin en attente.
+ */
+async function trialNeeds(payload: Payload, clientIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!clientIds.length) return out;
+  const [devs, statuses] = await Promise.all([
+    payload.find({ collection: "developments", where: { opportunities: { in: clientIds } }, pagination: false, depth: 0, overrideAccess: true, select: { title: true, status: true, opportunities: true } as never }).then((r) => r.docs as unknown as Raw[]),
+    payload.find({ collection: "dev-statuses", pagination: false, depth: 0, overrideAccess: true, select: { name: true, roles: true } as never }).then((r) => r.docs as unknown as Raw[]),
+  ]);
+  const statusOf = new Map(statuses.map((st) => [String(st.id), st]));
+  for (const d of devs) {
+    const st = statusOf.get(String(idOf(d.status)));
+    if (Array.isArray(st?.roles) && (st.roles as string[]).includes("cloture")) continue;
+    const line = `${String(d.title ?? "Sans titre")} — ${String(st?.name ?? "sans colonne")}`;
+    for (const c of (Array.isArray(d.opportunities) ? d.opportunities : []).map((o) => String(idOf(o)))) {
+      if (clientIds.includes(c)) out.set(c, [...(out.get(c) ?? []), line]);
+    }
+  }
+  return out;
+}
+
 /** Les essais ouverts (la mise en production est à Malo) : leurs fiches et leurs derniers échanges, seulement pour elles. */
 export async function loadTrials(payload: Payload, now: Date): Promise<TrialView[]> {
   const runs = await openRuns(payload, PHASE_DE_TEST_KEY);
   const ids = [...new Set(runs.map((r) => String(idOf(r.client))))];
-  const [clients, contacts] = await Promise.all([
+  const [clients, contacts, needs] = await Promise.all([
     ids.length ? payload.find({ collection: "partner-clients", where: { id: { in: ids } }, pagination: false, depth: 0, overrideAccess: true, draft: true, select: { companyName: true, caPaye: true, caBrut: true } as never }).then((r) => r.docs as unknown as Raw[]) : [],
     lastContacts(payload, ids, now, 120),
+    trialNeeds(payload, ids).catch(() => new Map<string, string[]>()),
   ]);
   const byId = new Map(clients.map((c) => [String(c.id), c]));
   return analyzeTrials(
@@ -198,6 +228,7 @@ export async function loadTrials(payload: Payload, now: Date): Promise<TrialView
         extensions: Array.isArray(r.extensions) ? r.extensions.length : 0,
         satisfaction: typeof r.satisfaction === "number" ? r.satisfaction : null,
         steps: (Array.isArray(r.steps) ? r.steps : []) as TrialStep[],
+        needs: needs.get(client) ?? [],
       };
     }),
     contacts,
@@ -215,6 +246,7 @@ const TRIALS_SYSTEM = (name: string) =>
     "- Avant la fin : caler le bilan, préparer ce qui a été fait, ce qui reste, la proposition — et demander clairement la décision. Après la fin sans décision : un appel, pas un e-mail de plus.",
     "- Une prolongation se fait pour un objectif précis et une nouvelle date, jamais par défaut ; une deuxième prolongation est un signal d'indécision : nomme la vraie peur (adoption par les équipes, reprise des données, temps) et réponds-y.",
     "- Au téléphone d'abord pour un gérant du BTP ; l'e-mail pour laisser une trace. Lis le dernier échange : ne propose pas ce qui vient d'être fait.",
+    "- `needs` : les développements que le client attend pour signer, avec leur colonne (« Besoin - lead en test » = demandé, pas encore lancé ; « En développement », « En test » = en cours). Un besoin lancé ou livré est un argument : dis-le au client. Ne promets jamais une date que les données ne donnent pas. Un besoin bloquant encore en attente : signale-le à Jordan dans ta synthèse.",
     "- Pour chaque geste : un titre court qui dit QUOI et QUI (« Caler le bilan avec Dupont BTP : fin d'essai jeudi »), pourquoi (les faits), 2 à 4 étapes, et le MESSAGE prêt à envoyer ou le script d'appel, en français simple, vouvoiement, signé par la direction.",
     PLANNED_RULE,
     NO_LEGWORK,

@@ -145,10 +145,11 @@ export const DEV_STATUS_SEED: DevStatusSeed[] = [
   { key: "qualification", name: "En qualification", color: "blue", phase: "entree", position: 20, roles: [], hint: "On fait préciser le besoin au demandeur." },
 
   // ── Étude ────────────────────────────────────────────────────────────────
-  // Un bug non reproduit n'est pas « en développement » : le distinguer, c'est
-  // voir combien de signalements attendent un diagnostic.
-  { key: "investigation", name: "En investigation", color: "indigo", phase: "etude", position: 40, roles: [], hint: "Bug : reproduire et diagnostiquer avant de corriger." },
-  { key: "attente-validation", name: "En attente de validation", color: "purple", phase: "etude", position: 60, roles: [], hint: "La décision appartient à TIM ou au client." },
+  // « En investigation » retirée le 14/12/2026 : ses développements sont revenus en qualification.
+  { key: "attente-validation", name: "En attente de développement", color: "purple", phase: "etude", position: 40, roles: [], hint: "La décision appartient à TIM ou au client." },
+  // Ce qu'un lead en essai demande pour signer (14/12/2026) : Jade le lit sur chaque essai.
+  { key: "besoin-lead-en-test", name: "Besoin - lead en test", color: "rose", phase: "etude", position: 50, roles: [], hint: "Ce que demandent les leads en phase de test, pour les signer plus facilement." },
+  { key: "bug", name: "Bug", color: "red", phase: "etude", position: 60, roles: [] },
 
   // ── Réalisation ──────────────────────────────────────────────────────────
   { key: "en-cours", name: "En développement", color: "amber", phase: "realisation", position: 80, roles: ["demarre"] },
