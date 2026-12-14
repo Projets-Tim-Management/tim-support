@@ -86,6 +86,17 @@ export type MonthRow = {
 };
 
 /** Un client signé sur la carte : son point, et de quoi lire l'infobulle. */
+/** Un client signé absent de la carte, et pourquoi. */
+export type Unplaced = { id: number | string; name: string; reason: string; href: string };
+
+/** Pourquoi une adresse ne donne pas de point. Pure. */
+export function unplacedReason(address: unknown): string {
+  const a = typeof address === "string" ? address.trim() : "";
+  if (!a) return "adresse de facturation absente";
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return "un e-mail à la place de l'adresse";
+  return "adresse introuvable";
+}
+
 export type Place = {
   id: number | string;
   name: string;
@@ -112,7 +123,7 @@ export type HomeData = {
   months: MonthRow[];
   /** Les clients signés géolocalisés — et combien ne le sont pas (sans adresse ou adresse inconnue). */
   places: Place[];
-  unplaced: number;
+  unplaced: Unplaced[];
 };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -272,6 +283,7 @@ export async function getHomeData(
           resiliationDate: true,
           history: true,
           geo: true,
+          billingAddress: true,
           totalLicences: true,
         },
       })
@@ -441,5 +453,16 @@ export async function getHomeData(
       };
     });
 
-  return { now, agenda, tests, figures, months: monthlyRows(fiches, now), places, unplaced: signes.length - places.length };
+  // Les clients signés sans point : nommés, avec la raison, pour qu'on aille compléter leur adresse.
+  const unplaced: Unplaced[] = signes
+    .filter((c) => !(typeof c.geo?.lat === "number" && typeof c.geo?.lng === "number"))
+    .map((c) => ({
+      id: c.id,
+      name: c.companyName ?? "Client",
+      reason: unplacedReason(c.billingAddress),
+      href: `${adminRoute}/collections/partner-clients/${c.id}`,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+
+  return { now, agenda, tests, figures, months: monthlyRows(fiches, now), places, unplaced };
 }

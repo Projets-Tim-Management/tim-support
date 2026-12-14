@@ -1565,7 +1565,20 @@
   border-top: 1px solid var(--home-border);
   font-size: 0.8rem;
   color: var(--tim-muted);
+  p { margin: 0; }
 }
+/* Les clients hors de la carte : un par ligne, avec le lien vers leur fiche. */
+.home-map__missing {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  strong { color: var(--tim-foreground); font-weight: 700; }
+}
+.home-map__fix { flex: none; white-space: nowrap; font-weight: 700; color: var(--tim-primary); text-decoration: none; &:hover { text-decoration: underline; } }
 
 /* Le panneau : puces de filtre, liste des clients visibles, total. */
 .home-map__side {
