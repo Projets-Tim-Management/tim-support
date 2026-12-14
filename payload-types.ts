@@ -107,6 +107,7 @@ export interface Config {
     'ga4-sends': Ga4Send;
     'video-views': VideoView;
     'axonaut-invoices': AxonautInvoice;
+    forecasts: Forecast;
     'ad-campaigns': AdCampaign;
     'ad-creatives': AdCreative;
     'ad-accounts': AdAccount;
@@ -225,6 +226,7 @@ export interface Config {
     'ga4-sends': Ga4SendsSelect<false> | Ga4SendsSelect<true>;
     'video-views': VideoViewsSelect<false> | VideoViewsSelect<true>;
     'axonaut-invoices': AxonautInvoicesSelect<false> | AxonautInvoicesSelect<true>;
+    forecasts: ForecastsSelect<false> | ForecastsSelect<true>;
     'ad-campaigns': AdCampaignsSelect<false> | AdCampaignsSelect<true>;
     'ad-creatives': AdCreativesSelect<false> | AdCreativesSelect<true>;
     'ad-accounts': AdAccountsSelect<false> | AdAccountsSelect<true>;
@@ -3607,6 +3609,49 @@ export interface AxonautInvoice {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forecasts".
+ */
+export interface Forecast {
+  id: number;
+  name: string;
+  notes?: string | null;
+  horizon?: number | null;
+  trialProbability?: number | null;
+  openingCash?: number | null;
+  cashAlert?: number | null;
+  reference?: boolean | null;
+  lines?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  prospects?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Les campagnes : celles lues chez les régies (mises à jour chaque nuit, chiffres en lecture seule) et les brouillons préparés ici, avec leur brief.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5819,6 +5864,10 @@ export interface PayloadLockedDocument {
         value: number | AxonautInvoice;
       } | null)
     | ({
+        relationTo: 'forecasts';
+        value: number | Forecast;
+      } | null)
+    | ({
         relationTo: 'ad-campaigns';
         value: number | AdCampaign;
       } | null)
@@ -7617,6 +7666,24 @@ export interface AxonautInvoicesSelect<T extends boolean = true> {
   note?: T;
   lines?: T;
   sourceFile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forecasts_select".
+ */
+export interface ForecastsSelect<T extends boolean = true> {
+  name?: T;
+  notes?: T;
+  horizon?: T;
+  trialProbability?: T;
+  openingCash?: T;
+  cashAlert?: T;
+  reference?: T;
+  lines?: T;
+  prospects?: T;
+  summary?: T;
   updatedAt?: T;
   createdAt?: T;
 }

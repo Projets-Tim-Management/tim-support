@@ -191,6 +191,7 @@ import { default as default_3d3ef5df25d839adaa012f5485f12507 } from '../../../mo
 import { default as default_3908d81f48b7e7be5fc8566580e8ef6f } from '../../../modules/marketing/admin/MassEmailView'
 import { default as default_d8e7bbf9f25486534fff2dfe79658e80 } from '../../../modules/partner/admin/BillingCheckView'
 import { default as default_3fac943f745ba0ff2dbf26360a2df675 } from '../../../modules/analytics/admin/BillingView'
+import { default as default_fe6abf92e79e4665f7a9cd22b45b936d } from '../../../modules/analytics/admin/ForecastView'
 import { default as default_3125f72c9cf5e6cdd1ecf6cff4f3fd8c } from '../../../modules/analytics/admin/PipelineView'
 import { default as default_8e6317c196aa90c5c449f01aad526c7f } from '../../../modules/ads/admin/ValidationQueueView'
 import { default as default_1c3d467279591bbf05bba5b4228f8e57 } from '../../../modules/ads/admin/AdsDashboardView'
@@ -400,6 +401,7 @@ export const importMap = {
   "/modules/marketing/admin/MassEmailView#default": default_3908d81f48b7e7be5fc8566580e8ef6f,
   "/modules/partner/admin/BillingCheckView#default": default_d8e7bbf9f25486534fff2dfe79658e80,
   "/modules/analytics/admin/BillingView#default": default_3fac943f745ba0ff2dbf26360a2df675,
+  "/modules/analytics/admin/ForecastView#default": default_fe6abf92e79e4665f7a9cd22b45b936d,
   "/modules/analytics/admin/PipelineView#default": default_3125f72c9cf5e6cdd1ecf6cff4f3fd8c,
   "/modules/ads/admin/ValidationQueueView#default": default_8e6317c196aa90c5c449f01aad526c7f,
   "/modules/ads/admin/AdsDashboardView#default": default_1c3d467279591bbf05bba5b4228f8e57,

@@ -10,6 +10,7 @@ import type { Delta } from "@/modules/analytics/lib/growth";
 
 const ANALYTICS_PAGES = [
   { key: "facturation", label: "Facturation", href: "/admin/analyses/facturation" },
+  { key: "previsionnel", label: "Prévisionnel", href: "/admin/analyses/previsionnel" },
   { key: "pipeline", label: "Clients & pipeline", href: "/admin/analyses/pipeline" },
   { key: "acquisition", label: "Acquisition", href: "/admin/analyses/acquisition" },
   { key: "seo-geo", label: "SEO & GEO", href: "/admin/analyses/seo-geo" },

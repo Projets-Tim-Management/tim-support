@@ -197,7 +197,7 @@ const LIVE = new Set(["in_progress", "not_started", "pending"]);
  * 04/10/2026 — et c'est ce qu'on analyse ici. Sans abonnement, la fiche.
  * Null : pas gagné, ou aucune date — jamais facturé.
  */
-function billingStartOf(c: ClientDoc, check: ClientCheck | undefined): string | null {
+export function billingStartOf(c: ClientDoc, check: ClientCheck | undefined): string | null {
   if (c.clientStatus !== "actif") return null;
   const pl = check?.pennylane;
   if (pl?.subscriptionId && pl.start && LIVE.has(pl.status ?? "")) return pl.start;

@@ -2,6 +2,7 @@ import type { Payload } from "payload";
 
 import { BRIEF_SECTIONS, QUOTE_TAGS } from "@/modules/ai-team/lib/brief-sections";
 import { siteMilestonesBlock } from "@/modules/ai-team/lib/site-milestones";
+import { forecastBlock, type ForecastSummary } from "@/modules/analytics/lib/forecast";
 import { runWebModel, tagOf, type WebCall } from "@/modules/ai-team/lib/web-model";
 
 /**
@@ -64,6 +65,15 @@ const BLOCK_TTL_MS = 60_000;
 export const clearBriefCache = () => {
   blockCache = null;
 };
+/** Le scénario marqué « référence » dans Analyses › Prévisionnel, en quelques lignes ; vide sans référence ou en cas d'erreur. */
+async function referenceForecastBlock(payload: Payload): Promise<string> {
+  const doc = await payload
+    .find({ collection: "forecasts", where: { reference: { equals: true } }, limit: 1, depth: 0, overrideAccess: true, select: { name: true, summary: true, updatedAt: true } as never })
+    .then((r) => r.docs[0] as unknown as { name?: string; summary?: ForecastSummary | null; updatedAt?: string } | undefined)
+    .catch(() => undefined);
+  return doc ? forecastBlock(doc.name ?? null, doc.summary ?? null, doc.updatedAt ?? null) : "";
+}
+
 export function loadBriefBlock(payload: Payload): Promise<string> {
   if (blockCache && Date.now() - blockCache.at < BLOCK_TTL_MS) return blockCache.text;
   // Ne lève jamais : une fiche illisible donne un bloc vide (l'agent travaille sans).
@@ -72,7 +82,9 @@ export function loadBriefBlock(payload: Payload): Promise<string> {
     .then((doc) => briefBlock(briefText(doc as unknown as BriefDoc)))
     .catch(() => "")
     // Les repères datés du site (refonte du 11/12/2026…) partent avec la fiche, même quand elle est vide ou illisible.
-    .then((b) => b + siteMilestonesBlock(new Date()));
+    .then((b) => b + siteMilestonesBlock(new Date()))
+    // Le prévisionnel de référence de la direction (14/12/2026) : ses chiffres tels qu'enregistrés, sans recalcul.
+    .then(async (b) => b + (await referenceForecastBlock(payload)));
   blockCache = { at: Date.now(), text };
   return text;
 }

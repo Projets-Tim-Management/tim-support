@@ -190,6 +190,7 @@ export const NAV_LAYOUT: Record<string, NavItem[]> = {
    */
   Analyses: [
     { label: "Facturation", href: "/admin/analyses/facturation", adminOnly: true },
+    { label: "Prévisionnel", href: "/admin/analyses/previsionnel", adminOnly: true },
     { label: "Clients & pipeline", href: "/admin/analyses/pipeline", adminOnly: true },
     { label: "Acquisition", href: "/admin/analyses/acquisition", adminOnly: true },
     { label: "SEO & GEO", href: "/admin/analyses/seo-geo", adminOnly: true },
