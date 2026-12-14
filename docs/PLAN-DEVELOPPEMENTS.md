@@ -185,12 +185,12 @@ frontière entre « ça avance » et « ça n'avance plus ».
 | Phase | Colonnes en vigueur (jeu resserré par l'équipe le 08/09/2026, revu le 14/12/2026) | Couleur |
 |---|---|---|
 | **Entrée** | En qualification | bleu |
-| **Étude** | En attente de développement · Besoin - lead en test *(ce qu'un lead en essai demande pour signer)* · Bug | azur · cyan · rouge |
-| **Réalisation** | En développement · En test | turquoise · émeraude |
-| **Livraison** | À documenter · Terminé | jade · vert |
+| **Étude** | En attente de développement · Besoin - lead en test *(ce qu'un lead en essai demande pour signer)* · Bug | bleu · violet · rouge |
+| **Réalisation** | En développement · En test | cyan · turquoise |
+| **Livraison** | À documenter · Terminé | émeraude · vert |
 | **Hors flux** | En attente · Non retenu | ardoise · rouge |
 
-**Depuis le 14/12/2026, les couleurs forment un dégradé du bleu (En qualification) au vert (Terminé)**, dans l'ordre du flux ; seul « Bug » reste rouge, pour sauter aux yeux. Ce qui suit décrit l'ancien jeu.
+**Depuis le 14/12/2026, les couleurs forment un dégradé du bleu (En qualification) au vert (Terminé)**, en passant par le violet de « Besoin - lead en test » puis du cyan au vert pour la réalisation et la livraison ; seul « Bug » reste rouge, pour sauter aux yeux. Ce qui suit décrit l'ancien jeu.
 
 Les couleurs suivent la température du flux : **froid** tant qu'on réfléchit
 (bleu, indigo, violet), **chaud** quand on travaille (ambre), **turquoise puis
