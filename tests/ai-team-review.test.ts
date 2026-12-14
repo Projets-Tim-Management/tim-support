@@ -79,18 +79,17 @@ describe("ce que la revue produit", () => {
   it("dépose les recommandations dans « Mes tâches » et la synthèse dans la conversation", async () => {
     const { payload, created, updated } = fakePayload();
     const r = await runWeeklyReview(payload, { now: MONDAY_11H, model: model(), scorecard });
-    expect(r).toEqual({ status: "faite", created: 3, judged: 0 });
+    // Le plafond de « Mes tâches » (2 par bureau et par semaine, 12/12/2026) : la 3e recommandation ne part pas.
+    expect(r).toEqual({ status: "faite", created: 2, judged: 0 });
     const requests = created.filter((c) => c.collection === "ai-team-requests").map((c) => c.data);
     // Chaque recommandation est suivie : son origine, son canal, et les chiffres du moment (l'« avant »).
     expect(requests[1]).toMatchObject({ origin: "revue", channel: "google", baseline: { fiche: [] } });
-    expect(requests.map((x) => x.kind)).toEqual(["question", "a-faire", "a-faire"]);
+    expect(requests.map((x) => x.kind)).toEqual(["question", "a-faire"]);
     expect(requests[1]).toMatchObject({ url: "https://ads.google.com/aw/keywords/negative", why: "Google Ads — 11 clics sans démo sur « logiciel gratuit »." });
-    // Un lien hors liste ne passe pas : la recommandation part sans lien.
-    expect(requests[2].url).toBeNull();
     const last = String(updated.at(-1)!.text);
     expect(last).toMatch(/^📅 Revue du lundi — semaine du 16 novembre/);
     expect(last).toContain("Google Ads qualifie 4 leads sur 10");
-    expect(last).toContain("3 recommandations vous attendent dans « Mes tâches »");
+    expect(last).toContain("2 recommandations vous attendent dans « Mes tâches »");
   });
 
   it("dit pourquoi elle n'a pas pu se faire quand le budget IA est atteint", async () => {
@@ -142,5 +141,7 @@ describe("une recommandation devient une demande vérifiée", () => {
   it("préfixe le canal, garde un lien sûr, écarte une recommandation incomplète", () => {
     expect(recoToRequest(output.recommandations[0])).toMatchObject({ kind: "question", why: "Tous canaux — 120 € par lead qualifié contre 260 €." });
     expect(recoToRequest({ ...output.recommandations[1], etapes: [] })).toBeNull();
+    // Un lien hors liste ne passe pas : la recommandation part sans lien.
+    expect(recoToRequest(output.recommandations[2])?.url).toBeNull();
   });
 });

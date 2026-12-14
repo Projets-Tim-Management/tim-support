@@ -253,8 +253,8 @@ export interface SuiviPort {
  */
 export type TeamPort = {
   paused: (role: string) => Promise<string | null>;
-  /** Dépose une demande à la direction au nom du chef qui incarne ce rôle ; rend son identifiant. */
-  ask?: (role: string, request: import("@/modules/ai-team/lib/requests").RequestInput, origin: { run: Id; campaign: Id }) => Promise<Id>;
+  /** Dépose une demande à la direction au nom du chef qui incarne ce rôle ; rend son identifiant, ou un refus (plafond de la semaine). */
+  ask?: (role: string, request: import("@/modules/ai-team/lib/requests").RequestInput, origin: { run: Id; campaign: Id }) => Promise<Id | { refus: string }>;
   /** Les demandes de ce chef closes depuis 30 jours : ce que la direction a fait ou répondu. */
   answers?: (role: string) => Promise<{ titre: string; forme: string; etat: string; reponse: string | null; le: string | null }[]>;
   /** Les consignes en cours que son chef a données au membre qui incarne ce rôle (son carnet) — jointes à sa consigne. */

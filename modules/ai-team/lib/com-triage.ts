@@ -20,20 +20,21 @@ import { NO_LEGWORK } from "@/modules/ai-team/lib/requests";
  *
  * Nathan (pipeline), Jade (essais) et Malo (clients) remettent leurs gestes à Jordan. Chaque jour ouvré, une fois leurs
  * points faits, il en garde AU PLUS 3 pour la direction — les plus rentables, fusionnés quand deux portent sur la
- * même fiche — et les dépose à son nom (« idée de Malo »), en écartant le reste avec sa raison. La direction n'a
- * jamais plus de 5 demandes de Jordan ouvertes à la fois. L'urgent (lead sans réponse, essai fini sans décision,
+ * même fiche — et les dépose à son nom (« idée de Malo »), en écartant le reste avec sa raison. L'urgent (lead sans réponse, essai fini sans décision,
  * résiliation annoncée) ne l'attend pas : l'agent le dépose lui-même (lib/pipeline-agent).
  *
  * Les demandes que les agents avaient déposées eux-mêmes avant ce tri (hors urgentes) passent aussi par lui : gardées
  * ou écartées, elles sont retirées de « Mes tâches » avec un mot.
+ *
+ * Depuis le 12/12/2026 (« toute la partie commerciale, je la fais de base ») : ce qu'il garde est posé comme TÂCHE
+ * SUR LA FICHE du CRM (lib/crm-handoff), plus dans « Mes tâches » — au plus 3 par jour, une fiche qui a déjà une tâche
+ * ouverte n'en reçoit pas. Ses 2 tâches de la semaine dans « Mes tâches » viennent de sa revue du lundi.
  */
 
 const MODEL = "claude-sonnet-5-5" as const;
 export const TRIAGE_MARK = "🗂️ Tri du jour";
 const HOUR = 9;
 const MAX_PICK = 3;
-/** Au plus tant de demandes de Jordan ouvertes chez la direction. */
-export const MAX_OPEN = 5;
 const INTERRUPTED = "⏳ Tri du jour interrompu (temps dépassé) : je le relance.";
 const SUBS: Record<string, string> = { "com-pipeline": "Nathan", "com-essais": "Jade", "com-clients": "Malo" };
 
@@ -68,7 +69,7 @@ export function parseTriage(text: string, known: Set<string>, max: number): { su
 
 const SYSTEM = (name: string) =>
   [
-    `Tu es ${name}, directeur commercial & revenu de TIM Management (logiciel de gestion pour les entreprises du BTP, vendu en France par abonnement). C'est ton tri du jour : Nathan (pipeline), Jade (essais) et Malo (clients) t'ont remis leurs gestes ; la direction n'en verra que ce que tu gardes.`,
+    `Tu es ${name}, directeur commercial & revenu de TIM Management (logiciel de gestion pour les entreprises du BTP, vendu en France par abonnement). C'est ton tri du jour : Nathan (pipeline), Jade (essais) et Malo (clients) t'ont remis leurs gestes ; la direction n'en verra que ce que tu gardes, posé comme tâche sur la fiche du client dans le CRM (là où elle fait le commercial) — sois donc précis : qui appeler, pourquoi maintenant, quoi dire.`,
     "Garde ce qui rapporte le plus de MRR ou en évite la perte, cette semaine : une affaire proche de la signature, un essai qui se joue, un client qui pèse et qui va mal. Écarte le reste en une phrase (déjà en cours, trop tôt, peu d'enjeu, doublon, pas assez de faits).",
     "Deux gestes sur la même fiche : fusionne-les en une seule tâche. Reprends les étapes et le message de l'agent tels quels s'ils sont bons, corrige-les sinon. Dis de qui vient l'idée dans « pourquoi ».",
     PLANNED_RULE,
@@ -144,15 +145,16 @@ export async function runComTriage(payload: Payload, opts: { now?: Date; force?:
     // Une fiche qui a déjà une tâche à venir non plus : le rapport de l'agent peut dater d'avant.
     const planned = await plannedTasks(payload, all.flatMap((c) => clientIdOfUrl(c.url) ?? []), now).catch(() => new Map());
     const candidates = all.filter((c) => (c.request || !taken.has(c.url)) && !planned.has(clientIdOfUrl(c.url) ?? ""));
-    const slots = Math.max(0, Math.min(MAX_PICK, MAX_OPEN - open.length));
+    // Les tâches gardées vont sur les fiches du CRM : la liste « Mes tâches » ne se remplit plus ici.
+    const slots = MAX_PICK;
     if (!candidates.length || !slots) {
-      await finish(`${mark}\n\n${!candidates.length ? "Rien à trier aujourd'hui : l'équipe n'a rien proposé de nouveau." : `Votre liste est pleine (${open.length} demandes de ma part en attente) : je n'ajoute rien avant que vous en traitiez une.`}`);
+      await finish(`${mark}\n\n${!candidates.length ? "Rien à trier aujourd'hui : l'équipe n'a rien proposé de nouveau." : "Rien à poser aujourd'hui."}`);
       return { status: "faite", filed: 0 };
     }
     const run = await runWebModel(payload, {
       model: MODEL,
       system: SYSTEM(chief.name) + brief + consignesBlock(consignes),
-      user: `<donnees>\n${JSON.stringify({ aujourdhui: parisDay(now), placesLibresChezLaDirection: slots, propositions: candidates.map(({ url: _u, request: _r, ...c }) => (void _u, void _r, c)) }).replace(/<\/?donnees>/g, "")}\n</donnees>\n\nFais ton tri : au plus ${slots} tâche${slots > 1 ? "s" : ""} pour la direction.`,
+      user: `<donnees>\n${JSON.stringify({ aujourdhui: parisDay(now), tachesCrmAuPlus: slots, propositions: candidates.map(({ url: _u, request: _r, ...c }) => (void _u, void _r, c)) }).replace(/<\/?donnees>/g, "")}\n</donnees>\n\nFais ton tri : au plus ${slots} tâche${slots > 1 ? "s" : ""} pour la direction.`,
       kind: "commercial",
       detail: `tri du jour (${chief.name})`,
       now,
@@ -189,7 +191,7 @@ export async function runComTriage(payload: Payload, opts: { now?: Date; force?:
         ),
     );
     const droppedCount = candidates.length - kept.size;
-    await finish(`${mark}\n\n${out.summary}\n\n✅ ${picks.length} tâche${picks.length > 1 ? "s" : ""} pour vous dans « Mes tâches »${droppedCount ? ` · ${droppedCount} proposition${droppedCount > 1 ? "s" : ""} écartée${droppedCount > 1 ? "s" : ""}` : ""}.`, run.costEur);
+    await finish(`${mark}\n\n${out.summary}\n\n✅ ${picks.length} tâche${picks.length > 1 ? "s" : ""} posée${picks.length > 1 ? "s" : ""} sur les fiches du CRM (sauf fiche qui en avait déjà une)${droppedCount ? ` · ${droppedCount} proposition${droppedCount > 1 ? "s" : ""} écartée${droppedCount > 1 ? "s" : ""}` : ""}.`, run.costEur);
     return { status: "faite", filed: picks.length, costEur: run.costEur };
   } catch (e) {
     const why = e instanceof WebRunError || e instanceof Error ? e.message : "un incident technique";

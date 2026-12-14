@@ -14,6 +14,7 @@ import { parisNow, periodKey } from "@/modules/ads/agent/followup";
 import { tagOf, type WebCall } from "@/modules/ai-team/lib/web-model";
 import { memberByKey } from "@/modules/ai-team/lib/shared-data";
 import { CLIENT_STATUSES } from "@/modules/partner/lib/clientStatus";
+import { handOffToCrm } from "@/modules/ai-team/lib/crm-handoff";
 import { clientIdOfUrl, nextPlanned, PLANNED_RULE, plannedTasks } from "@/modules/ai-team/lib/planned";
 import { NO_LEGWORK } from "@/modules/ai-team/lib/requests";
 import { isLocalSource } from "@/modules/ai-team/lib/tidy";
@@ -449,7 +450,7 @@ const REFILE_AFTER_MS = 7 * DAY;
  * lecture des demandes existantes ; un geste qui échoue n'empêche pas les autres.
  */
 export async function fileActions(payload: Payload, memberKey: string, findings: PipelineAction[], links: Map<string, string>, now: Date) {
-  const member = await memberByKey<Raw>(payload, memberKey, { id: true });
+  const member = await memberByKey<Raw>(payload, memberKey, { id: true, name: true });
   if (!member) return;
   const items = findings.flatMap((f) => (links.has(f.client) ? [{ f, url: links.get(f.client)! }] : []));
   const existing = await payload.find({
@@ -466,6 +467,14 @@ export async function fileActions(payload: Payload, memberKey: string, findings:
   for (const { f, url } of items) {
     if (taken.has(url) || planned.has(clientIdOfUrl(url) ?? "")) continue;
     taken.add(url);
+    // Le commercial au cas par cas va sur la fiche du CRM (12/12/2026) ; seul le lead sans réponse reste une alerte
+    // dans « Mes tâches », hors plafond.
+    if (!isLeadAlert(memberKey, f.title)) {
+      await handOffToCrm(payload, { url, title: f.title, why: f.why, steps: f.steps, message: f.message, urgent: f.title.startsWith("🔴 Urgent") || f.priority === "A", from: String(member.name ?? "l'équipe commerciale") }, now)
+        .then((r) => r === "sans-fiche" && payload.logger.info(`[équipe IA] « ${f.title} » : pas de fiche client, rien n'est posé.`))
+        .catch((e) => payload.logger.warn(`[équipe IA] tâche CRM « ${f.title} » : ${e instanceof Error ? e.message : String(e)}`));
+      continue;
+    }
     await payload
       .create({
         collection: "ai-team-requests",
@@ -475,6 +484,9 @@ export async function fileActions(payload: Payload, memberKey: string, findings:
       .catch((e) => payload.logger.warn(`[équipe IA] tâche « ${f.title} » : ${e instanceof Error ? e.message : String(e)}`));
   }
 }
+
+/** Ce qui reste dans « Mes tâches » : le lead sans réponse, relevé par Nathan. Le reste du commercial va au CRM. Pure (testée). */
+export const isLeadAlert = (memberKey: string, title: string) => memberKey === PIPELINE_KEY && title.startsWith("🔴 Urgent");
 
 /** Le geste urgent d'un lead resté sans réponse plus d'une heure ouvrée. Pur (testé). */
 export function urgentLeadActions(leads: LeadView[]): PipelineAction[] {

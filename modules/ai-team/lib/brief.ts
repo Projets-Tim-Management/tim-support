@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 
 import { BRIEF_SECTIONS, QUOTE_TAGS } from "@/modules/ai-team/lib/brief-sections";
+import { siteMilestonesBlock } from "@/modules/ai-team/lib/site-milestones";
 import { runWebModel, tagOf, type WebCall } from "@/modules/ai-team/lib/web-model";
 
 /**
@@ -69,7 +70,9 @@ export function loadBriefBlock(payload: Payload): Promise<string> {
   const text = Promise.resolve()
     .then(() => payload.findGlobal({ slug: "ai-team-brief" as never, depth: 0, overrideAccess: true, select: { ...Object.fromEntries(BRIEF_SECTIONS.map((s) => [s.key, true])), quotes: true } as never }))
     .then((doc) => briefBlock(briefText(doc as unknown as BriefDoc)))
-    .catch(() => "");
+    .catch(() => "")
+    // Les repères datés du site (refonte du 11/12/2026…) partent avec la fiche, même quand elle est vide ou illisible.
+    .then((b) => b + siteMilestonesBlock(new Date()));
   blockCache = { at: Date.now(), text };
   return text;
 }

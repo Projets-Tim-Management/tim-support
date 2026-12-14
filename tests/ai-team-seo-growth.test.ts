@@ -43,8 +43,10 @@ describe("les verdicts de Sergey", () => {
 
   it("un objectif dit de quel agent il reprend l'action (une clé de l'équipe, sinon personne)", () => {
     const obj = (proposePar: string) => `{"titre":"Refaire la page","etapes":[{"texte":"x","minutes":30}],"proposePar":"${proposePar}","echeance":"2026-11-16"}`;
-    const text = `<synthese>ok</synthese><objectifs>[${obj("seo-contenu")},${obj("sea-meta")},${obj("chef-seo")}]</objectifs>`;
-    expect(parseSeoWeekly(text, 300, ["2026-11-16"])!.objectives.map((o) => o.proposedBy)).toEqual(["seo-contenu", null, null]);
+    const text = `<synthese>ok</synthese><objectifs>[${obj("seo-contenu")},${obj("sea-meta")}]</objectifs>`;
+    expect(parseSeoWeekly(text, 300, ["2026-11-16"])!.objectives.map((o) => o.proposedBy)).toEqual(["seo-contenu", null]);
+    const chief = `<synthese>ok</synthese><objectifs>[${obj("chef-seo")}]</objectifs>`;
+    expect(parseSeoWeekly(chief, 300, ["2026-11-16"])!.objectives.map((o) => o.proposedBy)).toEqual([null]);
   });
 });
 

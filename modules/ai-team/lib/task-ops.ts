@@ -5,6 +5,8 @@ import { unbook, type BookedSlot } from "@/modules/ai-team/lib/agenda";
 import { DAY_MS } from "@/modules/ai-team/lib/format";
 import { DIRECTION_MARK } from "@/modules/ai-team/lib/notebook";
 import { clientIdOfUrl, plannedTasks } from "@/modules/ai-team/lib/planned";
+import { handOffToCrm } from "@/modules/ai-team/lib/crm-handoff";
+import { quotaFullReason, slotsLeft } from "@/modules/ai-team/lib/direction-quota";
 import { safeRequestUrl } from "@/modules/ai-team/lib/requests";
 import { stepsOf } from "@/modules/ai-team/lib/roadmap";
 import { OFFICES, teamOfKey, type TeamKey } from "@/modules/ai-team/lib/veille-domains";
@@ -42,6 +44,7 @@ export const TASKS_FORMAT = [
   "- Quand elle te demande de revoir tes tâches, te signale une erreur ou te transmet un compte rendu : relis TOUTES tes tâches ouvertes une par une à cette lumière, pas seulement celles qu'elle cite. Retire celles qui ne tiennent plus, corrige celles qui ont un fond juste, n'en ajoute que si elle le demande ou si la correction l'exige. Dans le doute sur un fait, remplace la tâche par une question fermée.",
   "- Reconnais ce qui est faux sans te justifier, en une ou deux phrases. Ne dis jamais « c'est retiré » ou « c'est modifié » sans le geste correspondant dans le bloc : sans lui, rien ne change.",
   "- Une simple question de sa part ne change aucune tâche : réponds, sans bloc.",
+  "- PLAFOND : ton bureau ne donne que 2 tâches par semaine à la direction (12/12/2026) ; le code refuse les suivantes. Une tâche que tu retires dans le même bloc libère sa place pour celle qui la remplace. Une action sur un client ou un prospect précis (bureau commercial) va sur sa fiche du CRM : donne le lien de la fiche.",
   "Pour agir, termine ta réponse par ce bloc (rubriques sans objet omises) :",
   '<taches>{"retirer":[{"id":"r15","raison":"…"}],"modifier":[{"id":"o10","raison":"ce qui change et pourquoi","titre":"…","pourquoi":"…","echeance":"AAAA-MM-JJ","etapes":[{"texte":"…","minutes":15,"prompt":"…"}]}],"ajouter":[{"titre":"…","pourquoi":"…","etapes":[{"texte":"…","minutes":15,"prompt":"…"}],"lien":"/admin/… ou vide"},{"titre":"…","pourquoi":"…","question":"une question fermée à la direction"}]}</taches>',
   "« modifier » : seulement les champs qui changent ; les étapes, elles, se donnent toutes.",
@@ -211,9 +214,25 @@ export async function applyTaskOps(payload: Payload, o: { me: AgentRef; ops: Tas
   const titles = new Set(o.tasks.map((t) => t.title.toLowerCase()));
   // Une fiche qui a une tâche à venir n'est pas ajoutée, même demandée par mégarde.
   const planned = await plannedTasks(payload, o.ops.add.flatMap((a) => clientIdOfUrl(a.url) ?? []), o.now).catch(() => new Map());
+  // Le plafond de la semaine (2 tâches par bureau, 12/12/2026). Une tâche retirée dans le même geste libère sa place
+  // pour celle qui la remplace (une correction) ; le commercial au cas par cas va sur la fiche du CRM, hors plafond.
+  const office = teamOfKey(o.me.key);
+  let room = o.ops.add.length ? (await slotsLeft(payload, office, o.now)) + o.ops.drop.length : 0;
   for (const a of o.ops.add) {
     if (titles.has(a.title.toLowerCase()) || planned.has(clientIdOfUrl(a.url) ?? "")) continue;
     titles.add(a.title.toLowerCase());
+    if (office === "com" && clientIdOfUrl(a.url)) {
+      await safe(`📇 Posée sur la fiche du CRM : ${quoted(a.title)}`, async () => {
+        const r = await handOffToCrm(payload, { url: a.url!, title: a.title, why: a.why, steps: a.steps.map((x) => x.text), from: o.me.name }, o.now);
+        if (r === "deja-prevue") throw new Error("la fiche a déjà une tâche ouverte");
+      });
+      continue;
+    }
+    if (room <= 0) {
+      lines.push(`⛔ Pas ajoutée : ${quoted(a.title)} — ${quotaFullReason(office)}`);
+      continue;
+    }
+    room -= 1;
     await safe(`➕ Ajoutée : ${quoted(a.title)}`, () =>
       payload.create({
         collection: "ai-team-requests",
