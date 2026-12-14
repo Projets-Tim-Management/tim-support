@@ -31,6 +31,13 @@ describe("classement des dépenses", () => {
     expect(classify("00004916505 15/01/26 INTERETS", [], []).poste).toBe("Banque & frais");
   });
 
+  it("« Virement interne » posé dans Pennylane : pas une dépense, quel que soit le libellé (14/12/2026)", () => {
+    expect(classify("Virement pour LC DEV - Credit Agricole", ["Virement interne"], [])).toEqual({ poste: "Virement entre nos comptes", kind: "ignore" });
+    expect(classify("X1946 GOOGLE ADS3358483794", ["Virement interne"], []).kind).toBe("ignore");
+    const [e] = classifyExpenses([tx("v", "2026-12-07", -1500, "Virement pour LC DEV - Credit Agricole", ["Virement interne"])]);
+    expect(expensesByMonth([e]).get("2026-12")).toBeUndefined();
+  });
+
   it("donne la priorité aux règles de TIM, puis à la catégorie Pennylane, sinon « À classer »", () => {
     expect(classify("X1946 GOOGLE ADS", [], [{ match: "google ads", poste: "Acquisition", kind: "depense" }]).poste).toBe("Acquisition");
     expect(classify("X1946 L ENTREPOT", ["Repas / Réception"], []).poste).toBe("Repas / Réception");
