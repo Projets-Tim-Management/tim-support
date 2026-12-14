@@ -49,6 +49,10 @@
   --tim-indigo:    #4338ca;  --tim-indigo-bg: #e6e7fc; /* démo programmée    */
   --tim-rose:      #9f1239;  --tim-rose-bg:   #fce7ef; /* perdue             */
   --tim-sky:       #0369a1;  --tim-sky-bg:    #e0f2fe; /* en signature       */
+  /* Le dégradé bleu → vert des colonnes du Kanban des développements (14/12/2026) : bleu, azur (sky), cyan, turquoise (teal), émeraude, jade, vert. */
+  --tim-cyan:      #0e7490;  --tim-cyan-bg:   #dff4f8;
+  --tim-emerald:   #047857;  --tim-emerald-bg: #ddf5ec;
+  --tim-jade:      #0f7a4f;  --tim-jade-bg:   #e0f4e8;
 
   /* Séries des graphiques : voir styles/_ui-colors.scss (la base des couleurs de données). */
   /* Chaleur d'un % de signature / potentiel (5 crans, du gris au rouge) :

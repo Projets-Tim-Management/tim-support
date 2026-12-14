@@ -1402,7 +1402,24 @@ export interface Development {
 export interface DevStatus {
   id: number;
   name: string;
-  color?: ('slate' | 'blue' | 'teal' | 'indigo' | 'purple' | 'green' | 'amber' | 'rose' | 'red' | 'gray') | null;
+  color?:
+    | (
+        | 'slate'
+        | 'blue'
+        | 'sky'
+        | 'cyan'
+        | 'teal'
+        | 'emerald'
+        | 'jade'
+        | 'indigo'
+        | 'purple'
+        | 'green'
+        | 'amber'
+        | 'rose'
+        | 'red'
+        | 'gray'
+      )
+    | null;
   /**
    * Le bandeau sous lequel la colonne se range dans le Kanban, et l'onglet qui la regroupe dans la liste.
    */

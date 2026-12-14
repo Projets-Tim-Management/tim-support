@@ -121,7 +121,12 @@ export function devMeta(field: string, value: string): { label: string; fg: stri
 export const PALETTE: DevOption[] = [
   { value: "slate", label: "Ardoise", color: "var(--tim-slate)", bg: "var(--tim-slate-bg)" },
   { value: "blue", label: "Bleu", color: "var(--tim-blue)", bg: "var(--tim-blue-bg)" },
+  // Du bleu au vert, dans l'ordre : le flux du Kanban se lit comme un dégradé (14/12/2026).
+  { value: "sky", label: "Azur", color: "var(--tim-sky)", bg: "var(--tim-sky-bg)" },
+  { value: "cyan", label: "Cyan", color: "var(--tim-cyan)", bg: "var(--tim-cyan-bg)" },
   { value: "teal", label: "Turquoise", color: "var(--tim-teal)", bg: "var(--tim-teal-bg)" },
+  { value: "emerald", label: "Émeraude", color: "var(--tim-emerald)", bg: "var(--tim-emerald-bg)" },
+  { value: "jade", label: "Jade", color: "var(--tim-jade)", bg: "var(--tim-jade-bg)" },
   { value: "indigo", label: "Indigo", color: "var(--tim-indigo)", bg: "var(--tim-indigo-bg)" },
   { value: "purple", label: "Violet", color: "var(--tim-purple)", bg: "var(--tim-purple-bg)" },
   { value: "green", label: "Vert", color: "var(--tim-green)", bg: "var(--tim-green-bg)" },
