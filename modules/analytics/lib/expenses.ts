@@ -145,7 +145,16 @@ const CATEGORY_POSTES: Record<string, string> = {
   "Matériels IT": IT,
 };
 
+/**
+ * Les catégories Pennylane qui disent « ce n'est pas une dépense » : posées à la main dans Pennylane, elles passent
+ * avant toute règle de libellé (« Virement interne », créée le 14/12/2026 : 1 500 € vers le compte LC DEV du 07/12
+ * étaient comptés en dépense).
+ */
+export const NOT_EXPENSE_CATEGORIES: Record<string, string> = { "Virement interne": "Virement entre nos comptes" };
+
 export function classify(label: string, categories: string[], custom: ExpenseRule[]): { poste: string; kind: ExpenseKind } {
+  const transfer = categories.find((c) => NOT_EXPENSE_CATEGORIES[c]);
+  if (transfer) return { poste: NOT_EXPENSE_CATEGORIES[transfer], kind: "ignore" };
   const l = label.toUpperCase();
   for (const r of [...custom, ...DEFAULT_EXPENSE_RULES]) {
     const m = r.match.trim().toUpperCase();

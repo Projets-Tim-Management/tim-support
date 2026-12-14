@@ -17,7 +17,7 @@ export const ROOT = "racine";
 /** Rattachement enregistré : id de la catégorie → id de sa parente, ou ROOT. */
 export type CategoryParents = Record<string, string>;
 
-/** L'arbre des sorties tel qu'il est posé dans Pennylane (capture du 04/11/2026), par libellé. */
+/** L'arbre des sorties tel qu'il est posé dans Pennylane (capture du 04/11/2026, « Virement interne » le 14/12/2026), par libellé. */
 export const DEFAULT_TREE: Record<string, string[]> = {
   Banque: ["Commissions", "Frais bancaires"],
   "Frais bancaires": ["Frais carte à l'étranger", "Tenue de compte", "Frais Pennylane / Swan"],
@@ -41,6 +41,8 @@ export const DEFAULT_TREE: Record<string, string[]> = {
   "Marketing & acquisition": ["Agence marketing", "Événements / Salons", "Publicité en ligne", "Relation Presse", "SEO & netlinking", "Réseaux", "Supports imprimés & goodies"],
   Salaires: ["Formations", "Mutuelle", "Prélèvement à la source", "Prévoyance / Retraite", "Salaires nets", "Tickets restau", "URSSAF"],
   "Sous-traitants": ["Achats de marchandise", "Prestations de service", "Sous-traitance générale"],
+  // Ajoutée dans Pennylane le 14/12/2026. Famille à part ; ses opérations ne sont pas des dépenses (expenses.ts).
+  "Virement interne": [],
 };
 
 /**

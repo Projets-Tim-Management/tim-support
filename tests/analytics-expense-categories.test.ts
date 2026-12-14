@@ -80,3 +80,11 @@ describe("catégories de dépenses Pennylane", () => {
     expect(rows.find((r) => r.id === NONE_ID)?.total).toBe(7);
   });
 });
+
+describe("« Virement interne » (ajoutée dans Pennylane le 14/12/2026)", () => {
+  it("est une famille à part, pas « à rattacher »", () => {
+    const nodes = resolveCategories([cat("366001729536", "Virement interne")]);
+    expect(nodes[0]).toMatchObject({ parentId: null, unattached: false });
+    expect(unattachedOf(nodes)).toEqual([]);
+  });
+});

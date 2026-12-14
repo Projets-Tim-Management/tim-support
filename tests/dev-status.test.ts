@@ -90,7 +90,8 @@ describe("cohérence des rôles du jeu livré", () => {
     }
     // Étudier n'est pas démarrer : on peut instruire une demande puis n'en rien
     // faire, et la date de démarrage doit rester vide.
-    expect(byKey("investigation")?.roles).toEqual([]);
+    expect(byKey("besoin-lead-en-test")?.roles).toEqual([]);
+    expect(byKey("bug")?.roles).toEqual([]);
     expect(byKey("attente-validation")?.roles).toEqual([]);
   });
 

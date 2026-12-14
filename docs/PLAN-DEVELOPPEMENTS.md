@@ -182,13 +182,15 @@ Les **phases** restent en code (`modules/dev/lib/devStatus.ts`) : elles ne sont 
 un réglage mais la structure de l'écran — cinq bandeaux, cinq onglets, et la
 frontière entre « ça avance » et « ça n'avance plus ».
 
-| Phase | Colonnes en vigueur (jeu resserré par l'équipe le 08/09/2026) | Couleur |
+| Phase | Colonnes en vigueur (jeu resserré par l'équipe le 08/09/2026, revu le 14/12/2026) | Couleur |
 |---|---|---|
 | **Entrée** | En qualification | bleu |
-| **Étude** | En investigation *(bug : reproduire, diagnostiquer)* · En attente de validation | indigo · violet |
-| **Réalisation** | En développement · En test | ambre · turquoise |
-| **Livraison** | En production · À documenter · Terminé | vert · rose · vert |
-| **Hors flux** | En attente · Non retenu · Abandonné · Doublon | ardoise · rouge · gris · gris |
+| **Étude** | En attente de développement · Besoin - lead en test *(ce qu'un lead en essai demande pour signer)* · Bug | bleu · violet · rouge |
+| **Réalisation** | En développement · En test | cyan · turquoise |
+| **Livraison** | À documenter · Terminé | émeraude · vert |
+| **Hors flux** | En attente · Non retenu | ardoise · rouge |
+
+**Depuis le 14/12/2026, les couleurs forment un dégradé du bleu (En qualification) au vert (Terminé)**, en passant par le violet de « Besoin - lead en test » puis du cyan au vert pour la réalisation et la livraison ; seul « Bug » reste rouge, pour sauter aux yeux. Ce qui suit décrit l'ancien jeu.
 
 Les couleurs suivent la température du flux : **froid** tant qu'on réfléchit
 (bleu, indigo, violet), **chaud** quand on travaille (ambre), **turquoise puis
@@ -204,9 +206,10 @@ chose à débloquer. La ranger avec les fins l'aurait fait disparaître des vues
 travail ; la laisser dans « Réalisation » aurait fait mentir le tableau.
 
 Deux colonnes méritent leur justification :
-- **En investigation** : un bug non reproduit n'est pas « en développement ». Le
-  distinguer, c'est voir d'un coup d'œil combien de signalements attendent un
-  diagnostic.
+- **Besoin - lead en test** (14/12/2026) : ce qu'un lead en phase de test demande
+  pour signer. Jade (essais) lit, sur chaque essai, les développements que le
+  client attend et leur colonne. « En investigation » a été retirée le même jour :
+  ses développements sont revenus en qualification.
 - **À documenter** : le pont vers le site support. Un dev livré mais non documenté
   est un dev que le client ne trouvera pas — cette colonne l'empêche de disparaître.
 

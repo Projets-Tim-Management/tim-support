@@ -140,18 +140,20 @@ export type DevStatusSeed = {
   hint?: string;
 };
 
+// Couleurs : un dégradé du bleu (entrée) au vert (terminé), le bug à part en rouge (14/12/2026).
 export const DEV_STATUS_SEED: DevStatusSeed[] = [
   // ── Entrée ───────────────────────────────────────────────────────────────
   { key: "qualification", name: "En qualification", color: "blue", phase: "entree", position: 20, roles: [], hint: "On fait préciser le besoin au demandeur." },
 
   // ── Étude ────────────────────────────────────────────────────────────────
-  // Un bug non reproduit n'est pas « en développement » : le distinguer, c'est
-  // voir combien de signalements attendent un diagnostic.
-  { key: "investigation", name: "En investigation", color: "indigo", phase: "etude", position: 40, roles: [], hint: "Bug : reproduire et diagnostiquer avant de corriger." },
-  { key: "attente-validation", name: "En attente de validation", color: "purple", phase: "etude", position: 60, roles: [], hint: "La décision appartient à TIM ou au client." },
+  // « En investigation » retirée le 14/12/2026 : ses développements sont revenus en qualification.
+  { key: "attente-validation", name: "En attente de développement", color: "blue", phase: "etude", position: 40, roles: [], hint: "La décision appartient à TIM ou au client." },
+  // Ce qu'un lead en essai demande pour signer (14/12/2026) : Jade le lit sur chaque essai.
+  { key: "besoin-lead-en-test", name: "Besoin - lead en test", color: "purple", phase: "etude", position: 50, roles: [], hint: "Ce que demandent les leads en phase de test, pour les signer plus facilement." },
+  { key: "bug", name: "Bug", color: "red", phase: "etude", position: 60, roles: [] },
 
   // ── Réalisation ──────────────────────────────────────────────────────────
-  { key: "en-cours", name: "En développement", color: "amber", phase: "realisation", position: 80, roles: ["demarre"] },
+  { key: "en-cours", name: "En développement", color: "cyan", phase: "realisation", position: 80, roles: ["demarre"] },
   { key: "en-test", name: "En test", color: "teal", phase: "realisation", position: 90, roles: ["demarre"], hint: "On vérifie que ça fait bien ce qui était demandé, avant de livrer." },
 
   // ── Livraison ────────────────────────────────────────────────────────────
@@ -159,7 +161,7 @@ export const DEV_STATUS_SEED: DevStatusSeed[] = [
   // Le pont vers le site support : un dev livré mais non documenté est un dev
   // que le client ne trouvera pas. Sa couleur tranche volontairement entre les
   // deux verts de la phase — c'est la colonne qu'on ne doit pas oublier.
-  { key: "a-documenter", name: "À documenter", color: "rose", phase: "livraison", position: 130, roles: ["demarre", "livre"], hint: "En production, mais la fiche du site support reste à écrire." },
+  { key: "a-documenter", name: "À documenter", color: "emerald", phase: "livraison", position: 130, roles: ["demarre", "livre"], hint: "En production, mais la fiche du site support reste à écrire." },
   { key: "termine", name: "Terminé", color: "green", phase: "livraison", position: 140, roles: ["demarre", "livre", "cloture", "annonce"], hint: "Livré et documenté. Les clients qui l'attendaient sont prévenus." },
 
   // ── Hors flux ────────────────────────────────────────────────────────────

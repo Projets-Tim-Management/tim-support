@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { regionOf } from "@/core/lib/regions";
 
 import { euros } from "./format";
-import type { Place } from "./data-home";
+import type { Place, Unplaced } from "./data-home";
 
 /**
  * Où sont les clients signés — une carte, un point par fiche, et de quoi
@@ -26,8 +26,8 @@ import type { Place } from "./data-home";
  * Les points viennent de la Base Adresse Nationale, ou de Nominatim hors de
  * France (voir core/lib/geocode.ts), posés quand l'adresse de facturation
  * d'une fiche change. Une fiche sans adresse — ou dont l'adresse est
- * introuvable — n'a pas de point ; on le dit sous la carte plutôt que de la
- * laisser disparaître en silence.
+ * introuvable — n'a pas de point ; elle est nommée sous la carte, avec la
+ * raison et un lien vers sa fiche pour compléter l'adresse (14/12/2026).
  */
 const FRANCE: [number, number] = [46.6, 2.4];
 /** Les tuiles OpenStreetMap : libres avec attribution, sans clé — pour un back-office à quelques comptes, c'est dans leur politique d'usage. */
@@ -60,7 +60,7 @@ const popupHtml = (p: Place) =>
 
 type Leaflet = typeof import("leaflet");
 
-export default function ClientMap({ places, unplaced }: { places: Place[]; unplaced: number }) {
+export default function ClientMap({ places, unplaced }: { places: Place[]; unplaced: Unplaced[] }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markers = useRef(new Map<string, import("leaflet").CircleMarker>());
@@ -324,10 +324,24 @@ export default function ClientMap({ places, unplaced }: { places: Place[]; unpla
           </footer>
         </aside>
 
-        {unplaced > 0 && (
-          <p className="home-map__note">
-            {unplaced} client{unplaced > 1 ? "s" : ""} signé{unplaced > 1 ? "s" : ""} sans point : adresse de facturation absente, ou introuvable.
-          </p>
+        {unplaced.length > 0 && (
+          <div className="home-map__note">
+            <p>
+              {unplaced.length} client{unplaced.length > 1 ? "s" : ""} signé{unplaced.length > 1 ? "s" : ""} hors de la carte : complétez l'adresse de facturation sur la fiche.
+            </p>
+            <ul className="home-map__missing">
+              {unplaced.map((u) => (
+                <li key={u.id}>
+                  <span>
+                    <strong>{u.name}</strong> · {u.reason}
+                  </span>
+                  <Link className="home-map__fix" href={u.href}>
+                    Compléter l&apos;adresse ›
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </section>

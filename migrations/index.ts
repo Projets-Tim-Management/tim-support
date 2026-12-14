@@ -239,6 +239,7 @@ import * as migration_20261202_074535_utilisateurs_tim from './20261202_074535_u
 import * as migration_20261202_100639_designs_email from './20261202_100639_designs_email';
 import * as migration_20261202_112417_campagnes_par_lots from './20261202_112417_campagnes_par_lots';
 import * as migration_20261214_143242_conversions_google_ads from './20261214_143242_conversions_google_ads';
+import * as migration_20261214_154514_nuances_degrade_kanban from './20261214_154514_nuances_degrade_kanban';
 
 export const migrations = [
   {
@@ -1444,6 +1445,11 @@ export const migrations = [
   {
     up: migration_20261214_143242_conversions_google_ads.up,
     down: migration_20261214_143242_conversions_google_ads.down,
-    name: '20261214_143242_conversions_google_ads'
+    name: '20261214_143242_conversions_google_ads',
+  },
+  {
+    up: migration_20261214_154514_nuances_degrade_kanban.up,
+    down: migration_20261214_154514_nuances_degrade_kanban.down,
+    name: '20261214_154514_nuances_degrade_kanban'
   },
 ];
