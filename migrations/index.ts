@@ -238,6 +238,7 @@ import * as migration_20261120_110224_image_fiches_metier from './20261120_11022
 import * as migration_20261202_074535_utilisateurs_tim from './20261202_074535_utilisateurs_tim';
 import * as migration_20261202_100639_designs_email from './20261202_100639_designs_email';
 import * as migration_20261202_112417_campagnes_par_lots from './20261202_112417_campagnes_par_lots';
+import * as migration_20261214_143242_conversions_google_ads from './20261214_143242_conversions_google_ads';
 
 export const migrations = [
   {
@@ -1438,6 +1439,11 @@ export const migrations = [
   {
     up: migration_20261202_112417_campagnes_par_lots.up,
     down: migration_20261202_112417_campagnes_par_lots.down,
-    name: '20261202_112417_campagnes_par_lots'
+    name: '20261202_112417_campagnes_par_lots',
+  },
+  {
+    up: migration_20261214_143242_conversions_google_ads.up,
+    down: migration_20261214_143242_conversions_google_ads.down,
+    name: '20261214_143242_conversions_google_ads'
   },
 ];

@@ -11,7 +11,8 @@ import { httpError } from "@/modules/analytics/lib/seo-cache";
  * seule » dans Google Ads) : le droit `adwords` du jeton n'écrit rien tant que
  * le compte n'a que la lecture.
  */
-const SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/adwords"].join(" ");
+// `datamanager` (14/12/2026) : l'envoi des leads qualifiés et signés à Google Ads (modules/ads/lib/google-conversions.ts).
+const SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/analytics.readonly", "https://www.googleapis.com/auth/adwords", "https://www.googleapis.com/auth/datamanager"].join(" ");
 
 type ServiceAccount = { client_email: string; private_key: string };
 

@@ -115,6 +115,7 @@ export interface Config {
     'ad-alerts': AdAlert;
     'ad-tests': AdTest;
     'ad-conversions': AdConversion;
+    'google-ads-conversions': GoogleAdsConversion;
     'ad-questions': AdQuestion;
     'ai-team-members': AiTeamMember;
     'ai-team-messages': AiTeamMessage;
@@ -232,6 +233,7 @@ export interface Config {
     'ad-alerts': AdAlertsSelect<false> | AdAlertsSelect<true>;
     'ad-tests': AdTestsSelect<false> | AdTestsSelect<true>;
     'ad-conversions': AdConversionsSelect<false> | AdConversionsSelect<true>;
+    'google-ads-conversions': GoogleAdsConversionsSelect<false> | GoogleAdsConversionsSelect<true>;
     'ad-questions': AdQuestionsSelect<false> | AdQuestionsSelect<true>;
     'ai-team-members': AiTeamMembersSelect<false> | AiTeamMembersSelect<true>;
     'ai-team-messages': AiTeamMessagesSelect<false> | AiTeamMessagesSelect<true>;
@@ -4411,6 +4413,25 @@ export interface AdConversion {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "google-ads-conversions".
+ */
+export interface GoogleAdsConversion {
+  id: number;
+  submission: number | FormSubmission;
+  step: 'qualified' | 'won';
+  transactionId: string;
+  conversionActionId?: string | null;
+  eventAt?: string | null;
+  value?: number | null;
+  consent?: boolean | null;
+  status: 'envoye' | 'ignore';
+  detail?: string | null;
+  sentAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-questions".
  */
 export interface AdQuestion {
@@ -5811,6 +5832,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ad-conversions';
         value: number | AdConversion;
+      } | null)
+    | ({
+        relationTo: 'google-ads-conversions';
+        value: number | GoogleAdsConversion;
       } | null)
     | ({
         relationTo: 'ad-questions';
@@ -7856,6 +7881,24 @@ export interface AdConversionsSelect<T extends boolean = true> {
   event?: T;
   eventId?: T;
   pixelId?: T;
+  status?: T;
+  detail?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "google-ads-conversions_select".
+ */
+export interface GoogleAdsConversionsSelect<T extends boolean = true> {
+  submission?: T;
+  step?: T;
+  transactionId?: T;
+  conversionActionId?: T;
+  eventAt?: T;
+  value?: T;
+  consent?: T;
   status?: T;
   detail?: T;
   sentAt?: T;
