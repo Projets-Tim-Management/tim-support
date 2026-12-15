@@ -41,6 +41,18 @@ export function averageCosts(expenses: Expense[], months: string[]): BaseCost[] 
     .sort((a, b) => b.monthly - a.monthly);
 }
 
+/**
+ * Le premier mois facturé d'un client gagné : le démarrage de son abonnement
+ * (ou sa date de contrat), avancé à sa première facture si elle arrive plus
+ * tôt — Amb-scop, facturé le 09/12/2026 à la main alors que son abonnement
+ * Pennylane ne démarre que le 04/01/2027, compte bien en décembre. Sans
+ * aucune date : le mois en cours. Pure.
+ */
+export function firstBilledMonth(start: string | null, invoiceDates: string[], from: string): string {
+  const months = [...(start ? [monthOf(start)] : []), ...invoiceDates.map(monthOf)].sort();
+  return months[0] ?? from;
+}
+
 export async function loadForecastBase(payload: Payload, now = new Date()): Promise<ForecastBase> {
   const from = monthOf(now);
   const window = Array.from({ length: COST_WINDOW_MONTHS }, (_, i) => addMonths(from, i - COST_WINDOW_MONTHS));
@@ -68,8 +80,9 @@ export async function loadForecastBase(payload: Payload, now = new Date()): Prom
     const id = String(c.id);
     const name = c.companyName ?? "Sans nom";
     if (c.clientStatus === "actif") {
-      const start = billingStartOf(c, checks.get(id));
-      clients.push({ id, name, mrr, start: start ? monthOf(start) : from, end: c.resiliationDate ? monthOf(c.resiliationDate) : null });
+      const check = checks.get(id);
+      const invoices = (check?.invoices ?? []).filter((i) => i.date && i.state !== "annulee").map((i) => i.date);
+      clients.push({ id, name, mrr, start: firstBilledMonth(billingStartOf(c, check), invoices, from), end: c.resiliationDate ? monthOf(c.resiliationDate) : null });
     } else if (c.clientStatus === "en-test") {
       const end = trialEnd.get(id) ?? null;
       // Facturé le mois qui suit la fin de l'essai ; sans date, le mois prochain.

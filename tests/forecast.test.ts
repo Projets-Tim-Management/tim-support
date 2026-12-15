@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { averageCosts, monthlyLicencesHT } from "@/modules/analytics/lib/forecast-load";
+import { averageCosts, firstBilledMonth, monthlyLicencesHT } from "@/modules/analytics/lib/forecast-load";
 import {
   addMonths,
   computeForecast,
@@ -162,6 +162,11 @@ describe("le point de départ", () => {
       ["2026-09", "2026-10", "2026-11"],
     );
     expect(costs).toEqual([{ poste: "Salaires", monthly: 1600 }]);
+  });
+  it("compte un client dès sa première facture, même avant le démarrage de son abonnement", () => {
+    expect(firstBilledMonth("2027-01-04", ["2026-12-09"], "2026-12")).toBe("2026-12");
+    expect(firstBilledMonth("2027-01-01", [], "2026-12")).toBe("2027-01");
+    expect(firstBilledMonth(null, [], "2026-12")).toBe("2026-12");
   });
   it("compte les licences d'une fiche, remise annuelle comprise", () => {
     expect(monthlyLicencesHT({ licences: null, billingPeriod: null })).toBe(0);
