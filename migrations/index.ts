@@ -241,6 +241,7 @@ import * as migration_20261202_112417_campagnes_par_lots from './20261202_112417
 import * as migration_20261214_143242_conversions_google_ads from './20261214_143242_conversions_google_ads';
 import * as migration_20261214_154514_nuances_degrade_kanban from './20261214_154514_nuances_degrade_kanban';
 import * as migration_20261214_184836_previsionnels from './20261214_184836_previsionnels';
+import * as migration_20261216_092244_relances_scenes from './20261216_092244_relances_scenes';
 
 export const migrations = [
   {
@@ -1456,6 +1457,11 @@ export const migrations = [
   {
     up: migration_20261214_184836_previsionnels.up,
     down: migration_20261214_184836_previsionnels.down,
-    name: '20261214_184836_previsionnels'
+    name: '20261214_184836_previsionnels',
+  },
+  {
+    up: migration_20261216_092244_relances_scenes.up,
+    down: migration_20261216_092244_relances_scenes.down,
+    name: '20261216_092244_relances_scenes'
   },
 ];

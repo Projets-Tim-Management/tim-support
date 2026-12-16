@@ -4,6 +4,7 @@ import { isSuppressed, unsubscribeHeaders, unsubscribeUrl } from "@/core/lib/ema
 import { besoinsOf, enrollInSequence } from "@/modules/marketing/lib/enroll";
 import type { SequenceDoc } from "@/modules/marketing/lib/sequences";
 import { buildSequenceEmail, type ThemeDoc } from "@/modules/marketing/lib/sequence-emails";
+import { nextMessageTitle } from "@/modules/marketing/lib/sequence-scenes";
 import { sequenceReplyTo } from "@/modules/marketing/lib/reply-routing";
 import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
 import { getDomainStatus, getSenders } from "@/modules/support/lib/brevo";
@@ -309,6 +310,8 @@ export async function sendDueSequenceMessages(
       closing: model?.signature,
       signatureHtml: renderSignature(sig),
       signatureText: signatureText(sig),
+      // L'ordre de CE prospect (un besoin coché a pu faire remonter un message).
+      nextTitle: nextMessageTitle(messages, due.key, model?.messages ?? []),
     });
     if (!mail) {
       // Thème absent, désactivé ou incomplet : on n'envoie pas un message amputé.

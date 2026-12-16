@@ -3302,9 +3302,25 @@ export interface Sequence {
         delayValue: number;
         delayUnit: 'jours' | 'semaines' | 'mois';
         /**
-         * « Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.
+         * « Scène » : une mise en page propre au thème choisi ci-dessous, avec les textes de ce message. « Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.
          */
-        style: 'marketing' | 'standard';
+        style: 'marketing' | 'scene' | 'standard';
+        /**
+         * Le visuel du message. Le titre, les paragraphes, la phrase qui reste et le bouton viennent des champs ci-dessous ; « Prochain e-mail : … » s'écrit tout seul d'après l'ordre d'envoi du prospect.
+         */
+        scene?:
+          | (
+              | 'planning'
+              | 'pointage'
+              | 'stock'
+              | 'messagerie'
+              | 'feuilles-heures'
+              | 'suivi-chantier'
+              | 'engins'
+              | 'documents'
+              | 'rentabilite'
+            )
+          | null;
         /**
          * Facultatif. C'est ce qui fait qu'un prospect venu pour le pointage lit d'abord le message sur le pointage.
          */
@@ -7341,6 +7357,7 @@ export interface SequencesSelect<T extends boolean = true> {
         delayValue?: T;
         delayUnit?: T;
         style?: T;
+        scene?: T;
         besoin?: T;
         title?: T;
         subject?: T;
