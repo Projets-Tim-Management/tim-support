@@ -1,14 +1,11 @@
 import { PARIS_TZ, dayKey } from "@/core/lib/dates";
-import {
-  BRAND,
-  FONT,
-  INK,
-  MUTED,
-  SITE_URL,
-  escape,
-  teamParagraph,
-  teamShell,
-} from "@/core/lib/email-template";
+import { SITE_URL, V2, escape, teamParagraph, teamShell } from "@/core/lib/email-template";
+
+// Charte V2 : le retard en rouge alerte (pas cliquable), le reste en nuit / ardoise.
+const BRAND = V2.alerteTexte;
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
 import { taskKindLabel } from "@/modules/partner/lib/activity";
 
 /**
@@ -161,7 +158,7 @@ const htmlLine = (t: DigestTask, color: string, withHour = true): string => {
 };
 
 const section = (title: string, count: number, color: string, rows: string): string =>
-  `<p style="margin:20px 0 6px;font-family:${FONT};font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${color};">${title} (${count})</p>
+  `<p style="margin:20px 0 6px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${color};">${title} (${count})</p>
    <table role="presentation" cellpadding="0" cellspacing="0" width="100%">${rows}</table>`;
 
 /**

@@ -1,4 +1,9 @@
-import { BRAND, BODY, FONT, plainShell } from "@/core/lib/email-template";
+import { V2, plainShell } from "@/core/lib/email-template";
+
+// Charte V2 : texte nuit, liens cobalt (ce qui se clique).
+const BRAND = V2.cobalt;
+const BODY = V2.nuit;
+const FONT = V2.font;
 import { inline } from "@/modules/marketing/lib/email-inline";
 import { appV2Path } from "@/modules/marketing/lib/app-v2";
 

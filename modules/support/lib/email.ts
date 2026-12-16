@@ -4,17 +4,12 @@
  * La charte visuelle est commune à tous les modules : voir
  * `core/lib/email-template`. Ici ne vivent que les messages propres aux tickets.
  */
-import {
-  FONT,
-  MUTED,
-  SITE_URL,
-  escape,
-  internalNotice,
-  paragraph,
-  refBox,
-  shell,
-} from "@/core/lib/email-template";
+import { SITE_URL, escape, internalNotice, paragraph, refBox, shell, V2 } from "@/core/lib/email-template";
 import { greeting } from "@/modules/support/lib/greeting";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const FONT = V2.font;
+const MUTED = V2.ardoise;
 
 // ─── Templates ───────────────────────────────────────────────────────────────
 

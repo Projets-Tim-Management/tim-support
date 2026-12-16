@@ -1,4 +1,4 @@
-import { COMPANY_ADDRESS, FONT, LOGO_URL, escape } from "@/core/lib/email-template";
+import { COMPANY_ADDRESS, LOGO_V2_URL, LOGO_V2_WHITE_URL, V2, escape } from "@/core/lib/email-template";
 import { inline, MD_LINK, safeUrl } from "@/modules/marketing/lib/email-inline";
 import { personalize } from "@/modules/marketing/lib/mass-email";
 
@@ -13,19 +13,20 @@ import { radiusPx, type Align, type Block, type Design, type RadiusKey, type The
  * part. Tout texte saisi est échappé avant d'être mis en forme.
  */
 
-const GREY = "#6b7080";
-const SOFT = "#a0a5b1";
-const LINE = "#eef0f4";
-const F = `font-family:${FONT};`;
+// Charte V2 (16/12/2026) : ardoise pour le secondaire, filet pour les traits, DM Sans.
+const GREY = V2.ardoise;
+const SOFT = V2.ardoise;
+const LINE = V2.filet;
+const F = `font-family:${V2.font};`;
 /** La mention légale du pied, la même que celle des autres e-mails du support (adresse réglable par variable d'environnement). */
 export const FOOTER_ADDRESS = `TIM Management · ${COMPANY_ADDRESS}`;
 
 const pill = (t: string, bg: string, fg: string, radius: string) =>
-  `<span style="display:inline-block;white-space:nowrap;padding:5px 10px;border-radius:${radius};background:${bg};${F}font-size:11px;font-weight:700;letter-spacing:0.01em;color:${fg};">${t}</span>`;
+  `<span style="display:inline-block;white-space:nowrap;padding:5px 10px;border-radius:${radius};background:${bg};${F}font-size:12px;font-weight:700;letter-spacing:0.02em;color:${fg};">${t}</span>`;
 
 const button = (label: string, url: string | null, bg: string, radius: string, align: Align = "left", outline = false) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" ${align === "center" ? 'align="center" style="margin:0 auto;"' : ""}><tr><td style="border-radius:${radius};${outline ? `border:2px solid ${bg};` : `background:${bg};`}">
-     <a href="${escape(url ?? "#")}" style="display:inline-block;padding:${outline ? "10px 18px" : "12px 20px"};${F}font-size:13px;font-weight:700;color:${outline ? bg : "#ffffff"};text-decoration:none;">${label} &nbsp;→</a>
+  `<table role="presentation" cellpadding="0" cellspacing="0" ${align === "center" ? 'align="center" style="margin:0 auto;"' : ""}><tr><td ${outline ? "" : `bgcolor="${bg}" `}style="border-radius:${radius};${outline ? `border:1px solid ${V2.filet};background:#ffffff;` : `background:${bg};`}">
+     <a href="${escape(url ?? "#")}" style="display:inline-block;padding:14px 20px;${F}font-size:15px;font-weight:600;line-height:1.2;color:${outline ? V2.nuit : "#ffffff"};text-decoration:none;">${label} &nbsp;→</a>
    </td></tr></table>`;
 
 /** L'espacement horizontal commun : les blocs « panneau » débordent un peu plus que le texte. */
@@ -56,15 +57,16 @@ export function renderBlock(block: Block, ctx: Ctx): string {
   switch (block.type) {
     case "header": {
       // « Le mien » : le logo propre à cet en-tête, sinon le logo de marque du style.
-      const logoSrc = block.logo === "custom" ? (safeUrl(block.logoUrl) ?? safeUrl(theme.logoUrl)) : block.logo === "tim" ? LOGO_URL : null;
-      const h = { small: 20, medium: 26, large: 36 }[block.logoSize];
+      const logoSrc = block.logo === "custom" ? (safeUrl(block.logoUrl) ?? safeUrl(theme.logoUrl)) : block.logo === "tim" ? LOGO_V2_URL : null;
+      // Le logo V2 porte le nom (3 × plus large que haut) : 168 px de large en « moyen », comme les autres e-mails.
+      const h = { small: 44, medium: 56, large: 68 }[block.logoSize];
       const logo = logoSrc ? `<img src="${escape(logoSrc)}" alt="Logo" height="${h}" style="display:${block.layout === "center" ? "inline-block" : "block"};height:${h}px;width:auto;border:0;">` : "";
       const photoSrc = safeUrl(block.photoUrl);
       const p = { small: 40, medium: 56, large: 80 }[block.photoSize];
       const photoWidth = block.photoShape === "round" ? p : Math.round(p * 1.6);
       const right =
         block.right === "text" && block.note.trim()
-          ? `<span style="${F}font-size:11px;font-weight:600;color:${SOFT};">${t(block.note)}</span>`
+          ? `<span style="${F}font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SOFT};">${t(block.note)}</span>`
           : block.right === "photo" && photoSrc
             ? `<img src="${escape(photoSrc)}" alt="" width="${photoWidth}" height="${p}" style="display:inline-block;width:${photoWidth}px;height:${p}px;object-fit:cover;border:0;border-radius:${block.photoShape === "round" ? "50%" : rad("image")};">`
             : block.right === "button" && block.buttonLabel.trim() && (safeUrl(block.buttonUrl) || editor)
@@ -88,10 +90,10 @@ export function renderBlock(block: Block, ctx: Ctx): string {
     case "hero": {
       const img = safeUrl(block.imageUrl);
       return `<div style="${pad(6, 8, 20)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${rad("panel")};background:${block.tint};border-collapse:separate;"><tr><td class="m-block m-hero" valign="middle" style="padding:32px 28px 28px;${ta(block.align)}">
-        ${block.pill.trim() ? pill(t(block.pill), "#ffffff", theme.accent, rad("pill")) : ""}
-        <h1 style="margin:${block.pill.trim() ? "16px" : "0"} 0 10px;${F}font-size:30px;line-height:1.1;letter-spacing:-0.025em;font-weight:800;color:${theme.dark};">${t(block.title)}</h1>
-        ${block.text.trim() ? `<p style="margin:0 0 20px;${F}font-size:14px;line-height:1.55;color:${GREY};">${t(block.text)}</p>` : ""}
-        ${cta(block.buttonLabel, block.buttonUrl, theme.dark, block.align)}
+        ${block.pill.trim() ? pill(t(block.pill), "#ffffff", V2.encreCobalt, rad("pill")) : ""}
+        <h1 style="margin:${block.pill.trim() ? "16px" : "0"} 0 10px;${F}font-size:30px;line-height:1.12;letter-spacing:-0.02em;font-weight:700;color:${theme.dark};">${t(block.title)}</h1>
+        ${block.text.trim() ? `<p style="margin:0 0 20px;${F}font-size:15px;line-height:1.55;color:${GREY};">${t(block.text)}</p>` : ""}
+        ${cta(block.buttonLabel, block.buttonUrl, theme.accent, block.align)}
         ${img && block.imagePosition !== "right" ? `<img src="${escape(img)}" alt="" width="496" style="display:block;width:100%;max-width:496px;height:auto;margin:24px ${block.align === "center" ? "auto" : "0"} 0;border:0;border-radius:${rad("image")};">` : ""}
       </td>
       ${img && block.imagePosition === "right" ? `<td class="m-block m-img" width="42%" valign="middle" style="padding:20px 20px 20px 0;"><img src="${escape(img)}" alt="" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:${rad("image")};"></td>` : ""}
@@ -100,13 +102,13 @@ export function renderBlock(block: Block, ctx: Ctx): string {
 
     case "heading":
       return `<div style="${pad(38, 8)}${ta(block.align)}">
-        ${block.eyebrow.trim() ? `<p style="margin:0 0 6px;${F}font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${theme.accent};">${t(block.eyebrow)}</p>` : ""}
-        <h2 style="margin:0;${F}font-size:20px;line-height:1.25;letter-spacing:-0.01em;font-weight:800;color:${theme.dark};">${t(block.title)}</h2>
+        ${block.eyebrow.trim() ? `<p style="margin:0 0 6px;${F}font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${V2.ardoise};">${t(block.eyebrow)}</p>` : ""}
+        <h2 style="margin:0;${F}font-size:21px;line-height:1.25;letter-spacing:-0.01em;font-weight:700;color:${theme.dark};">${t(block.title)}</h2>
       </div>`;
 
     case "text": {
-      const size = { small: "12.5px", normal: "14px", large: "16px" }[block.size];
-      return `<div style="${pad(18, 6)}${ta(block.align)}${F}font-size:${size};line-height:1.6;color:${block.size === "small" ? GREY : "#3d404a"};">${t(block.text)}</div>`;
+      const size = { small: "13px", normal: "15px", large: "16px" }[block.size];
+      return `<div style="${pad(18, 6)}${ta(block.align)}${F}font-size:${size};line-height:1.6;color:${block.size === "small" ? GREY : V2.nuit};">${t(block.text)}</div>`;
     }
 
     case "image": {
@@ -138,8 +140,8 @@ export function renderBlock(block: Block, ctx: Ctx): string {
             (x) => `<td class="m-col" width="${w}%" valign="top" style="padding:0 6px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${rad("tile")};background:${x.color};border-collapse:separate;"><tr><td style="padding:16px 14px;">
             <div style="font-size:20px;line-height:1;">${escape(x.icon)}</div>
-            <p style="margin:10px 0 3px;${F}font-size:13px;font-weight:800;color:${theme.dark};">${t(x.title)}</p>
-            <p style="margin:0;${F}font-size:12px;line-height:1.45;color:${GREY};">${t(x.text)}</p>
+            <p style="margin:10px 0 3px;${F}font-size:14px;font-weight:700;color:${theme.dark};">${t(x.title)}</p>
+            <p style="margin:0;${F}font-size:13px;line-height:1.45;color:${GREY};">${t(x.text)}</p>
           </td></tr></table>
         </td>`,
           )
@@ -178,7 +180,7 @@ export function renderBlock(block: Block, ctx: Ctx): string {
       const w = Math.floor(100 / Math.max(1, steps.length));
       const size = { small: 12, medium: 18, large: 26 }[block.numberSize];
       // La couleur choisie pour les numéros (vérifiée à la relecture du design), sinon l'accent du style.
-      const color = block.numberColor || theme.accent;
+      const color = block.numberColor || V2.etincelle;
       const label = (i: number) => (block.numberFormat === "plain" ? String(i + 1) : `0${i + 1}`);
       // Le numéro : texte coloré, pastille pleine ou cercle tracé — la pastille suit l'arrondi des pastilles.
       const number = (i: number) => {
@@ -204,23 +206,23 @@ export function renderBlock(block: Block, ctx: Ctx): string {
       const bubbleRadius = (mine: boolean) =>
         mine ? `${rad("bubble")} ${rad("bubble")} ${rad("bubble", 0.3)} ${rad("bubble")}` : `${rad("bubble")} ${rad("bubble")} ${rad("bubble")} ${rad("bubble", 0.3)}`;
       const bubble = (m: (typeof block.messages)[number]) => `<tr><td align="${m.mine ? "right" : "left"}" style="padding:4px 0;">
-          ${m.who.trim() && !m.mine ? `<div style="${F}font-size:10px;font-weight:700;color:${SOFT};margin:0 0 3px 4px;">${t(m.who)}</div>` : ""}
-          <table role="presentation" cellpadding="0" cellspacing="0" ${m.mine ? 'align="right"' : ""}><tr><td style="max-width:250px;padding:8px 12px;border-radius:${bubbleRadius(m.mine)};background:${m.mine ? theme.accent : "#f2f3f7"};${F}font-size:12.5px;line-height:1.45;color:${m.mine ? "#ffffff" : theme.dark};">
+          ${m.who.trim() && !m.mine ? `<div style="${F}font-size:12px;font-weight:700;color:${SOFT};margin:0 0 3px 4px;">${t(m.who)}</div>` : ""}
+          <table role="presentation" cellpadding="0" cellspacing="0" ${m.mine ? 'align="right"' : ""}><tr><td style="max-width:250px;padding:8px 12px;border-radius:${bubbleRadius(m.mine)};background:${m.mine ? theme.dark : V2.brume};${F}font-size:13px;line-height:1.45;color:${m.mine ? "#ffffff" : theme.dark};">
             ${t(m.text)}
-            ${m.file?.trim() ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr><td style="padding:6px 9px;border-radius:${rad("bubble", 0.6)};background:#ffffff;${F}font-size:11.5px;color:${theme.dark};">📄&nbsp; <strong>${escape(m.file)}</strong></td></tr></table>` : ""}
+            ${m.file?.trim() ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr><td style="padding:6px 9px;border-radius:${rad("bubble", 0.6)};background:#ffffff;${F}font-size:12px;color:${theme.dark};">📄&nbsp; <strong>${escape(m.file)}</strong></td></tr></table>` : ""}
           </td></tr></table>
         </td></tr>`;
       // « En train d'écrire » : une bulle grise à trois points (texte, pas d'animation : les messageries n'en jouent pas).
       const typing = block.typing
         ? `<tr><td align="left" style="padding:4px 0;">
-            ${block.typingWho.trim() ? `<div style="${F}font-size:10px;font-weight:700;color:${SOFT};margin:0 0 3px 4px;">${t(block.typingWho)}</div>` : ""}
-            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:6px 14px 8px;border-radius:${bubbleRadius(false)};background:#f2f3f7;${F}font-size:18px;line-height:1;letter-spacing:3px;color:#9aa0ab;">•••</td></tr></table>
+            ${block.typingWho.trim() ? `<div style="${F}font-size:12px;font-weight:700;color:${SOFT};margin:0 0 3px 4px;">${t(block.typingWho)}</div>` : ""}
+            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:6px 14px 8px;border-radius:${bubbleRadius(false)};background:${V2.brume};${F}font-size:18px;line-height:1;letter-spacing:3px;color:${V2.ardoise};">•••</td></tr></table>
           </td></tr>`
         : "";
-      return `<div style="${pad(22, 8)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${rad("tile")};background:#ffffff;border:1px solid ${LINE};border-collapse:separate;box-shadow:0 16px 36px -20px rgba(34,36,44,.4);">
+      return `<div style="${pad(22, 8)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${rad("tile")};background:#ffffff;border:1.5px solid ${V2.nuit};border-collapse:separate;box-shadow:8px 8px 0 ${V2.ombre};">
         <tr><td style="padding:12px 16px;border-bottom:1px solid ${LINE};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="38"><div style="width:30px;height:30px;border-radius:${rad("bubble", 0.65)};background:#ffe3e6;text-align:center;line-height:30px;font-size:15px;">${escape(block.icon)}</div></td>
-          <td><div style="${F}font-size:13px;font-weight:800;color:${theme.dark};">${t(block.title)}</div><div style="${F}font-size:11px;color:${SOFT};">${t(block.subtitle)}</div></td>
+          <td width="38"><div style="width:30px;height:30px;border-radius:${rad("bubble", 0.65)};background:${V2.cobaltPale};text-align:center;line-height:30px;font-size:15px;">${escape(block.icon)}</div></td>
+          <td><div style="${F}font-size:13px;font-weight:800;color:${theme.dark};">${t(block.title)}</div><div style="${F}font-size:12px;color:${SOFT};">${t(block.subtitle)}</div></td>
           ${block.status.trim() ? `<td align="right">${pill(t(block.status), block.statusTint, block.statusColor, rad("pill"))}</td>` : ""}
         </tr></table></td></tr>
         <tr><td style="padding:12px 16px 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${block.messages.map(bubble).join("")}${typing}</table></td></tr>
@@ -228,11 +230,16 @@ export function renderBlock(block: Block, ctx: Ctx): string {
     }
 
     case "cta": {
-      const action = cta(block.buttonLabel, block.buttonUrl, theme.accent);
+      // Sur fond nuit, la charte V2 met un bouton blanc au texte nuit.
+      const href = safeUrl(block.buttonUrl);
+      const action =
+        block.buttonLabel.trim() && (href || editor)
+          ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#ffffff" style="border-radius:${rad("button")};background:#ffffff;"><a href="${escape(href ?? "#")}" style="display:inline-block;padding:14px 20px;${F}font-size:15px;font-weight:600;line-height:1.2;color:${V2.nuit};text-decoration:none;">${tl(block.buttonLabel)} &nbsp;→</a></td></tr></table>`
+          : "";
       return `<div style="${pad(34, 8, 20)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${rad("panel")};background:${theme.dark};border-collapse:separate;"><tr>
         <td class="m-block" style="padding:24px 26px;">
-          <p style="margin:0 0 4px;${F}font-size:17px;font-weight:800;color:#ffffff;">${t(block.title)}</p>
-          ${block.text.trim() ? `<p style="margin:0;${F}font-size:12.5px;color:#b9bdca;">${t(block.text)}</p>` : ""}
+          <p style="margin:0 0 4px;${F}font-size:18px;font-weight:700;color:#ffffff;">${t(block.title)}</p>
+          ${block.text.trim() ? `<p style="margin:0;${F}font-size:13px;color:${V2.lueur};">${t(block.text)}</p>` : ""}
         </td>
         ${action ? `<td class="m-block m-left" align="right" style="padding:24px 26px 24px 0;">${action}</td>` : ""}
       </tr></table></div>`;
@@ -242,7 +249,7 @@ export function renderBlock(block: Block, ctx: Ctx): string {
       return `<div style="${pad(block.space === "large" ? 22 : 8, block.space === "large" ? 22 : 8)}">${block.line ? `<div style="height:1px;background:${LINE};"></div>` : ""}</div>`;
 
     case "signature":
-      return `<div style="${pad(30, 6)}${F}font-size:12.5px;line-height:1.6;color:${GREY};">${t(block.text)}</div>`;
+      return `<div style="${pad(30, 6)}${F}font-size:14px;line-height:1.6;color:${GREY};">${t(block.text)}</div>`;
   }
 }
 
@@ -314,8 +321,9 @@ ${mobileRules()}
 
 /** Le bas de l'e-mail, hors de la carte : obligatoire pour une campagne (adresse et désinscription). */
 const footer = (recipientEmail: string | null, unsubscribeUrl: string | null) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;"><tr><td align="center" style="padding:18px 20px 6px;${F}font-size:11px;line-height:1.7;color:${SOFT};">
-    ${escape(FOOTER_ADDRESS)}${unsubscribeUrl ? ` · <a href="${escape(unsubscribeUrl)}" style="color:${SOFT};text-decoration:underline;">Se désabonner</a>` : ""}
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin-top:24px;background:${V2.nuit};border-radius:20px;"><tr><td style="padding:24px 28px;${F}font-size:12px;line-height:1.7;color:${V2.lueur};">
+    <img src="${LOGO_V2_WHITE_URL}" alt="Tim Management" width="132" style="display:block;width:132px;height:auto;border:0;margin:0 0 12px;">
+    ${escape(FOOTER_ADDRESS)}${unsubscribeUrl ? ` · <a href="${escape(unsubscribeUrl)}" style="color:#ffffff;text-decoration:underline;font-weight:700;">Se désabonner</a>` : ""}
     ${recipientEmail ? `<br>Cet e-mail a été envoyé à ${escape(recipientEmail)}` : ""}
   </td></tr></table>`;
 
@@ -328,11 +336,11 @@ export function renderDesign(
   const rows = design.blocks.map((b) => `<tr><td style="padding:0;">${renderBlock(b, ctx)}</td></tr>`).join("");
   const subject = personalize(opts.subject ?? "", opts.firstName).trim();
   const html = `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(subject)}</title>${MOBILE_CSS}</head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet"><title>${escape(subject)}</title>${MOBILE_CSS}</head>
 <body style="margin:0;padding:0;background:${design.theme.background};">
 <span style="display:none!important;visibility:hidden;opacity:0;height:0;width:0;overflow:hidden;mso-hide:all;">${escape(personalize(opts.preheader ?? "", opts.firstName))}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${design.theme.background};"><tr><td align="center" style="padding:28px 12px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:${radiusPx(design.theme.radii, "card")}px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1.5px solid ${V2.nuit};border-radius:${radiusPx(design.theme.radii, "card")}px;box-shadow:8px 8px 0 ${V2.ombre};">
     ${rows}
     <tr><td style="height:26px;line-height:26px;font-size:0;">&nbsp;</td></tr>
   </table>

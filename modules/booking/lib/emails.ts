@@ -1,5 +1,9 @@
-import { BORDER, BRAND, escape, FONT, internalNotice, MUTED, OUTER, paragraph, shell, SITE_URL } from "@/core/lib/email-template";
+import { escape, internalNotice, paragraph, shell, SITE_URL, V2 } from "@/core/lib/email-template";
 import { LOCATION_KINDS, managePath } from "@/modules/booking/lib/constants";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const FONT = V2.font;
+const MUTED = V2.ardoise;
 
 /**
  * LES E-MAILS D'UN RENDEZ-VOUS : au prospect (confirmation, rappel, déplacement, annulation), avec « Ajouter à mon
@@ -80,16 +84,16 @@ export function icsFile(v: Pick<MailView, "typeName" | "start" | "end" | "hostNa
 }
 
 const button = (label: string, url: string) =>
-  `<p style="margin:22px 0;"><a href="${escape(url)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:${BRAND};color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${escape(label)}</a></p>`;
+  `<p style="margin:22px 0;"><a href="${escape(url)}" style="display:inline-block;padding:15px 22px;border-radius:12px;background:${V2.cobalt};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-decoration:none;">${escape(label)}</a></p>`;
 /** Le récapitulatif : quand, où, avec qui — un encadré, une ligne chacun. */
 const details = (rows: [string, string][]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:${OUTER};border:1px solid ${BORDER};border-radius:10px;">${rows
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:${V2.cobaltPale};border-radius:20px;">${rows
     .map(
       ([k, v]) =>
-        `<tr><td style="padding:10px 18px 0;font-family:${FONT};font-size:12px;color:${MUTED};text-transform:uppercase;letter-spacing:.06em;">${escape(k)}</td></tr><tr><td style="padding:2px 18px 10px;font-family:${FONT};font-size:16px;font-weight:700;color:#22242c;">${escape(v)}</td></tr>`,
+        `<tr><td style="padding:10px 18px 0;font-family:${FONT};font-size:12px;color:${MUTED};text-transform:uppercase;letter-spacing:.06em;">${escape(k)}</td></tr><tr><td style="padding:2px 18px 10px;font-family:${FONT};font-size:16px;font-weight:700;color:${V2.nuit};">${escape(v)}</td></tr>`,
     )
     .join("")}</table>`;
-const small = (html: string) => `<p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:#8a8f98;">${html}</p>`;
+const small = (html: string) => `<p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${V2.ardoise};">${html}</p>`;
 
 function inviteeBody(v: MailView, lead: string, opts: { calendar: boolean; manage: boolean }): { html: string; text: string } {
   const where = whereFr(v);

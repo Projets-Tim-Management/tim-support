@@ -379,7 +379,7 @@ export function BlockSettings({ block, update }: { block: Block; update: (b: Blo
             items={block.tiles}
             max={3}
             addLabel="Ajouter une tuile"
-            make={() => ({ icon: "⭐", title: "Atout", text: "Une ligne courte.", color: "#f6f7f9" })}
+            make={() => ({ icon: "⭐", title: "Atout", text: "Une ligne courte.", color: "#f5f7ff" })}
             onChange={(v) => set("tiles", v)}
             render={(x, s) => (
               <>
@@ -457,7 +457,7 @@ export function BlockSettings({ block, update }: { block: Block; update: (b: Blo
             <Seg value={block.numberSize} onChange={(v) => set("numberSize", v)} options={[{ value: "small", label: "Petite" }, { value: "medium", label: "Moyenne" }, { value: "large", label: "Grande" }]} />
           </Field>
           <Field label="Fond">
-            <Swatches value={block.tint} palette={[{ label: "Gris", value: "#f6f7f9" }, ...TINTS.filter((x) => x.value !== "#f6f7f9")]} onChange={(v) => set("tint", v)} />
+            <Swatches value={block.tint} palette={TINTS} onChange={(v) => set("tint", v)} />
           </Field>
           <Field label="Séparateurs entre les étapes">
             <Seg value={block.dividers ? "oui" : "non"} onChange={(v) => set("dividers", v === "oui")} options={[{ value: "oui", label: "Avec" }, { value: "non", label: "Sans" }]} />
@@ -599,10 +599,10 @@ export function ThemeSettings({ theme, update }: { theme: Theme; update: (t: The
         <Swatches value={theme.accent} palette={COLORS} onChange={(v) => update({ ...theme, accent: v })} />
       </Field>
       <Field label="Couleur sombre" hint="Titres, bouton principal, bandeau final.">
-        <Swatches value={theme.dark} palette={[{ label: "Anthracite", value: "#22242c" }, { label: "Marine", value: "#1f2a44" }, { label: "Noir", value: "#111111" }, { label: "Indigo foncé", value: "#2d2a6e" }]} onChange={(v) => update({ ...theme, dark: v })} />
+        <Swatches value={theme.dark} palette={[{ label: "Nuit", value: "#0a1230" }, { label: "Encre cobalt", value: "#1838b0" }, { label: "Noir", value: "#111111" }]} onChange={(v) => update({ ...theme, dark: v })} />
       </Field>
       <Field label="Fond autour de l'e-mail">
-        <Swatches value={theme.background} palette={[{ label: "Gris clair", value: "#f4f5f7" }, ...TINTS]} onChange={(v) => update({ ...theme, background: v })} />
+        <Swatches value={theme.background} palette={TINTS} onChange={(v) => update({ ...theme, background: v })} />
       </Field>
     </>
   );

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { hasAdminRole, isPartnerMetier, partnerIdOf } from "@/core/access";
 import { payloadClient } from "@/core/payload-client";
-import { SITE_URL } from "@/core/lib/email-template";
+import { SITE_URL, V2 } from "@/core/lib/email-template";
 import { markdownToHtml, markdownToPlain } from "@/modules/partner/lib/rich-text";
 import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
 import { captureAddresses } from "@/modules/partner/lib/email-capture";
@@ -123,8 +123,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** Le message cité d'une réponse, en HTML (échappé : c'est le texte du prospect). */
 function quoteHtml(q: { header: string; text: string }): string {
   return (
-    `<div style="margin-top:24px;color:#6b7280;font-size:13px">${esc(q.header)}</div>` +
-    `<blockquote style="margin:6px 0 0;padding:0 0 0 12px;border-left:3px solid #d2d2d6;color:#6b7280;font-size:13px;white-space:pre-wrap">${esc(q.text)}</blockquote>`
+    `<div style="margin-top:24px;color:${V2.ardoise};font-size:13px">${esc(q.header)}</div>` +
+    `<blockquote style="margin:6px 0 0;padding:0 0 0 12px;border-left:3px solid ${V2.filet};color:${V2.ardoise};font-size:13px;white-space:pre-wrap">${esc(q.text)}</blockquote>`
   );
 }
 

@@ -6,12 +6,14 @@ import {
   hasBackofficeRole,
   hideUnlessSuperAdmin,
   isAdminOrSelf,
+  isPartnerMetier,
   isSuperAdminAccess,
   isSuperAdminOrSelf,
   superAdminOnlyField,
 } from "@/core/access";
 import { guardSuperAdminOnChange, guardSuperAdminOnDelete } from "@/core/hooks/superAdmin";
 import { TEAM_EMAIL_OPTIONS, TEAM_ROLES } from "@/core/lib/team-emails";
+import { buildResetPasswordEmail } from "@/core/lib/reset-password-email";
 
 /** Libellés FR des rôles pour le champ select. */
 const ROLE_LABELS: Record<(typeof ALL_ROLES)[number], string> = {
@@ -63,6 +65,19 @@ export const Users: CollectionConfig = {
      * reconnexions quotidiennes. « Se déconnecter » reste le geste sur un poste partagé.
      */
     tokenExpiration: 30 * 24 * 60 * 60,
+    /** Charte ÉQUIPE au lieu du message brut de Payload (16/12/2026). */
+    forgotPassword: {
+      generateEmailSubject: () => buildResetPasswordEmail({ token: "" }).subject,
+      generateEmailHTML: (args) => {
+        const user = args?.user as { firstName?: string | null; email?: string | null } | undefined;
+        return buildResetPasswordEmail({
+          token: args?.token ?? "",
+          firstName: user?.firstName,
+          email: user?.email,
+          audience: isPartnerMetier(user) ? "partenaire" : "tim",
+        }).html;
+      },
+    },
   },
   access: {
     // `admin` (droit d'entrer dans /admin) doit renvoyer un booléen strict.
