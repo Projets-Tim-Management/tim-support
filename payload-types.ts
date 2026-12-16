@@ -794,6 +794,8 @@ export interface PartnerClient {
     magasinierPrice?: number | null;
     visuelQty?: number | null;
     visuelPrice?: number | null;
+    agenceQty?: number | null;
+    agencePrice?: number | null;
     modulePlanning?: boolean | null;
     modulePointage?: boolean | null;
     moduleStock?: boolean | null;
@@ -813,6 +815,8 @@ export interface PartnerClient {
     magasinierDiscountAmount?: number | null;
     visuelDiscountPct?: number | null;
     visuelDiscountAmount?: number | null;
+    agenceDiscountPct?: number | null;
+    agenceDiscountAmount?: number | null;
   };
   licenceMoves?:
     | {
@@ -6869,6 +6873,8 @@ export interface PartnerClientsSelect<T extends boolean = true> {
         magasinierPrice?: T;
         visuelQty?: T;
         visuelPrice?: T;
+        agenceQty?: T;
+        agencePrice?: T;
         modulePlanning?: T;
         modulePointage?: T;
         moduleStock?: T;
@@ -6888,6 +6894,8 @@ export interface PartnerClientsSelect<T extends boolean = true> {
         magasinierDiscountAmount?: T;
         visuelDiscountPct?: T;
         visuelDiscountAmount?: T;
+        agenceDiscountPct?: T;
+        agenceDiscountAmount?: T;
       };
   licenceMoves?: T;
   prestations?:

@@ -1,4 +1,6 @@
-import { licenceLinesOf, type ProfilKey } from "@/modules/partner/lib/pricing";
+import { isLicence, licenceLinesOf, type LineKey, type ProfilKey } from "@/modules/partner/lib/pricing";
+
+const isProfil = (key: LineKey): key is ProfilKey => isLicence(key);
 
 /**
  * Les licences PRÉVUES sur la fiche, face aux utilisateurs DÉCLARÉS par le
@@ -53,7 +55,8 @@ export function licenceGaps(
   const lines = licenceLinesOf(client?.licences as Record<string, number | null | undefined> | null);
   return lines.flatMap(({ key, label, qty }) => {
     const expected = Math.max(0, Math.floor(qty));
-    if (expected === 0) return [];
+    // Une agence n'est pas une personne : personne ne la déclare dans le dossier, rien n'y manque.
+    if (expected === 0 || !isProfil(key)) return [];
     const declared = counts.get(key) ?? 0;
     return [{ key, label, expected, declared, missing: Math.max(0, expected - declared) }];
   });

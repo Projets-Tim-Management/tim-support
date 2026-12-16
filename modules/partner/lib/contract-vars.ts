@@ -1,6 +1,6 @@
 import { dayKey } from "@/core/lib/dates";
 import { legalFormLabel } from "@/modules/partner/lib/legal-forms";
-import { PROFILS, effectiveUnitPrice, licenceLinesOf } from "@/modules/partner/lib/pricing";
+import { type LineKey, effectiveUnitPrice, licenceLinesOf } from "@/modules/partner/lib/pricing";
 
 /**
  * Les VARIABLES du contrat, calculées depuis la fiche client et les paramètres
@@ -96,7 +96,7 @@ export type ContractVars = Record<string, string | boolean | null>;
 export type PriceRow = { profile: string; unitPrice: string };
 
 /** Libellés et ordre du contrat (Annexe 2), qui diffèrent de ceux de la fiche. */
-const CONTRACT_PROFILES: { key: (typeof PROFILS)[number]["key"]; label: string }[] = [
+const CONTRACT_PROFILES: { key: LineKey; label: string; unit?: string }[] = [
   { key: "admin", label: "Administrateur" },
   { key: "conducteur", label: "Conducteur de travaux" },
   { key: "chefEquipe", label: "Chef d'équipe" },
@@ -105,6 +105,7 @@ const CONTRACT_PROFILES: { key: (typeof PROFILS)[number]["key"]; label: string }
   { key: "bureau", label: "Bureau" },
   { key: "magasinier", label: "Magasinier" },
   { key: "visuel", label: "Visuel" },
+  { key: "agence", label: "Agence", unit: "par agence" },
 ];
 
 export function contractPriceRows(client: Record<string, unknown>): PriceRow[] {
@@ -113,12 +114,14 @@ export function contractPriceRows(client: Record<string, unknown>): PriceRow[] {
   // Tous les profils tarifés, dans l'ordre du modèle : un profil sans licence
   // aujourd'hui garde son prix négocié — le client peut en ajouter demain.
   // Le Magasinier (module Stock, 16/11/2026) n'entre au contrat que si le client en prend : les autres contrats ne changent pas.
-  return CONTRACT_PROFILES.filter((p) => p.key !== "magasinier" || (byKey.get(p.key)?.qty ?? 0) > 0).map((p) => {
+  // De même pour l'Agence (16/12/2026) : au contrat seulement si le client en paie.
+  const optional = new Set<LineKey>(["magasinier", "agence"]);
+  return CONTRACT_PROFILES.filter((p) => !optional.has(p.key) || (byKey.get(p.key)?.qty ?? 0) > 0).map((p) => {
     const line = byKey.get(p.key);
     const price = line ? effectiveUnitPrice(line) : undefined;
     return {
       profile: p.label,
-      unitPrice: price != null && price > 0 ? `${amount(price)} € HT par mois et par utilisateur` : "",
+      unitPrice: price != null && price > 0 ? `${amount(price)} € HT par mois et ${p.unit ?? "par utilisateur"}` : "",
     };
   }).filter((r) => r.unitPrice);
 }

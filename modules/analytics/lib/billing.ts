@@ -3,7 +3,7 @@ import { round2 } from "@/modules/partner/lib/format";
 import { delta, type Delta } from "@/modules/analytics/lib/growth";
 import type { HistoryEntry } from "@/modules/partner/lib/history";
 import { monthKey, monthStart } from "@/modules/partner/lib/month";
-import { billingFactor, effectiveUnitPrice, licenceLinesOf, PROFILS, type ProfilKey } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES, billingFactor, effectiveUnitPrice, isLicence, licenceLinesOf, type LineKey } from "@/modules/partner/lib/pricing";
 
 /**
  * Analyse de la facturation : ce que les fiches disent qu'on doit facturer,
@@ -59,7 +59,7 @@ export type MonthPoint = {
 };
 
 export type ProfileStat = {
-  key: ProfilKey;
+  key: LineKey;
   label: string;
   licences: number;
   caHT: number;
@@ -240,7 +240,7 @@ export function buildBillingAnalytics(
   const linesOf = (c: ClientDoc) => licenceLinesOf(c.licences).map((l) => ({ ...l, net: effectiveUnitPrice(l) }));
 
   /* ── KPI et répartitions ── */
-  const byProfileAcc = new Map<ProfilKey, { licences: number; caHT: number; list: number; clients: Set<string> }>();
+  const byProfileAcc = new Map<LineKey, { licences: number; caHT: number; list: number; clients: Set<string> }>();
   const byPay = new Map<string, Bucket>();
   const byPeriod = new Map<string, Bucket>();
   const byPartnerAcc = new Map<string, PartnerStat>();
@@ -256,7 +256,8 @@ export function buildBillingAnalytics(
     const lines = linesOf(c);
     // Paiement annuel : −10 % sur tout l'abonnement (16/11/2026).
     const caHT = round2(lines.reduce((s, l) => s + l.qty * l.net, 0) * billingFactor(c.billingPeriod));
-    const licences = lines.reduce((s, l) => s + l.qty, 0);
+    // Les agences sont facturées, mais ce ne sont pas des licences (voir pricing.AGENCE).
+    const licences = lines.reduce((s, l) => s + (isLicence(l.key) ? l.qty : 0), 0);
     const discount = round2(lines.reduce((s, l) => s + l.qty * (l.price - l.net), 0));
     const pid = relId(c.partner);
     const partner = pid != null ? partnersById.get(String(pid)) : undefined;
@@ -340,7 +341,7 @@ export function buildBillingAnalytics(
     });
   }
 
-  const byProfile: ProfileStat[] = PROFILS.map((p) => {
+  const byProfile: ProfileStat[] = BILLING_LINES.map((p) => {
     const a = byProfileAcc.get(p.key);
     return {
       key: p.key,

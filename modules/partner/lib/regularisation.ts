@@ -1,7 +1,7 @@
 import { dayKey, frDate } from "@/core/lib/dates";
 
 import { round2 } from "./format";
-import { effectiveUnitPrice, licenceLinesOf, PROFILS, type ProfilKey } from "./pricing";
+import { BILLING_LINES, effectiveUnitPrice, licenceLinesOf, type LineKey } from "./pricing";
 
 /**
  * La régularisation des licences d'un client facturé sur PLUSIEURS mois
@@ -105,7 +105,7 @@ export function nextLicenceMoves(
 }
 
 export type RegulLine = {
-  profile: ProfilKey;
+  profile: LineKey;
   label: string;
   /** Licences en plus, mois par mois de la période (0 quand rien). */
   perMonth: number[];
@@ -176,7 +176,8 @@ export function regulLines(args: {
   }));
 
   const out: RegulLine[] = [];
-  for (const p of PROFILS) {
+  // Les agences aussi : une agence ajoutée en cours de trimestre se régularise comme une licence.
+  for (const p of BILLING_LINES) {
     const moves = args.moves
       .filter((m) => m.profile === p.key && Number.isFinite(Date.parse(m.at)))
       .map((m) => ({ ...m, ms: Date.parse(m.at) }))

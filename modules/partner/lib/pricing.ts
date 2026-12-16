@@ -52,9 +52,14 @@ export const LICENCE_BASE_PRICES = {
   magasinier: 40,
   // Consultation sur mobile, au plus bas prix (catalogue Pennylane LV-Tim, 16/10/2026).
   visuel: 1.9,
+  // Une agence de plus, prix fixe par agence et par mois (Charlie, 16/12/2026) : ce n'est pas une personne, voir AGENCE.
+  agence: 40,
 } as const;
 
-export type ProfilKey = keyof typeof LICENCE_BASE_PRICES;
+/** Une ligne facturée de la fiche : un profil de licence, ou l'agence. */
+export type LineKey = keyof typeof LICENCE_BASE_PRICES;
+/** Un profil de licence, celui qu'on donne à une PERSONNE (contact, formation, import des utilisateurs). */
+export type ProfilKey = Exclude<LineKey, "agence">;
 
 /** Ordre + libellés d'affichage des profils. */
 export const PROFILS: { key: ProfilKey; label: string }[] = [
@@ -69,12 +74,26 @@ export const PROFILS: { key: ProfilKey; label: string }[] = [
 ];
 
 /**
+ * LES AGENCES (16/12/2026). Un client à plusieurs agences paie chacune, 40 € HT par mois (prix fixe) : une ligne de
+ * plus sur la fiche, comme le Magasinier, que l'on monte à 1, 2, 3… Ce n'est ni une licence ni un profil de personne :
+ * elle n'entre ni dans le nombre de licences, ni dans le palier de remise volume, ni dans les listes de profils
+ * (contacts, formation). Elle compte, elle, dans le CA, la commission, le contrat et le contrôle Pennylane.
+ */
+export const AGENCE = { key: "agence", label: "Agence" } as const;
+
+/** Toutes les lignes facturées d'une fiche, dans l'ordre du tableau : les profils, puis les agences. */
+export const BILLING_LINES: readonly { key: LineKey; label: string }[] = [...PROFILS, AGENCE];
+
+/** La ligne est-elle une licence (une personne) ? Non pour l'agence. */
+export const isLicence = (key?: string | null): boolean => key !== AGENCE.key;
+
+/**
  * Les profils arrivés après la grille d'origine (16/10/2026). Une ligne à 0
  * de ces profils n'entre pas dans la signature d'une fiche (voir
  * history.detailSignature) : leur arrivée ne doit ni écrire une ligne
  * d'historique sur toutes les fiches, ni repasser les mois validés « à revalider ».
  */
-export const LATE_PROFILES: ReadonlySet<string> = new Set(["bureau", "magasinier", "visuel"]);
+export const LATE_PROFILES: ReadonlySet<string> = new Set(["bureau", "magasinier", "visuel", "agence"]);
 
 /**
  * LES MODULES DE L'OFFRE (grille « Offre » de la vitrine, 16/11/2026) : ce que le prospect prend, coché pendant le
@@ -111,11 +130,13 @@ export function offerSummary(licences?: Record<string, unknown> | null, billingP
   const m = modulesOf(licences);
   const names = MODULES.filter((x) => m[x.key]).map((x) => x.label);
   const mag = Number(licences?.magasinierQty ?? 0) || 0;
+  const agences = Number(licences?.agenceQty ?? 0) || 0;
   const annual = isAnnualBilling(billingPeriod);
-  if (!names.length && !annual) return null;
+  if (!names.length && !annual && !agences) return null;
   return [
     names.length ? names.join(" + ") : null,
     mag ? `${mag} magasinier${mag > 1 ? "s" : ""}` : null,
+    agences ? `${agences} agence${agences > 1 ? "s" : ""}` : null,
     annual ? `paiement annuel −${ANNUAL_DISCOUNT_PCT} %` : null,
   ]
     .filter(Boolean)
@@ -159,11 +180,11 @@ export type PrestationKey = (typeof PRESTATIONS)[number]["key"];
  * licences Admin ou Conducteur (Charlie, 16/10/2026). Elles comptent quand
  * même dans le total de licences affiché.
  */
-export const OUT_OF_VOLUME: ReadonlySet<ProfilKey> = new Set<ProfilKey>(["visuel"]);
+export const OUT_OF_VOLUME: ReadonlySet<LineKey> = new Set<LineKey>(["visuel", "agence"]);
 
 /** Le nombre de licences qui compte pour le palier de remise. Pure. */
 export const volumeQty = (lines: { key?: string; qty: number }[]): number =>
-  lines.reduce((s, l) => s + (l.key && OUT_OF_VOLUME.has(l.key as ProfilKey) ? 0 : Number(l.qty) || 0), 0);
+  lines.reduce((s, l) => s + (l.key && OUT_OF_VOLUME.has(l.key as LineKey) ? 0 : Number(l.qty) || 0), 0);
 
 /**
  * Le RANG d'un profil dans la hiérarchie — admin 1, conducteur 2, chef de
@@ -203,7 +224,8 @@ export function tarifsMarkdown(licences?: Record<string, number | boolean | unde
   // Le Magasinier n'existe qu'avec le module Stock (16/11/2026) : pas dans la grille d'un prospect qui ne l'a pas pris.
   const withStock = licences?.moduleStock === true;
   const lignes = licenceLinesOf(licences as Record<string, number | undefined> | null)
-    .filter((l) => l.key !== "magasinier" || withStock || l.qty > 0)
+    // L'agence ne s'annonce que si le client en a plusieurs : une grille de premier contact n'en parle pas.
+    .filter((l) => (l.key !== "magasinier" || withStock || l.qty > 0) && (l.key !== AGENCE.key || l.qty > 0))
     .map((l) => ({
     label: l.label,
     qty: l.qty,
@@ -265,8 +287,8 @@ export function effectiveUnitPrice(l: Pick<LicenceLine, "price" | "discountPct" 
  */
 export function licenceLinesOf(
   licences?: Record<string, number | null | undefined> | null,
-): (LicenceLine & { key: ProfilKey; label: string })[] {
-  return PROFILS.map((p) => ({
+): (LicenceLine & { key: LineKey; label: string })[] {
+  return BILLING_LINES.map((p) => ({
     key: p.key,
     label: p.label,
     qty: Number(licences?.[`${p.key}Qty`] ?? 0) || 0,
@@ -284,7 +306,8 @@ export function licenceLinesOf(
  * - `suggestedDiscountPct` = remise volume du barème, purement INDICATIVE.
  */
 export function computeClientCA(lines: (LicenceLine & { key?: string })[], billingPeriod?: string | null) {
-  const totalLicences = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
+  // Les agences sont facturées mais ne sont pas des licences (voir AGENCE).
+  const totalLicences = lines.reduce((s, l) => s + (isLicence(l.key) ? Number(l.qty) || 0 : 0), 0);
   const brut = lines.reduce((s, l) => s + (Number(l.qty) || 0) * effectiveUnitPrice(l), 0);
   // Le palier de remise se compte hors licences Visuel (voir OUT_OF_VOLUME).
   const suggestedDiscountPct = volumeDiscountPct(volumeQty(lines));

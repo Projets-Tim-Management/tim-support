@@ -12,8 +12,8 @@ import type {
 import { eur, round2 } from "@/modules/partner/lib/format";
 import {
   effectiveUnitPrice,
-  PROFILS,
-  type ProfilKey,
+  BILLING_LINES,
+  type LineKey,
 } from "@/modules/partner/lib/pricing";
 
 /**
@@ -30,7 +30,7 @@ import {
  */
 
 type Line = { qty: number; price: number; pct: number; amount: number };
-type Draft = Record<ProfilKey, Line>;
+type Draft = Record<LineKey, Line>;
 
 /** Le prix saisi (avant remise) : c'est lui qu'on édite, la remise à part. */
 const fromRows = (rows: ProfileRow[]): Draft =>
@@ -54,7 +54,7 @@ const net = (l: Line) =>
   });
 
 const same = (a: Draft, b: Draft) =>
-  PROFILS.every((p) =>
+  BILLING_LINES.every((p) =>
     (["qty", "price", "pct", "amount"] as const).every(
       (f) => a[p.key][f] === b[p.key][f],
     ),
@@ -75,7 +75,7 @@ export function BillingRows({
   );
   const dirty = editable && !same(draft, initial);
 
-  const set = (key: ProfilKey, field: "qty" | "price", raw: string) =>
+  const set = (key: LineKey, field: "qty" | "price", raw: string) =>
     setDraft((d) => ({
       ...d,
       [key]: { ...d[key], [field]: raw === "" ? 0 : Number(raw) },
@@ -107,7 +107,7 @@ export function BillingRows({
   const save = async () => {
     setState("saving");
     const licences: Record<string, number> = {};
-    for (const p of PROFILS) {
+    for (const p of BILLING_LINES) {
       licences[`${p.key}Qty`] = draft[p.key].qty;
       licences[`${p.key}Price`] = draft[p.key].price;
       licences[`${p.key}DiscountPct`] = draft[p.key].pct;
@@ -289,7 +289,7 @@ export function BillingRows({
               className="bil-edit-bar__add"
               value=""
               onChange={(e) => {
-                const key = e.target.value as ProfilKey;
+                const key = e.target.value as LineKey;
                 if (key) set(key, "qty", "1");
               }}
             >

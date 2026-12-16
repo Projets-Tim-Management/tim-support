@@ -4,7 +4,7 @@ import { billingPeriodMonths, monthsLabel, pennylaneMonths } from "./billing-per
 import { round2 } from "./format";
 import { monthKey, monthStart } from "./month";
 import type { PennylaneSnapshot, PlCustomer, PlInvoice, PlInvoiceLine, PlProduct, PlSubscriptionFull } from "./pennylane";
-import { billingFactor, effectiveUnitPrice, licenceLinesOf, PROFILS, type ProfilKey } from "./pricing";
+import { BILLING_LINES, billingFactor, effectiveUnitPrice, licenceLinesOf, type LineKey } from "./pricing";
 import { clientRegularisations, isRegulLabel, type LicenceMove, type Regularisation } from "./regularisation";
 
 /**
@@ -36,7 +36,7 @@ export type SupportClientFacts = {
 };
 
 /** Référence produit Pennylane de chaque profil (catalogue TIM). */
-const PENNYLANE_PRODUCT_REFS: Record<ProfilKey, string | null> = {
+const PENNYLANE_PRODUCT_REFS: Record<LineKey, string | null> = {
   admin: "LA-Tim",
   conducteur: "LCT-Tim",
   chefChantier: "LCC-Tim",
@@ -46,13 +46,15 @@ const PENNYLANE_PRODUCT_REFS: Record<ProfilKey, string | null> = {
   // Produit « Licence TIM — Magasinier » à créer dans Pennylane ; en attendant, le libellé le reconnaît.
   magasinier: null,
   visuel: "LV-Tim",
+  // Produit « Agence » à créer dans Pennylane (16/12/2026) ; en attendant, le libellé le reconnaît.
+  agence: null,
 };
 
 /**
  * Filet si une référence manque : on reconnaît le profil au libellé. Les
  * libellés sont ceux du catalogue (« Licence TIM — Chef de chantier »).
  */
-const LABEL_HINTS: Record<ProfilKey, RegExp> = {
+const LABEL_HINTS: Record<LineKey, RegExp> = {
   admin: /admin/i,
   conducteur: /conducteur/i,
   chefChantier: /chef\s*de\s*chantier/i,
@@ -61,6 +63,8 @@ const LABEL_HINTS: Record<ProfilKey, RegExp> = {
   bureau: /bureau/i,
   magasinier: /magasin/i,
   visuel: /visuel/i,
+  // Essayée en dernier (ordre de BILLING_LINES) : « Licence Admin — agence de Lyon » reste une licence Admin.
+  agence: /agence/i,
 };
 
 export type IssueCode =
@@ -90,7 +94,7 @@ export type Severity = "error" | "warn";
 export type Issue = { code: IssueCode; severity: Severity; label: string };
 
 export type ProfileRow = {
-  key: ProfilKey;
+  key: LineKey;
   label: string;
   supportQty: number;
   /** Prix unitaire de la fiche, remise de ligne DÉDUITE : ce qui doit être facturé. */
@@ -383,17 +387,17 @@ function expectedMonths(start: string | null, months: number, invoices: InvoiceS
 
 /* ─── Rapprochement des produits ──────────────────────────────────────────── */
 
-function profileOfLine(line: PlInvoiceLine, products: Map<number, PlProduct>): ProfilKey | null {
+function profileOfLine(line: PlInvoiceLine, products: Map<number, PlProduct>): LineKey | null {
   const product = line.product?.id != null ? products.get(line.product.id) : undefined;
   const ref = product?.reference?.trim();
   if (ref) {
-    const byRef = (Object.keys(PENNYLANE_PRODUCT_REFS) as ProfilKey[]).find(
+    const byRef = (Object.keys(PENNYLANE_PRODUCT_REFS) as LineKey[]).find(
       (k) => PENNYLANE_PRODUCT_REFS[k]?.toLowerCase() === ref.toLowerCase(),
     );
     if (byRef) return byRef;
   }
   const label = product?.label || line.label || "";
-  for (const p of PROFILS) if (LABEL_HINTS[p.key].test(label)) return p.key;
+  for (const p of BILLING_LINES) if (LABEL_HINTS[p.key].test(label)) return p.key;
   return null;
 }
 
@@ -510,7 +514,7 @@ export function buildBillingReport(clients: SupportClientFacts[], snap: Pennylan
 
     // Agrégation des lignes Pennylane par profil.
     const agg = new Map<
-      ProfilKey,
+      LineKey,
       {
         qty: number;
         prices: Set<number>;
@@ -701,7 +705,7 @@ export function buildBillingReport(clients: SupportClientFacts[], snap: Pennylan
           issues.push({
             code: "duplicate-lines",
             severity: "warn",
-            label: `Lignes en double dans Pennylane : ${dup.map(([k]) => PROFILS.find((p) => p.key === k)?.label ?? k).join(", ")}`,
+            label: `Lignes en double dans Pennylane : ${dup.map(([k]) => BILLING_LINES.find((p) => p.key === k)?.label ?? k).join(", ")}`,
           });
         }
         if (extraLines.length) {

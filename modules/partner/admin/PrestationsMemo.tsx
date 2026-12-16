@@ -3,7 +3,7 @@
 import { useField, useFormFields } from "@payloadcms/ui";
 
 import { eur } from "@/modules/partner/lib/format";
-import { billingFactor, effectiveUnitPrice, PRESTATIONS, PROFILS, type PrestationKey } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES, billingFactor, effectiveUnitPrice, PRESTATIONS, type PrestationKey } from "@/modules/partner/lib/pricing";
 
 /**
  * Le mémo des prestations ponctuelles d'un prospect (formation, développement,
@@ -59,7 +59,7 @@ export function PrestationsMemo() {
   // L'offre en direct : les licences (par mois) et les prestations (une fois), recalculées à chaque frappe.
   const { monthly, once } = useFormFields(([f]) => {
     let m = 0;
-    for (const pr of PROFILS) {
+    for (const pr of BILLING_LINES) {
       const q = Number(f[`licences.${pr.key}Qty`]?.value ?? 0);
       m +=
         q *

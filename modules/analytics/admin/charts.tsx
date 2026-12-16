@@ -22,7 +22,7 @@ import {
 import type { Bucket, MonthPoint, PartnerStat, ProfileStat } from "@/modules/analytics/lib/billing";
 import type { FlowLink, FlowNode, FunnelStep } from "@/modules/analytics/lib/pipeline";
 import { eur } from "@/modules/partner/lib/format";
-import type { ProfilKey } from "@/modules/partner/lib/pricing";
+import type { LineKey } from "@/modules/partner/lib/pricing";
 
 /**
  * Les graphiques de l'écran « Analyses → Facturation », sur Recharts.
@@ -76,7 +76,7 @@ export function useChartColors(): Colors {
 
 /** Ordre FIXE des profils dans la palette : Admin = 1 … Compagnon = 5, Visuel = 6, Bureau = 7 ; Magasinier, au-delà de
  * la palette, prend la couleur « autre » (la barre porte son nom, la couleur n'identifie rien seule). */
-const PROFILE_SLOT: Record<ProfilKey, number> = { admin: 0, conducteur: 1, chefChantier: 2, chefEquipe: 3, compagnon: 4, visuel: 5, bureau: 6, magasinier: 7 };
+const PROFILE_SLOT: Record<LineKey, number> = { admin: 0, conducteur: 1, chefChantier: 2, chefEquipe: 3, compagnon: 4, visuel: 5, bureau: 6, magasinier: 7, agence: 8 };
 
 export const monthLabel = (iso: string, long = false) =>
   new Date(iso).toLocaleDateString("fr-FR", { month: long ? "long" : "short", year: long ? "numeric" : "2-digit", timeZone: "UTC" });
