@@ -122,7 +122,7 @@ describe("les deux registres", () => {
       theme({ style: "marketing", image: { url: "https://cdn.tim.fr/planning.png" } }),
       ctx,
     )!.html;
-    expect(html).toContain("border-radius:9px");
+    expect(html).toContain("border-radius:12px");
     expect(html).toContain("https://cdn.tim.fr/planning.png");
   });
 

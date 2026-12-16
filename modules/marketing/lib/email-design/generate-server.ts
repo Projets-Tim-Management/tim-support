@@ -80,9 +80,9 @@ type GenItem = { icon: string; title: string; text: string; url: string; color: 
 type GenBlock = { type: (typeof GENERATED_TYPES)[number]; pill: string; title: string; text: string; buttonLabel: string; buttonUrl: string; tint: string; items: GenItem[] };
 type Generated = { name: string; subject: string; preheader: string; accent: string; blocks: GenBlock[] };
 
-/** Les couleurs que Claude peut choisir : tirées de la palette de l'éditeur (sans blanc, gris ni anthracite, peu parlants). */
-const PASTELS = TINTS.map((t) => t.value).filter((v) => v !== "#ffffff" && v !== "#f6f7f9");
-const VIVIDS = COLORS.map((c) => c.value).filter((v) => v !== "#22242c");
+/** Les couleurs que Claude peut choisir : tirées de la palette de l'éditeur, charte V2 (sans blanc, nuit ni ardoise, peu parlants). */
+const PASTELS = TINTS.map((t) => t.value).filter((v) => v !== "#ffffff");
+const VIVIDS = COLORS.map((c) => c.value).filter((v) => v !== "#0a1230" && v !== "#555c78");
 /** La couleur proposée si elle est permise ; sinon une couleur de la palette, différente d'un élément à l'autre. */
 const pick = (allowed: string[]) => (v: string, i: number) => (allowed.includes(v?.toLowerCase()) ? v.toLowerCase() : allowed[i % allowed.length]);
 const tintOr = pick(PASTELS);
@@ -166,7 +166,7 @@ Règles :
 - Textes : **gras** permis avec parcimonie ; {{prenom}} pour le prénom du destinataire. Dans un texte, sépare les paragraphes par une ligne vide (\\n\\n), y compris après « Bonjour {{prenom}}, ».
 - Pastilles : un emoji, une espace, puis le mot (« 💬 Nouveau »), jamais collés.
 - Pastels permis (tint, color des tuiles) : ${PASTELS.join(", ")}. Couleurs vives permises (color des cartes, accent) : ${VIVIDS.join(", ")}. Varie d'une tuile ou d'une carte à l'autre.
-- accent : la couleur d'accent de l'e-mail, rouge TIM (#fe5464) sauf raison contraire.
+- accent : la couleur d'accent de l'e-mail, cobalt (#1f4fe0) sauf raison contraire : c'est la couleur de ce qui se clique. Le rouge (#e0303d) ponctue (coches, numéros), il ne sert jamais de couleur de bouton.
 - name : le nom du design pour la liste (3 à 6 mots). subject : l'objet de l'e-mail, 40 à 60 caractères. preheader : une phrase de 60 à 100 caractères qui complète l'objet.`;
 
 /** Les fiches publiées du site support, pour des liens vrais (titre — adresse). */

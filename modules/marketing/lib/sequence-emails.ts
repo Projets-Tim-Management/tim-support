@@ -1,14 +1,9 @@
-import {
-  BODY,
-  BORDER,
-  BRAND,
-  FONT,
-  INK,
-  MUTED,
-  escape,
-  marketingShell,
-  plainShell,
-} from "@/core/lib/email-template";
+import { escape, marketingShell, plainShell, V2 } from "@/core/lib/email-template";
+
+// Charte V2.
+const BODY = V2.nuit;
+const FONT = V2.font;
+const INK = V2.nuit;
 
 /**
  * Assemblage d'un message de séquence à partir de son thème.
@@ -73,6 +68,9 @@ const heroUrl = (image: ThemeDoc["image"]): string | undefined => {
 
 const p = (t: string, extra = "") =>
   `<p style="margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.7;color:${BODY};${extra}">${t}</p>`;
+/** Les paragraphes du style « marketing », en charte V2 (16/12/2026) ; le style sobre garde les siens (lot 4). */
+const pv2 = (t: string, extra = "") =>
+  `<p style="margin:0 0 16px;font-family:${V2.font};font-size:16px;line-height:1.65;color:${V2.nuit};${extra}">${t}</p>`;
 
 /**
  * @returns `null` si le thème est inactif ou incomplet — mieux vaut ne rien
@@ -156,16 +154,16 @@ export function buildSequenceEmail(
   }
 
   const bodyHtml = [
-    p(escape(hello), `font-size:16px;color:${INK};`),
-    ...paragraphs.map((t) => p(escape(t))),
+    pv2(escape(hello)),
+    ...paragraphs.map((t) => pv2(escape(t))),
     payoff
-      ? p(`<strong style="color:${INK};font-size:16px;">${escape(payoff)}</strong>`, "margin-top:22px;")
+      ? pv2(`<strong style="color:${V2.nuit};">${escape(payoff)}</strong>`, "margin-top:22px;")
       : "",
-    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px;"><tr><td>
-      <a href="${url}" style="display:inline-block;padding:14px 28px;background:${BRAND};border-radius:9px;color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${escape(cta)}</a>
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px;"><tr><td bgcolor="${V2.cobalt}" style="border-radius:12px;background:${V2.cobalt};">
+      <a href="${url}" style="display:inline-block;padding:15px 22px;border-radius:12px;color:#ffffff;font-family:${V2.font};font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;">${escape(cta)} &rarr;</a>
     </td></tr></table>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid ${BORDER};padding-top:18px;">
-      <p style="margin:0;font-family:${FONT};font-size:14px;line-height:1.7;color:${MUTED};">Si vous voulez en parler de vive voix, répondez simplement à cet e-mail.<br><br>Excellente journée,<br><strong style="color:${INK};">${escape(signedBy.split("\n")[0])}</strong></p>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid ${V2.filet};padding-top:18px;">
+      <p style="margin:0;font-family:${V2.font};font-size:15px;line-height:1.7;color:${V2.ardoise};">Si vous voulez en parler de vive voix, répondez simplement à cet e-mail.<br><br>Excellente journée,<br><strong style="color:${V2.nuit};">${escape(signedBy.split("\n")[0])}</strong></p>
     </td></tr></table>`,
   ].join("");
 

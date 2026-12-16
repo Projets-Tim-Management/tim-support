@@ -12,9 +12,14 @@
  * retapée de travers.
  */
 
-import { BORDER, FONT, INK, MUTED, OUTER, SITE_URL, adminUrl, escape, paragraph, shell } from "@/core/lib/email-template";
+import { SITE_URL, adminUrl, escape, paragraph, shell, V2 } from "@/core/lib/email-template";
 import { TIMEZONE as PARIS } from "@/modules/marketing/lib/scheduling";
 import { GUIDE_URL } from "@/modules/training/lib/training";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
 
 export type BuiltEmail = { subject: string; text: string; html: string };
 
@@ -120,7 +125,7 @@ const hello = (ctx: TrainingMailContext) => (ctx.firstName?.trim() ? `Bonjour ${
 
 const box = (html: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:6px 0 18px;"><tr>
-     <td style="padding:16px 20px;background:${OUTER};border:1px solid ${BORDER};border-radius:10px;font-family:${FONT};font-size:15px;line-height:1.6;color:${INK};">${html}</td>
+     <td style="padding:16px 20px;background:${V2.cobaltPale};border-radius:20px;font-family:${FONT};font-size:15px;line-height:1.6;color:${INK};">${html}</td>
    </tr></table>`;
 
 const label = (s: string) =>
@@ -128,7 +133,7 @@ const label = (s: string) =>
 
 const button = (text: string, url: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 8px;"><tr><td>
-     <a href="${url}" style="display:inline-block;padding:12px 24px;background:#fe5464;border-radius:9px;color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${text}</a>
+     <a href="${url}" style="display:inline-block;padding:15px 22px;background:${V2.cobalt};border-radius:12px;color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-decoration:none;">${text}</a>
    </td></tr></table>`;
 
 const list = (items: string[]) =>
@@ -144,7 +149,7 @@ const place = (ctx: TrainingMailContext): { html: string; text: string[] } => {
     return {
       html:
         label("En visio") +
-        (link ? `<a href="${escape(link)}" style="color:#fe5464;font-weight:700;">${escape(link)}</a>` : "Le lien vous sera communiqué.") +
+        (link ? `<a href="${escape(link)}" style="color:${V2.cobaltFonce};font-weight:600;text-decoration:underline;">${escape(link)}</a>` : "Le lien vous sera communiqué.") +
         (details ? `<br><span style="color:${MUTED};">${richHtml(details)}</span>` : ""),
       text: ["En visio : " + (link ?? "le lien vous sera communiqué."), ...(details ? [details] : [])],
     };

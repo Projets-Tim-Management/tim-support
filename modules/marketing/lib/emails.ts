@@ -1,20 +1,4 @@
-import {
-  BORDER,
-  FONT,
-  INK,
-  MUTED,
-  OUTER,
-  SITE_URL,
-  adminUrl,
-  escape,
-  paragraph,
-  refBox,
-  shell,
-  teamParagraph,
-  teamRows,
-  teamSection,
-  teamShell,
-} from "@/core/lib/email-template";
+import { SITE_URL, adminUrl, escape, paragraph, refBox, shell, teamParagraph, teamRows, teamSection, teamShell, V2 } from "@/core/lib/email-template";
 // Le fuseau des créneaux, pris à sa source : c'est en heure de Paris que le
 // partenaire déclare ses disponibilités, et en UTC qu'on les stocke.
 import { defaultSlotText } from "@/modules/marketing/lib/email-slots";
@@ -29,6 +13,12 @@ import {
 } from "@/modules/marketing/lib/satisfaction";
 import { profileRank } from "@/modules/partner/lib/pricing";
 import { missingOnly, profileCount, type LicenceGap } from "@/modules/marketing/lib/licence-gaps";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const BORDER = V2.filet;
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
 
 /**
  * Les e-mails de la phase de test, rédigés.
@@ -252,8 +242,8 @@ const frDateTime = (iso?: string | null) =>
 
 /** Bouton d'action principal. Un seul par e-mail — c'est la règle. */
 const button = (label: string, url: string) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td>
-     <a href="${url}" style="display:inline-block;padding:13px 26px;background:#fe5464;border-radius:9px;color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${label}</a>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 10px;"><tr><td bgcolor="${V2.cobalt}" style="border-radius:12px;background:${V2.cobalt};">
+     <a href="${url}" style="display:inline-block;padding:15px 22px;border-radius:12px;color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;">${label} &rarr;</a>
    </td></tr></table>`;
 
 /** Liste à puces sobre — pour les « trois choses à faire ». */
@@ -261,8 +251,8 @@ const bullets = (items: string[]) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 16px;">${items
     .map(
       (i) =>
-        `<tr><td style="padding:3px 10px 3px 0;font-family:${FONT};font-size:15px;color:#fe5464;vertical-align:top;">•</td>
-          <td style="padding:3px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:#4a4d57;">${i}</td></tr>`,
+        `<tr><td style="padding:3px 10px 3px 0;font-family:${FONT};font-size:16px;color:${V2.etincelle};vertical-align:top;">•</td>
+          <td style="padding:3px 0;font-family:${FONT};font-size:16px;line-height:1.55;color:${V2.nuit};">${i}</td></tr>`,
     )
     .join("")}</table>`;
 
@@ -272,17 +262,17 @@ const bullets = (items: string[]) =>
  */
 const deadlineBox = (dateLabel: string, why: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:8px 0 18px;"><tr>
-     <td style="padding:16px 20px;background:#fff0f1;border-left:4px solid #fe5464;border-radius:10px;font-family:${FONT};">
-       <span style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:${MUTED};font-weight:700;">À compléter avant le</span>
-       <span style="display:block;margin:2px 0 6px;font-size:22px;font-weight:800;color:#fe5464;">${dateLabel}</span>
-       <span style="display:block;font-size:14px;line-height:1.55;color:#4a4d57;">${why}</span>
+     <td style="padding:20px 24px;background:${V2.creme};border-radius:20px;font-family:${FONT};">
+       <span style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:${V2.ardoise};font-weight:700;">À compléter avant le</span>
+       <span style="display:block;margin:4px 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${V2.nuit};">${dateLabel}<span style="color:${V2.etincelle};">.</span></span>
+       <span style="display:block;font-size:15px;line-height:1.55;color:${V2.nuit};">${why}</span>
      </td>
    </tr></table>`;
 
 /** Encadré discret pour une information de contexte (dates, modalité…). */
 const callout = (html: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:6px 0 18px;"><tr>
-     <td style="padding:14px 18px;background:${OUTER};border:1px solid ${BORDER};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:#4a4d57;">${html}</td>
+     <td style="padding:18px 22px;background:${V2.cobaltPale};border-radius:20px;font-family:${FONT};font-size:15px;line-height:1.6;color:${V2.nuit};">${html}</td>
    </tr></table>`;
 
 /**
@@ -296,7 +286,7 @@ const callout = (html: string) =>
 const TEAM = "L'équipe support TIM";
 
 const signature = () =>
-  `<p style="margin:18px 0 0;font-family:${FONT};font-size:15px;color:#4a4d57;">${TEAM}</p>`;
+  `<p style="margin:20px 0 0;font-family:${FONT};font-size:16px;color:${V2.nuit};">${TEAM}</p>`;
 
 const textSignature = () => `\n\n${TEAM}`;
 
@@ -809,7 +799,7 @@ const smileys = (links: { emoji: string; label: string; url: string }[]): string
     .map(
       (level) =>
         `<td style="padding:0 6px 0 0;text-align:center;">` +
-        `<a href="${level.url}" style="display:inline-block;padding:10px 12px;border:1px solid ${BORDER};border-radius:10px;text-decoration:none;color:${MUTED};font-family:${FONT};font-size:11px;line-height:1.3;min-width:56px;">` +
+        `<a href="${level.url}" style="display:inline-block;padding:10px 12px;border:1px solid ${BORDER};border-radius:12px;text-decoration:none;color:${V2.nuit};font-family:${FONT};font-size:12px;line-height:1.3;min-width:56px;">` +
         `<span style="font-size:26px;line-height:1.2;">${level.emoji}</span><br>${escape(level.label)}` +
         `</a></td>`,
     )
@@ -925,11 +915,11 @@ const decisionBoutons = (links: { label: string; url: string; premier: boolean }
     .map(
       (l) =>
         `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px;"><tr><td>` +
-        `<a href="${l.url}" style="display:inline-block;padding:12px 24px;border-radius:9px;` +
+        `<a href="${l.url}" style="display:inline-block;padding:14px 22px;border-radius:12px;` +
         (l.premier
-          ? `background:#fe5464;color:#ffffff;border:1px solid #fe5464;`
+          ? `background:${V2.cobalt};color:#ffffff;border:1px solid ${V2.cobalt};`
           : `background:#ffffff;color:${INK};border:1px solid ${BORDER};`) +
-        `font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${escape(l.label)}</a>` +
+        `font-family:${FONT};font-size:16px;font-weight:600;text-decoration:none;">${escape(l.label)}</a>` +
         `</td></tr></table>`,
     )
     .join("");

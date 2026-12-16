@@ -109,16 +109,16 @@ describe("« Générer avec Claude » : le format commun devient de vrais blocs"
   const item = (o: Record<string, unknown>) => ({ icon: "", title: "", text: "", url: "", color: "", mine: false, ...o });
 
   it("range chaque champ à sa place, avec les réglages par défaut", () => {
-    expect(toBlock(g({ type: "hero", pill: "✨ Nouveau", title: "Titre", tint: "#eef1ff", buttonLabel: "Voir", buttonUrl: "https://x.fr" }))).toMatchObject({ type: "hero", pill: "✨ Nouveau", tint: "#eef1ff", imagePosition: "below", align: "left" });
+    expect(toBlock(g({ type: "hero", pill: "✨ Nouveau", title: "Titre", tint: "#f5f7ff", buttonLabel: "Voir", buttonUrl: "https://x.fr" }))).toMatchObject({ type: "hero", pill: "✨ Nouveau", tint: "#f5f7ff", imagePosition: "below", align: "left" });
     expect(toBlock(g({ type: "heading", pill: "Pourquoi", title: "T" }))).toMatchObject({ eyebrow: "Pourquoi", title: "T" });
     expect(toBlock(g({ type: "header", text: "Nouveauté" }))).toMatchObject({ logo: "tim", note: "Nouveauté" });
   });
 
   it("remplace une couleur hors palette, et découpe les points d'une carte", () => {
-    const tiles = toBlock(g({ type: "tiles", items: [item({ title: "A", color: "violet fluo" }), item({ title: "B", color: "#e9f8f0" })] }));
-    expect(tiles).toMatchObject({ tiles: [{ title: "A", color: "#fff1f2" }, { title: "B", color: "#e9f8f0" }] });
-    const cards = toBlock(g({ type: "cards", items: [item({ icon: "📱", title: "Mobile", text: "- Un\n- Deux", url: "https://x.fr", color: "#4b57d6" })] }));
-    expect(cards).toMatchObject({ cards: [{ tag: "📱 Mobile", color: "#4b57d6", items: [{ text: "Un" }, { text: "Deux" }], linkLabel: "En savoir plus" }] });
+    const tiles = toBlock(g({ type: "tiles", items: [item({ title: "A", color: "violet fluo" }), item({ title: "B", color: "#e3f4ea" })] }));
+    expect(tiles).toMatchObject({ tiles: [{ title: "A", color: "#e2e9ff" }, { title: "B", color: "#e3f4ea" }] });
+    const cards = toBlock(g({ type: "cards", items: [item({ icon: "📱", title: "Mobile", text: "- Un\n- Deux", url: "https://x.fr", color: "#1838b0" })] }));
+    expect(cards).toMatchObject({ cards: [{ tag: "📱 Mobile", color: "#1838b0", items: [{ text: "Un" }, { text: "Deux" }], linkLabel: "En savoir plus" }] });
   });
 
   it("fait une conversation et des étapes", () => {
@@ -132,19 +132,20 @@ describe("« Générer avec Claude » : le format commun devient de vrais blocs"
 describe("les arrondis, par type d'élément (03/12/2026)", () => {
   const theme = (radii: Record<string, string>) => ({ ...ctx, theme: { ...DEFAULT_THEME, radii: { ...DEFAULT_THEME.radii, ...radii } } }) as typeof ctx;
 
-  it("par défaut, le dessin d'origine : panneaux à 22, tuiles à 16, pastilles en pilule", () => {
-    expect(renderBlock(newBlock("hero"), ctx)).toContain("border-radius:22px");
-    expect(renderBlock(newBlock("hero"), ctx)).toContain("border-radius:999px");
-    expect(renderBlock(newBlock("tiles"), ctx)).toContain("border-radius:16px");
+  it("par défaut, la charte V2 (16/12/2026) : panneaux et tuiles à 20, étiquettes à 8, jamais de pilule", () => {
+    expect(renderBlock(newBlock("hero"), ctx)).toContain("border-radius:20px");
+    expect(renderBlock(newBlock("hero"), ctx)).toContain("border-radius:8px");
+    expect(renderBlock(newBlock("hero"), ctx)).not.toContain("border-radius:999px");
+    expect(renderBlock(newBlock("tiles"), ctx)).toContain("border-radius:20px");
   });
 
   it("chaque type d'élément suit SON réglage, partout dans l'e-mail", () => {
-    const t = theme({ panel: "none", pill: "small", button: "full", tile: "large", image: "small" });
+    const t = theme({ panel: "none", pill: "small", button: "large", tile: "large", image: "small" });
     const hero = renderBlock(newBlock("hero"), t);
-    expect(hero).toContain("border-radius:0px;background:#fff1f2");
+    expect(hero).toContain("border-radius:0px;background:#e2e9ff");
     expect(hero).toContain("border-radius:4px;background:#ffffff");
     expect(hero).not.toContain("border-radius:999px;background:#ffffff");
-    expect(renderBlock({ ...newBlock("button"), url: "https://x.fr" } as Block, t)).toContain("border-radius:999px");
+    expect(renderBlock({ ...newBlock("button"), url: "https://x.fr" } as Block, t)).toContain("border-radius:16px");
     expect(renderBlock(newBlock("tiles"), t)).toContain("border-radius:24px");
     expect(renderBlock({ ...newBlock("image"), url: "https://x.fr/a.png" } as Block, t)).toContain("border-radius:8px");
   });
@@ -166,8 +167,8 @@ describe("la pastille de la conversation et les numéros des étapes (03/12/2026
     const filled = renderBlock({ ...newBlock("steps"), numberStyle: "filled", numberFormat: "plain", numberSize: "large" } as Block, ctx);
     expect(filled).toContain(">1<");
     expect(filled).toContain("font-size:26px");
-    expect(filled).toContain(`background:${DEFAULT_THEME.accent}`);
-    expect(renderBlock({ ...newBlock("steps"), numberStyle: "ring" } as Block, ctx)).toContain(`border:2px solid ${DEFAULT_THEME.accent}`);
+    expect(filled).toContain("background:#e0303d");
+    expect(renderBlock({ ...newBlock("steps"), numberStyle: "ring" } as Block, ctx)).toContain("border:2px solid #e0303d");
     expect(renderBlock({ ...newBlock("steps"), dividers: false } as Block, ctx)).not.toContain("border-left:1px");
   });
 
@@ -189,14 +190,14 @@ describe("la conversation « en train d'écrire » (03/12/2026)", () => {
 });
 
 describe("la couleur des numéros d'étapes (03/12/2026)", () => {
-  it("suit l'accent par défaut, ou la couleur choisie", () => {
-    expect(renderBlock({ ...newBlock("steps"), numberStyle: "filled" } as Block, ctx)).toContain(`background:${DEFAULT_THEME.accent}`);
+  it("en rouge étincelle par défaut (charte V2 : le rouge ponctue), ou la couleur choisie", () => {
+    expect(renderBlock({ ...newBlock("steps"), numberStyle: "filled" } as Block, ctx)).toContain("background:#e0303d");
     const indigo = renderBlock({ ...newBlock("steps"), numberStyle: "filled", numberColor: "#4b57d6" } as Block, ctx);
     expect(indigo).toContain("background:#4b57d6");
-    expect(indigo).not.toContain(`background:${DEFAULT_THEME.accent}`);
+    expect(indigo).not.toContain("background:#e0303d");
     // Une couleur invalide est écartée à la relecture du design : le moteur ne la reçoit jamais.
     const [relu] = normalizeDesign({ blocks: [{ type: "steps", numberColor: "rouge" }] }).blocks;
-    expect(renderBlock(relu, ctx)).toContain(`color:${DEFAULT_THEME.accent}`);
+    expect(renderBlock(relu, ctx)).toContain("color:#e0303d");
   });
 });
 
@@ -221,11 +222,11 @@ describe("la relecture d'un design est sûre (revue du 03/12/2026)", () => {
         { type: "chat", statusTint: '"><img src=x onerror=alert(1)>', messages: [{ text: "Salut", mine: "oui" }] },
       ],
     }).blocks;
-    expect(tiles).toMatchObject({ tiles: [{ title: "A", color: "#f6f7f9" }, { title: "", color: "#f6f7f9" }] });
+    expect(tiles).toMatchObject({ tiles: [{ title: "A", color: "#f5f7ff" }, { title: "", color: "#f5f7ff" }] });
     expect(text).toMatchObject({ align: "left", size: "normal" });
     expect((text as { text: string }).text).toContain("Votre texte");
     expect(text).not.toHaveProperty("pirate");
-    expect(chat).toMatchObject({ statusTint: "#e9f8f0", messages: [{ text: "Salut", mine: false, who: "", file: "" }] });
+    expect(chat).toMatchObject({ statusTint: "#e3f4ea", messages: [{ text: "Salut", mine: false, who: "", file: "" }] });
     // Le rendu ne contient plus rien de ce qui a été injecté.
     const html = [tiles, text, chat].map((b) => renderBlock(b, ctx)).join("");
     expect(html).not.toMatch(/javascript:|onerror|<script/);
@@ -239,9 +240,9 @@ describe("la relecture d'un design est sûre (revue du 03/12/2026)", () => {
     expect((b as { steps: string[] }).steps[0]).toHaveLength(4000);
   });
 
-  it("écarte un arrondi hors des niveaux de son élément", () => {
+  it("écarte un arrondi hors des niveaux de son élément (plus de pilule depuis la charte V2)", () => {
     const d = normalizeDesign({ theme: { radii: { button: "full", image: "full", tile: "large" } } });
-    expect(d.theme.radii).toMatchObject({ button: "full", image: "medium", tile: "large" });
+    expect(d.theme.radii).toMatchObject({ button: "medium", image: "medium", tile: "large" });
   });
 
   it("un design conforme garde exactement le même rendu, et relire deux fois ne change plus rien", () => {

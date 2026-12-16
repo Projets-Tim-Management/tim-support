@@ -1,4 +1,10 @@
-import { BORDER, BRAND, FONT, INK, MUTED, OUTER, SITE_URL, escape, paragraph, shell } from "@/core/lib/email-template";
+import { SITE_URL, escape, paragraph, shell, V2 } from "@/core/lib/email-template";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const BORDER = V2.filet;
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
 
 /**
  * « C'est disponible » — l'e-mail au client qui avait demandé un développement.
@@ -109,7 +115,7 @@ const featureCard = (f: AnnounceFeature, url: string, fallbackTitle: string) => 
     .filter(Boolean)
     .map(
       (p) =>
-        `<span style="display:inline-block;margin:0 6px 8px 0;padding:3px 9px;border-radius:4px;background:${OUTER};font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.03em;color:#4a4d57;text-transform:uppercase;">${escape(p)}</span>`,
+        `<span style="display:inline-block;margin:0 6px 8px 0;padding:4px 10px;border-radius:8px;background:${V2.cobaltPale};font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.03em;color:${V2.encreCobalt};text-transform:uppercase;">${escape(p)}</span>`,
     )
     .join("");
   const image = f.imageUrl
@@ -122,7 +128,7 @@ const featureCard = (f: AnnounceFeature, url: string, fallbackTitle: string) => 
     .map(
       (label, i) => `<tr>
          <td width="30" style="padding:5px 0;vertical-align:top;">
-           <span style="display:inline-block;width:22px;height:22px;border-radius:11px;background:${BRAND};font-family:${FONT};font-size:12px;font-weight:700;line-height:22px;text-align:center;color:#ffffff;">${i + 1}</span>
+           <span style="display:inline-block;width:22px;height:22px;border-radius:8px;background:${V2.nuit};font-family:${FONT};font-size:12px;font-weight:700;line-height:22px;text-align:center;color:#ffffff;">${i + 1}</span>
          </td>
          <td style="padding:6px 0 5px;font-family:${FONT};font-size:14px;line-height:1.45;color:${INK};">${escape(label)}</td>
        </tr>`,
@@ -131,30 +137,30 @@ const featureCard = (f: AnnounceFeature, url: string, fallbackTitle: string) => 
   const stepsNote = [more > 0 ? `et ${more} autre${more > 1 ? "s" : ""} étape${more > 1 ? "s" : ""}` : "", f.hasVideo ? "illustrées en vidéo dans la fiche" : ""].filter(Boolean).join(", ");
   const stepsBox = steps.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:separate;"><tr>
-         <td style="padding:12px 14px 10px;background:${OUTER};border-radius:8px;">
-           <div style="margin:0 0 4px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED};">Dans la fiche, pas à pas</div>
+         <td style="padding:14px 16px 12px;background:${V2.brume};border-radius:12px;">
+           <div style="margin:0 0 4px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${V2.ardoise};">Dans la fiche, pas à pas</div>
            <table role="presentation" cellpadding="0" cellspacing="0">${stepRows}</table>
            ${stepsNote ? `<div style="margin:4px 0 2px;font-family:${FONT};font-size:13px;color:${MUTED};">${escape(stepsNote.charAt(0).toUpperCase() + stepsNote.slice(1))}.</div>` : ""}
          </td>
        </tr></table>`
     : "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-collapse:separate;border:1px solid ${BORDER};border-radius:12px;background:#ffffff;overflow:hidden;">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-collapse:separate;border:1.5px solid ${V2.nuit};border-radius:20px;background:#ffffff;overflow:hidden;">
      ${image}
      <tr><td style="padding:20px 22px 22px;">
        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
          <td width="46" style="vertical-align:top;padding-top:2px;">
-           <div style="width:40px;height:40px;border-radius:10px;background:#fff0f1;font-size:20px;line-height:40px;text-align:center;">📘</div>
+           <div style="width:40px;height:40px;border-radius:12px;background:${V2.cobaltPale};font-size:20px;line-height:40px;text-align:center;">📘</div>
          </td>
          <td style="vertical-align:top;padding-left:12px;">
            ${badges ? `<div>${badges}</div>` : ""}
            <a href="${url}" style="font-family:${FONT};font-size:18px;font-weight:800;line-height:1.3;color:${INK};text-decoration:none;">${title}</a>
-           ${desc ? `<div style="margin-top:6px;font-family:${FONT};font-size:14px;line-height:1.55;color:#4a4d57;">${escape(desc)}</div>` : ""}
+           ${desc ? `<div style="margin-top:6px;font-family:${FONT};font-size:14px;line-height:1.55;color:#0a1230;">${escape(desc)}</div>` : ""}
          </td>
        </tr></table>
        ${stepsBox}
        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 0;"><tr>
-         <td style="border:2px solid ${BRAND};border-radius:8px;">
-           <a href="${url}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:700;color:${BRAND};text-decoration:none;">Voir la fiche pas à pas &rarr;</a>
+         <td style="border:1px solid ${V2.filet};border-radius:12px;background:#ffffff;">
+           <a href="${url}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:700;color:${V2.nuit};text-decoration:none;">Voir la fiche pas à pas &rarr;</a>
          </td>
        </tr></table>
      </td></tr>
@@ -164,13 +170,13 @@ const featureCard = (f: AnnounceFeature, url: string, fallbackTitle: string) => 
 /** L'en-tête de la partie documentation : une étiquette, puis la phrase d'amorce. */
 const docHeader = (lead: string) =>
   `<div style="margin:26px 0 12px;">
-     <div style="margin:0 0 6px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${BRAND};">La documentation</div>
-     <div style="font-family:${FONT};font-size:15px;line-height:1.6;color:#4a4d57;">${lead}</div>
+     <div style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${V2.ardoise};">La documentation</div>
+     <div style="font-family:${FONT};font-size:15px;line-height:1.6;color:#0a1230;">${lead}</div>
    </div>`;
 
 const button = (label: string, url: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td>
-     <a href="${url}" style="display:inline-block;padding:13px 26px;background:${BRAND};border-radius:9px;color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;">${escape(label)}</a>
+     <a href="${url}" style="display:inline-block;padding:15px 22px;background:${V2.cobalt};border-radius:12px;color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-decoration:none;">${escape(label)} &rarr;</a>
    </td></tr></table>`;
 
 /** Échappe PUIS met en gras : le texte saisi ne porte jamais de HTML. */
@@ -230,7 +236,7 @@ export function buildAnnounceEmail(ctx: AnnounceContext): BuiltEmail {
       (docs.length ? docHeader(richHtml(featureLead)) + docs.map(({ f, url }) => featureCard(f, url, ctx.title)).join("") + `<div style="height:6px;"></div>` : "") +
       paragraph(richHtml(proposition)) +
       (ctx.bookingUrl ? button(ctaLabel, ctx.bookingUrl) : "") +
-      `<p style="margin:18px 0 0;font-family:${FONT};font-size:15px;color:#4a4d57;">${richHtml(signoff)}</p>`,
+      `<p style="margin:18px 0 0;font-family:${FONT};font-size:15px;color:#0a1230;">${richHtml(signoff)}</p>`,
   });
 
   return { subject, text, html };

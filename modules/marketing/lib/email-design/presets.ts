@@ -21,9 +21,9 @@ export const DESIGN_PRESETS: DesignPreset[] = [
       theme: { ...DEFAULT_THEME },
       blocks: [
         b("header", { logo: "tim", logoUrl: "", logoSize: "medium", layout: "split", right: "none", note: "", photoUrl: "", photoShape: "round", photoSize: "medium", buttonLabel: "", buttonUrl: "", tint: "#ffffff" }),
-        b("hero", { tint: "#fff1f2", pill: "", title: "Votre titre", text: "Une phrase pour dire l'essentiel.", buttonLabel: "", buttonUrl: "", imageUrl: "", imagePosition: "below", align: "left" }),
+        b("hero", { tint: "#e2e9ff", pill: "", title: "Votre titre", text: "Une phrase pour dire l'essentiel.", buttonLabel: "", buttonUrl: "", imageUrl: "", imagePosition: "below", align: "left" }),
         b("text", { text: "Bonjour {{prenom}},\n\nVotre message.", align: "left", size: "normal" }),
-        b("button", { label: "En savoir plus", url: "https://", align: "left", style: "dark" }),
+        b("button", { label: "En savoir plus", url: "https://", align: "left", style: "accent" }),
         b("signature", { text: "Une question ? Répondez à cet e-mail.\n**L'équipe TIM Management**" }),
       ],
     }),
@@ -38,7 +38,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
       blocks: [
         b("header", { logo: "tim", logoUrl: "", logoSize: "medium", layout: "split", right: "text", note: "Nouveauté · Décembre", photoUrl: "", photoShape: "round", photoSize: "medium", buttonLabel: "", buttonUrl: "", tint: "#ffffff" }),
         b("hero", {
-          tint: "#fff1f2",
+          tint: "#e2e9ff",
           pill: "✨ Nouveau · Mobile & Web",
           title: "Le chantier a enfin\nsa messagerie.",
           text: "Une conversation par chantier, pour le bureau et le terrain.",
@@ -53,8 +53,8 @@ export const DESIGN_PRESETS: DesignPreset[] = [
           subtitle: "6 membres",
           icon: "🏗️",
           status: "● En ligne",
-          statusColor: "#1a8a52",
-          statusTint: "#e9f8f0",
+          statusColor: "#17603a",
+          statusTint: "#e3f4ea",
           typing: false,
           typingWho: "",
           messages: [
@@ -66,9 +66,9 @@ export const DESIGN_PRESETS: DesignPreset[] = [
         b("heading", { eyebrow: "Pourquoi", title: "Tout le chantier au même endroit", align: "left" }),
         b("tiles", {
           tiles: [
-            { icon: "🏗️", title: "Un fil par chantier", text: "Créé pour vous, avec la bonne équipe.", color: "#fff1f2" },
-            { icon: "📎", title: "Photos & PDF", text: "Classés dans les documents du chantier.", color: "#eef1ff" },
-            { icon: "👥", title: "Groupes", text: "Par équipe, métier ou bureau.", color: "#e9f8f0" },
+            { icon: "🏗️", title: "Un fil par chantier", text: "Créé pour vous, avec la bonne équipe.", color: "#e2e9ff" },
+            { icon: "📎", title: "Photos & PDF", text: "Classés dans les documents du chantier.", color: "#f5f7ff" },
+            { icon: "👥", title: "Groupes", text: "Par équipe, métier ou bureau.", color: "#e3f4ea" },
           ],
         }),
         b("heading", { eyebrow: "Partout", title: "Sur le chantier comme au bureau", align: "left" }),
@@ -76,8 +76,8 @@ export const DESIGN_PRESETS: DesignPreset[] = [
           cards: [
             {
               tag: "📱 Mobile",
-              color: "#fe5464",
-              tint: "#fff1f2",
+              color: "#e0303d",
+              tint: "#e2e9ff",
               items: [
                 { text: "Toutes ses discussions", url: `${SUPPORT}/consulter-ses-discussions-dans-les-messages` },
                 { text: "Une photo ou un PDF en un geste", url: `${SUPPORT}/ecrire-un-message-et-joindre-un-fichier-dans-une-discussion` },
@@ -88,8 +88,8 @@ export const DESIGN_PRESETS: DesignPreset[] = [
             },
             {
               tag: "💻 Web",
-              color: "#4b57d6",
-              tint: "#eef1ff",
+              color: "#1f4fe0",
+              tint: "#f5f7ff",
               items: [
                 { text: "Écrire à l'équipe d'un chantier", url: `${SUPPORT}/echanger-avec-son-equipe-dans-les-messages` },
                 { text: "Classer une image", url: `${SUPPORT}/partager-des-images-et-des-fichiers-dans-les-messages` },
@@ -101,7 +101,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
           ],
         }),
         b("heading", { eyebrow: "Pour démarrer", title: "Trois gestes", align: "left" }),
-        b("steps", { steps: ["Mettez l'application à jour", "Ouvrez l'onglet Messages", "Dites bonjour à votre équipe"], numberStyle: "text", numberFormat: "padded", numberSize: "small", numberColor: "", tint: "#f6f7f9", dividers: true }),
+        b("steps", { steps: ["Mettez l'application à jour", "Ouvrez l'onglet Messages", "Dites bonjour à votre équipe"], numberStyle: "text", numberFormat: "padded", numberSize: "small", numberColor: "", tint: "#f5f7ff", dividers: true }),
         b("cta", { title: "Prêt à lancer la conversation ?", text: "Déjà inclus dans votre abonnement.", buttonLabel: "Ouvrir", buttonUrl: `${SUPPORT}/echanger-avec-son-equipe-dans-les-messages` }),
         b("signature", { text: "Une question ? Répondez à cet e-mail.\n**L'équipe TIM Management**" }),
       ],

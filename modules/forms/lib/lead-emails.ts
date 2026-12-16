@@ -1,18 +1,13 @@
-import {
-  BODY,
-  BORDER,
-  BRAND,
-  FONT,
-  INK,
-  MUTED,
-  OUTER,
-  SITE_URL,
-  adminUrl,
-  escape,
-  internalNotice,
-  shell,
-} from "@/core/lib/email-template";
+import { SITE_URL, adminUrl, escape, internalNotice, shell, V2 } from "@/core/lib/email-template";
 import { HEARD_FROM, HEARD_FROM_PATH, HEARD_FROM_QUESTION } from "@/modules/booking/lib/heard-from";
+
+// Charte V2 (16/12/2026) : les couleurs des messages clients.
+const BODY = V2.nuit;
+const BORDER = V2.filet;
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
+const OUTER = V2.brume;
 
 /**
  * Les deux e-mails d'une soumission : l'accusé de réception au prospect, et
@@ -111,7 +106,7 @@ function heardFromHtml(ref: string | undefined): string {
         <p style="margin:0 0 10px;font-family:${FONT};font-size:14px;color:${MUTED};">Une dernière chose, en un clic : ${escape(HEARD_FROM_QUESTION.toLowerCase())}</p>
         <p style="margin:0;font-family:${FONT};font-size:13px;line-height:2.4;">${HEARD_FROM.map(
           (h) =>
-            `<a href="${escape(heardFromUrl(ref, h.value))}" style="display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border:1px solid ${BORDER};border-radius:999px;color:${INK};text-decoration:none;white-space:nowrap;">${escape(h.label)}</a>`,
+            `<a href="${escape(heardFromUrl(ref, h.value))}" style="display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border:1px solid ${BORDER};border-radius:8px;color:${INK};text-decoration:none;white-space:nowrap;">${escape(h.label)}</a>`,
         ).join("")}</p>
       </td></tr>
     </table>`;
@@ -137,11 +132,11 @@ export function leadConfirmationEmail(ctx: LeadEmailContext): BuiltEmail {
 
   // Une étape du suivi : son pastille (faite, en cours, à venir), son titre, sa précision.
   const step = (icon: string, title: string, detail: string, state: "fait" | "maintenant" | "ensuite") => {
-    const bg = state === "fait" ? "#e3f5e9" : state === "maintenant" ? BRAND : OUTER;
+    const bg = state === "fait" ? V2.succesFond : state === "maintenant" ? V2.cobaltPale : OUTER;
     const color = state === "maintenant" ? INK : state === "fait" ? INK : MUTED;
     return `<tr>
       <td width="44" style="padding:0 14px 0 0;vertical-align:middle;">
-        <div style="width:40px;height:40px;line-height:40px;border-radius:999px;background:${bg};text-align:center;font-size:19px;">${icon}</div>
+        <div style="width:40px;height:40px;line-height:40px;border-radius:12px;background:${bg};text-align:center;font-size:19px;">${icon}</div>
       </td>
       <td style="padding:10px 0;vertical-align:middle;font-family:${FONT};">
         <div style="font-size:15px;font-weight:${state === "ensuite" ? 600 : 800};color:${color};">${escape(title)}</div>
@@ -153,13 +148,13 @@ export function leadConfirmationEmail(ctx: LeadEmailContext): BuiltEmail {
 
   const bodyHtml = [
     `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;color:${INK};">${escape(greeting(ctx))}</p>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;padding:14px 18px;background:#ffffff;border:1px solid ${BORDER};border-radius:14px;">
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;padding:14px 18px;background:#ffffff;border:1px solid ${BORDER};border-radius:20px;">
       ${step("✅", "Demande reçue", "Elle est entre nos mains.", "fait")}
       ${step("📅", "Choisissez votre créneau", "C'est la dernière étape, en 1 minute.", "maintenant")}
       ${step("💬", "Votre démo", "On part de vos chantiers, pas d'une présentation toute faite.", "ensuite")}
     </table>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;"><tr><td align="center">
-      <a href="${escape(url)}" style="display:inline-block;padding:15px 34px;background:${BRAND};border-radius:999px;color:#ffffff;font-family:${FONT};font-size:16px;font-weight:800;text-decoration:none;">📅&nbsp; Choisir mon créneau</a>
+      <a href="${escape(url)}" style="display:inline-block;padding:15px 22px;background:${V2.cobalt};border-radius:12px;color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;text-decoration:none;">📅&nbsp; Choisir mon créneau</a>
     </td></tr></table>`,
     `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 24px;"><tr>${tick("30 min")}${tick("Visio ou téléphone")}${tick("Sans engagement")}</tr></table>`,
     `<p style="margin:0 0 4px;text-align:center;font-family:${FONT};font-size:13px;color:${MUTED};">Une question ? <a href="tel:${escape(PHONE.replace(/\s/g, ""))}" style="color:${INK};font-weight:700;text-decoration:none;">${escape(PHONE)}</a></p>`,

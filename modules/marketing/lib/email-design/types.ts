@@ -26,18 +26,24 @@ type Radii = Record<RadiusKey, RadiusLevel>;
 
 export const RADIUS_LABELS: Record<RadiusLevel, string> = { none: "Carré", small: "Léger", medium: "Moyen", large: "Arrondi", full: "Pilule" };
 
-/** Chaque type d'élément : son nom, ce qu'il couvre, et ses arrondis en pixels par niveau. */
+/**
+ * Charte V2 (16/12/2026) : « Moyen » donne les rayons de la charte — 20 px pour
+ * la carte, les panneaux et les tuiles, 12 px pour les boutons et les images,
+ * 8 px pour les étiquettes. Plus de « Pilule » : un design enregistré avec
+ * reprend la valeur par défaut. Chaque type d'élément : son nom, ce qu'il
+ * couvre, et ses arrondis en pixels par niveau.
+ */
 export const RADIUS_ELEMENTS: { key: RadiusKey; label: string; hint: string; px: Partial<Record<RadiusLevel, number>> }[] = [
-  { key: "card", label: "Carte de l'e-mail", hint: "Le grand cadre blanc", px: { none: 0, small: 12, medium: 24, large: 32 } },
-  { key: "panel", label: "Panneaux", hint: "Accroche, bandeau final, en-tête coloré", px: { none: 0, small: 12, medium: 22, large: 32 } },
-  { key: "button", label: "Boutons", hint: "Tous les boutons", px: { none: 0, small: 6, medium: 10, large: 16, full: 999 } },
-  { key: "image", label: "Images", hint: "Images, photo rectangulaire", px: { none: 0, small: 8, medium: 16, large: 24 } },
-  { key: "tile", label: "Tuiles et cartes", hint: "Tuiles, deux cartes, étapes, cadre de la conversation", px: { none: 0, small: 8, medium: 16, large: 24 } },
-  { key: "bubble", label: "Bulles", hint: "Messages de la conversation, pièce jointe", px: { none: 0, small: 6, medium: 14, large: 20 } },
-  { key: "pill", label: "Pastilles", hint: "« ✨ Nouveau », étiquettes des cartes", px: { none: 0, small: 4, medium: 8, large: 12, full: 999 } },
+  { key: "card", label: "Carte de l'e-mail", hint: "Le grand cadre blanc", px: { none: 0, small: 12, medium: 20, large: 28 } },
+  { key: "panel", label: "Panneaux", hint: "Accroche, bandeau final, en-tête coloré", px: { none: 0, small: 12, medium: 20, large: 28 } },
+  { key: "button", label: "Boutons", hint: "Tous les boutons", px: { none: 0, small: 8, medium: 12, large: 16 } },
+  { key: "image", label: "Images", hint: "Images, photo rectangulaire", px: { none: 0, small: 8, medium: 12, large: 20 } },
+  { key: "tile", label: "Tuiles et cartes", hint: "Tuiles, deux cartes, étapes, cadre de la conversation", px: { none: 0, small: 12, medium: 20, large: 24 } },
+  { key: "bubble", label: "Bulles", hint: "Messages de la conversation, pièce jointe", px: { none: 0, small: 8, medium: 12, large: 20 } },
+  { key: "pill", label: "Étiquettes", hint: "« ✨ Nouveau », étiquettes des cartes", px: { none: 0, small: 4, medium: 8, large: 12 } },
 ];
 
-const DEFAULT_RADII: Radii = { card: "medium", panel: "medium", button: "medium", image: "medium", tile: "medium", bubble: "medium", pill: "full" };
+const DEFAULT_RADII: Radii = { card: "medium", panel: "medium", button: "medium", image: "medium", tile: "medium", bubble: "medium", pill: "medium" };
 
 /** L'arrondi d'un type d'élément, en pixels. */
 export const radiusPx = (radii: Radii, key: RadiusKey): number => {
@@ -139,27 +145,27 @@ export type BlockType = Block["type"];
 
 export type Design = { theme: Theme; blocks: Block[] };
 
-export const DEFAULT_THEME: Theme = { accent: "#fe5464", dark: "#22242c", background: "#f4f5f7", logoUrl: "", radii: { ...DEFAULT_RADII } };
+/** Charte V2 : l'accent est le cobalt (ce qui se clique), le sombre la nuit, le fond la brume. */
+export const DEFAULT_THEME: Theme = { accent: "#1f4fe0", dark: "#0a1230", background: "#f5f7ff", logoUrl: "", radii: { ...DEFAULT_RADII } };
 
-/** Les teintes pastel proposées (fonds de panneaux, tuiles, étiquettes) : simples à choisir, toujours lisibles. */
+/** Les teintes claires de la charte V2 (fonds de panneaux, tuiles, étiquettes). */
 export const TINTS: { label: string; value: string }[] = [
-  { label: "Rose", value: "#fff1f2" },
-  { label: "Bleu", value: "#eef1ff" },
-  { label: "Vert", value: "#e9f8f0" },
-  { label: "Jaune", value: "#fff8e1" },
-  { label: "Lavande", value: "#f3efff" },
-  { label: "Gris", value: "#f6f7f9" },
+  { label: "Cobalt pâle", value: "#e2e9ff" },
+  { label: "Brume", value: "#f5f7ff" },
+  { label: "Crème", value: "#fff1de" },
+  { label: "Vert succès", value: "#e3f4ea" },
+  { label: "Rose alerte", value: "#fde7e9" },
   { label: "Blanc", value: "#ffffff" },
 ];
 
-/** Les couleurs vives proposées (accent, étiquettes) ; une couleur libre reste possible. */
+/** Les couleurs vives de la charte V2 ; une couleur libre reste possible. Le rouge ponctue (coches, numéros), il ne se clique pas. */
 export const COLORS: { label: string; value: string }[] = [
-  { label: "Rouge TIM", value: "#fe5464" },
-  { label: "Indigo", value: "#4b57d6" },
-  { label: "Vert", value: "#1a8a52" },
-  { label: "Orange", value: "#e07a10" },
-  { label: "Violet", value: "#7a4fd6" },
-  { label: "Anthracite", value: "#22242c" },
+  { label: "Cobalt", value: "#1f4fe0" },
+  { label: "Encre cobalt", value: "#1838b0" },
+  { label: "Nuit", value: "#0a1230" },
+  { label: "Étincelle (rouge)", value: "#e0303d" },
+  { label: "Vert succès", value: "#17603a" },
+  { label: "Ardoise", value: "#555c78" },
 ];
 
 /** Le catalogue de la palette : l'ordre est celui de l'écran. */
@@ -190,7 +196,7 @@ export function newBlock(type: BlockType): Block {
     case "header":
       return { id, type, logo: "tim", logoUrl: "", logoSize: "medium", layout: "split", right: "text", note: "Nouveauté", photoUrl: "", photoShape: "round", photoSize: "medium", buttonLabel: "Se connecter", buttonUrl: "https://", tint: "#ffffff" };
     case "hero":
-      return { id, type, tint: "#fff1f2", pill: "✨ Nouveau", title: "Un grand titre\nqui donne envie.", text: "Une phrase, pas plus, pour dire l'essentiel.", buttonLabel: "Découvrir", buttonUrl: "https://", imageUrl: "", imagePosition: "below", align: "left" };
+      return { id, type, tint: "#e2e9ff", pill: "✨ Nouveau", title: "Un grand titre\nqui donne envie.", text: "Une phrase, pas plus, pour dire l'essentiel.", buttonLabel: "Découvrir", buttonUrl: "https://", imageUrl: "", imagePosition: "below", align: "left" };
     case "heading":
       return { id, type, eyebrow: "Sur-titre", title: "Un titre de section", align: "left" };
     case "text":
@@ -204,9 +210,9 @@ export function newBlock(type: BlockType): Block {
         id,
         type,
         tiles: [
-          { icon: "🏗️", title: "Premier atout", text: "Une ligne courte.", color: "#fff1f2" },
-          { icon: "📎", title: "Deuxième atout", text: "Une ligne courte.", color: "#eef1ff" },
-          { icon: "👥", title: "Troisième atout", text: "Une ligne courte.", color: "#e9f8f0" },
+          { icon: "🏗️", title: "Premier atout", text: "Une ligne courte.", color: "#e2e9ff" },
+          { icon: "📎", title: "Deuxième atout", text: "Une ligne courte.", color: "#f5f7ff" },
+          { icon: "👥", title: "Troisième atout", text: "Une ligne courte.", color: "#e3f4ea" },
         ],
       };
     case "cards":
@@ -214,12 +220,12 @@ export function newBlock(type: BlockType): Block {
         id,
         type,
         cards: [
-          { tag: "📱 Mobile", color: "#fe5464", tint: "#fff1f2", items: [{ text: "Premier point" }, { text: "Deuxième point" }], linkLabel: "En savoir plus", linkUrl: "https://" },
-          { tag: "💻 Web", color: "#4b57d6", tint: "#eef1ff", items: [{ text: "Premier point" }, { text: "Deuxième point" }], linkLabel: "En savoir plus", linkUrl: "https://" },
+          { tag: "📱 Mobile", color: "#e0303d", tint: "#e2e9ff", items: [{ text: "Premier point" }, { text: "Deuxième point" }], linkLabel: "En savoir plus", linkUrl: "https://" },
+          { tag: "💻 Web", color: "#1f4fe0", tint: "#f5f7ff", items: [{ text: "Premier point" }, { text: "Deuxième point" }], linkLabel: "En savoir plus", linkUrl: "https://" },
         ],
       };
     case "steps":
-      return { id, type, steps: ["Première étape", "Deuxième étape", "Troisième étape"], numberStyle: "text", numberFormat: "padded", numberSize: "small", numberColor: "", tint: "#f6f7f9", dividers: true };
+      return { id, type, steps: ["Première étape", "Deuxième étape", "Troisième étape"], numberStyle: "text", numberFormat: "padded", numberSize: "small", numberColor: "", tint: "#f5f7ff", dividers: true };
     case "chat":
       return {
         id,
@@ -228,8 +234,8 @@ export function newBlock(type: BlockType): Block {
         subtitle: "6 membres",
         icon: "🏗️",
         status: "● En ligne",
-        statusColor: "#1a8a52",
-        statusTint: "#e9f8f0",
+        statusColor: "#17603a",
+        statusTint: "#e3f4ea",
         typing: false,
         typingWho: "",
         messages: [
@@ -274,8 +280,8 @@ const OPTIONAL_COLORS = new Set(["numberColor"]);
 
 /** Le modèle d'un élément de liste, par nom de liste. */
 const LIST_ITEMS: Record<string, unknown> = {
-  tiles: { icon: "", title: "", text: "", color: "#f6f7f9" },
-  cards: { tag: "", color: "#4b57d6", tint: "#eef1ff", items: [], linkLabel: "", linkUrl: "" },
+  tiles: { icon: "", title: "", text: "", color: "#f5f7ff" },
+  cards: { tag: "", color: "#1f4fe0", tint: "#f5f7ff", items: [], linkLabel: "", linkUrl: "" },
   items: { text: "", url: "" },
   messages: { who: "", text: "", mine: false, file: "" },
   steps: "",

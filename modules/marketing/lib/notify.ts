@@ -5,10 +5,7 @@ import { eur } from "@/modules/partner/lib/format";
 import { effectiveUnitPrice, licenceLinesOf } from "@/modules/partner/lib/pricing";
 import { TIMEZONE as PARIS } from "@/modules/marketing/lib/scheduling";
 import {
-  BORDER,
-  FONT,
-  INK,
-  MUTED,
+  V2,
   adminUrl,
   escape,
   internalNotice,
@@ -18,6 +15,11 @@ import {
   teamSection,
   teamShell,
 } from "@/core/lib/email-template";
+
+const BORDER = V2.filet;
+const FONT = V2.font;
+const INK = V2.nuit;
+const MUTED = V2.ardoise;
 
 /**
  * Notifications internes du parcours — envoyées sur événement, pas par le cron.
@@ -228,7 +230,7 @@ function quoteTable(
   totalHT: number,
 ): string {
   const head = (label: string, align: "left" | "right" = "left") =>
-    `<th align="${align}" style="padding:4px ${align === "right" ? "0 4px 8px" : "8px 4px 0"};font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${MUTED};">${label}</th>`;
+    `<th align="${align}" style="padding:4px ${align === "right" ? "0 4px 8px" : "8px 4px 0"};font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${MUTED};">${label}</th>`;
   const body = lines.length
     ? lines
         .map(
