@@ -4,6 +4,7 @@ import { isSuppressed, unsubscribeHeaders, unsubscribeUrl } from "@/core/lib/ema
 import { besoinsOf, enrollInSequence } from "@/modules/marketing/lib/enroll";
 import type { SequenceDoc } from "@/modules/marketing/lib/sequences";
 import { buildSequenceEmail, type ThemeDoc } from "@/modules/marketing/lib/sequence-emails";
+import { loadRecipientFirstName } from "@/modules/marketing/lib/sequence-recipient";
 import { nextMessageTitle } from "@/modules/marketing/lib/sequence-scenes";
 import { sequenceReplyTo } from "@/modules/marketing/lib/reply-routing";
 import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
@@ -69,23 +70,6 @@ export interface SendSummary {
   unsubscribed: string[];
   failed: string[];
   finished: number;
-}
-
-/** Prénom du contact, s'il y en a un — le message tient sans. */
-async function firstNameOf(payload: Payload, client: unknown): Promise<string | undefined> {
-  const id = client && typeof client === "object" ? (client as { id?: unknown }).id : client;
-  if (id == null) return undefined;
-  const res = await payload
-    .find({
-      collection: "client-contacts",
-      where: { client: { equals: id } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    .catch(() => null);
-  const name = (res?.docs?.[0] as { firstName?: string } | undefined)?.firstName;
-  return name?.trim() || undefined;
 }
 
 /**
@@ -304,7 +288,8 @@ export async function sendDueSequenceMessages(
     }
 
     const mail = buildSequenceEmail(themeDoc, {
-      firstName: await firstNameOf(payload, run.client),
+      // Le prénom de CELUI qui reçoit l'e-mail, jamais celui d'un autre contact de la fiche.
+      firstName: await loadRecipientFirstName(payload, run.client, email),
       email,
       unsubscribeUrl: unsubscribeUrl(email),
       closing: model?.signature,

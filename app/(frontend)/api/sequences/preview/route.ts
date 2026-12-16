@@ -2,6 +2,7 @@ import { hasAdminRole } from "@/core/access";
 import { unsubscribeUrl } from "@/core/lib/email-suppression";
 import { payloadClient } from "@/core/payload-client";
 import { buildSequenceEmail, type ThemeDoc } from "@/modules/marketing/lib/sequence-emails";
+import { loadRecipientFirstName } from "@/modules/marketing/lib/sequence-recipient";
 import { nextMessageTitle } from "@/modules/marketing/lib/sequence-scenes";
 import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
 
@@ -33,24 +34,6 @@ type Model = {
   signature?: string;
   label?: string;
 };
-
-/** Prénom du contact de l'opportunité, comme à l'envoi. */
-async function firstNameOf(
-  payload: Awaited<ReturnType<typeof payloadClient>>,
-  clientId: unknown,
-): Promise<string | undefined> {
-  if (clientId == null) return undefined;
-  const res = await payload
-    .find({
-      collection: "client-contacts",
-      where: { client: { equals: clientId } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    .catch(() => null);
-  return (res?.docs?.[0] as { firstName?: string } | undefined)?.firstName?.trim() || undefined;
-}
 
 export async function GET(req: Request) {
   const payload = await payloadClient();
@@ -118,7 +101,7 @@ export async function GET(req: Request) {
   }
 
   const mail = buildSequenceEmail(theme, {
-    firstName: await firstNameOf(payload, clientId),
+    firstName: await loadRecipientFirstName(payload, clientId, email),
     email,
     unsubscribeUrl: unsubscribeUrl(email),
     closing: model?.signature,
