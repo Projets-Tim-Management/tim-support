@@ -54,6 +54,16 @@ describe("relances au style « Scène » (16/12/2026)", () => {
   it("un thème de scène inconnu retombe sur le style marketing ; sans bouton, rien ne part", () => {
     expect(buildSequenceEmail(theme({ scene: "inconnu" }), ctx)!.html).toContain("Besoin d'aide ?");
     expect(buildSequenceEmail(theme({ cta: "" }), ctx)).toBeNull();
+    // Un nom hérité d'Object n'est pas une scène.
+    expect(renderScene("constructor", { title: "T", paragraphs: [], payoff: "", cta: "B", url: "https://x.fr" })).toBeNull();
+  });
+
+  it("version texte : « Prochain e-mail » juste après le lien, avant la désinscription", () => {
+    const { text } = buildSequenceEmail(theme(), { ...ctx, nextTitle: "Suite" })!;
+    const lines = text.split("\n");
+    const cta = lines.indexOf("Voir le planning : https://tim-management.co/plannings-ouvriers");
+    expect(lines[cta + 2]).toBe("Prochain e-mail : Suite");
+    expect(lines.findIndex((l) => l.startsWith("Se désabonner"))).toBeGreaterThan(cta + 2);
   });
 
   it("le prochain message suit l'ordre du prospect et saute ce qui est sauté", () => {

@@ -170,7 +170,8 @@ export function buildSequenceEmail(
     if (cardHtml) {
       return {
         subject,
-        text: [...body, ...(ctx.nextTitle?.trim() ? ["", `Prochain e-mail : ${ctx.nextTitle.trim()}`] : [])].join("\n"),
+        // « Prochain e-mail » juste après le lien du bouton, avant la signature.
+        text: body.flatMap((l) => (l === `${cta} : ${url}` && ctx.nextTitle?.trim() ? [l, "", `Prochain e-mail : ${ctx.nextTitle.trim()}`] : [l])).join("\n"),
         html: sceneShell({ preheader: payoff || paragraphs[0], cardHtml, recipientEmail: ctx.email, unsubscribeUrl: ctx.unsubscribeUrl }),
       };
     }

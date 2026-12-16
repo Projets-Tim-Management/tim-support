@@ -301,7 +301,8 @@ const SCENES: Record<SceneKey, (t: SceneTexts) => string> = {
   rentabilite,
 };
 
-export const isSceneKey = (v: unknown): v is SceneKey => typeof v === "string" && v in SCENES;
+/** Propre à l'objet : `in` accepterait aussi « constructor » ou « toString », hérités. */
+const isSceneKey = (v: unknown): v is SceneKey => typeof v === "string" && Object.hasOwn(SCENES, v);
 
 /** Le contenu de la carte pour une scène, ou `null` si la scène est inconnue. */
 export function renderScene(scene: unknown, texts: SceneTexts): string | null {

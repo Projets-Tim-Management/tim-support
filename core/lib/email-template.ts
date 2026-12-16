@@ -105,6 +105,9 @@ const SOCIAL: Array<{ label: string; glyph: string; url: string }> = [
   },
 ];
 
+/** Les réseaux en liens texte blancs, pour les pieds nuit (charte V2) : calculé une fois, pas à chaque e-mail. */
+const SOCIAL_FOOTER = SOCIAL.map((s) => `<a href="${s.url}" style="color:#ffffff;text-decoration:underline;">${s.label}</a>`).join("&nbsp;&nbsp;&middot;&nbsp;&nbsp;");
+
 /**
  * Neutralise une valeur saisie avant de la poser dans du HTML.
  *
@@ -161,7 +164,6 @@ export function shell(opts: {
   const hero = heroImageUrl
     ? `<tr><td style="padding:24px 32px 0;"><img src="${escape(heroImageUrl)}" alt="" width="534" style="display:block;width:100%;max-width:534px;height:auto;border:0;border-radius:12px;"></td></tr>`
     : "";
-  const social = SOCIAL.map((s) => `<a href="${s.url}" style="color:#ffffff;text-decoration:underline;">${s.label}</a>`).join("&nbsp;&nbsp;&middot;&nbsp;&nbsp;");
   return `<!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8">
@@ -217,7 +219,7 @@ ${FONTS_LINK}
           <tr><td class="v2-marge" style="padding:28px 32px;font-family:${F};">
             <img src="${LOGO_V2_WHITE_URL}" alt="Tim Management" width="132" style="display:block;width:132px;height:auto;border:0;margin:0 0 16px;">
             <p style="margin:0 0 14px;font-family:${F};font-size:15px;line-height:1.5;color:#ffffff;">Cordialement,<br><strong>Votre équipe ${COMPANY_NAME}</strong></p>
-            <p style="margin:0 0 14px;font-family:${F};font-size:13px;line-height:1.5;">${social}</p>
+            <p style="margin:0 0 14px;font-family:${F};font-size:13px;line-height:1.5;">${SOCIAL_FOOTER}</p>
             <p style="margin:0;font-family:${F};font-size:12px;line-height:1.6;color:${V2.lueur};">${COMPANY_NAME} · ${COMPANY_ADDRESS}${
               recipientEmail
                 ? `<br>Cet e-mail a été envoyé à ${escape(recipientEmail)} · <a href="${SITE_URL}/contact" style="color:#ffffff;text-decoration:underline;">centre d'aide</a>`
@@ -277,7 +279,6 @@ export function marketingShell(opts: {
          </td>
        </tr></table>`
     : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${V2.cobaltPale};border-radius:20px;"><tr><td style="padding:30px 26px;">${title}</td></tr></table>`;
-  const social = SOCIAL.map((s) => `<a href="${s.url}" style="color:#ffffff;text-decoration:underline;">${s.label}</a>`).join("&nbsp;&nbsp;&middot;&nbsp;&nbsp;");
 
   const cardHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr><td style="padding:20px 20px 0;">${hero}</td></tr>
@@ -291,7 +292,7 @@ export function marketingShell(opts: {
             </table>
           </td></tr>
         </table>`;
-  return marketingFrame({ preheader, cardHtml, recipientEmail, unsubscribeUrl, social });
+  return marketingFrame({ preheader, cardHtml, recipientEmail, unsubscribeUrl });
 }
 
 /**
@@ -299,8 +300,8 @@ export function marketingShell(opts: {
  * décalée, pied nuit. Partagé par `marketingShell` et `sceneShell` : seul le
  * contenu de la carte change. `preheader` est déjà échappé.
  */
-function marketingFrame(o: { preheader: string; cardHtml: string; recipientEmail?: string; unsubscribeUrl: string; social: string }): string {
-  const { preheader, cardHtml, recipientEmail, unsubscribeUrl, social } = o;
+function marketingFrame(o: { preheader: string; cardHtml: string; recipientEmail?: string; unsubscribeUrl: string }): string {
+  const { preheader, cardHtml, recipientEmail, unsubscribeUrl } = o;
   const F = V2.font;
   return `<!doctype html>
 <html lang="fr"><head>
@@ -334,7 +335,7 @@ ${FONTS_LINK}
           <tr><td class="v2-marge" style="padding:28px 32px;font-family:${F};">
             <img src="${LOGO_V2_WHITE_URL}" alt="Tim Management" width="132" style="display:block;width:132px;height:auto;border:0;margin:0 0 16px;">
             <p style="margin:0 0 14px;font-family:${F};font-size:15px;line-height:1.5;color:#ffffff;">Cordialement,<br><strong>Votre équipe ${COMPANY_NAME}</strong></p>
-            <p style="margin:0 0 14px;font-family:${F};font-size:13px;line-height:1.5;">${social}</p>
+            <p style="margin:0 0 14px;font-family:${F};font-size:13px;line-height:1.5;">${SOCIAL_FOOTER}</p>
             <p style="margin:0;font-family:${F};font-size:12px;line-height:1.6;color:${V2.lueur};">${COMPANY_NAME} · ${COMPANY_ADDRESS}${recipientEmail ? `<br>Cet e-mail a été envoyé à ${escape(recipientEmail)}` : ""}<br><a href="${unsubscribeUrl}" style="color:#ffffff;text-decoration:underline;font-weight:700;">Se désabonner</a></p>
           </td></tr>
         </table>
@@ -352,8 +353,7 @@ ${FONTS_LINK}
  * (sequence-scenes.ts). `cardHtml` est du HTML déjà sûr.
  */
 export function sceneShell(opts: { preheader?: string; cardHtml: string; recipientEmail?: string; unsubscribeUrl: string }): string {
-  const social = SOCIAL.map((s) => `<a href="${s.url}" style="color:#ffffff;text-decoration:underline;">${s.label}</a>`).join("&nbsp;&nbsp;&middot;&nbsp;&nbsp;");
-  return marketingFrame({ preheader: escape(opts.preheader ?? ""), cardHtml: opts.cardHtml, recipientEmail: opts.recipientEmail, unsubscribeUrl: opts.unsubscribeUrl, social });
+  return marketingFrame({ preheader: escape(opts.preheader ?? ""), cardHtml: opts.cardHtml, recipientEmail: opts.recipientEmail, unsubscribeUrl: opts.unsubscribeUrl });
 }
 
 /**
