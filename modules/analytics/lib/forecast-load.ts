@@ -4,7 +4,7 @@ import { billingStartOf } from "@/modules/analytics/lib/billing";
 import { ONE_OFF_POSTES, expensesByMonth, type Expense } from "@/modules/analytics/lib/expenses";
 import { loadExpenses } from "@/modules/analytics/lib/expenses-load";
 import { addMonths, monthLabel, monthOf, type ActualMonth, type BaseClient, type BaseCost, type BaseProspect, type ForecastBase } from "@/modules/analytics/lib/forecast";
-import { buildRevenueHistory } from "@/modules/analytics/lib/revenue-history";
+import { buildRevenueHistory, type HistoryMonth } from "@/modules/analytics/lib/revenue-history";
 import { loadRevenueSources, type RevenueSources } from "@/modules/analytics/lib/revenue-load";
 import { PHASE_DE_TEST_KEY } from "@/modules/marketing/lib/journey";
 import { billingFactor, effectiveUnitPrice, licenceLinesOf } from "@/modules/partner/lib/pricing";
@@ -53,6 +53,23 @@ export function firstBilledMonth(start: string | null, invoiceDates: string[], f
   return months[0] ?? from;
 }
 
+/**
+ * Les mois écoulés, tels qu'ils se sont passés. Un mois facturé dans Pennylane alors que Pennylane n'a pas répondu, ou
+ * des dépenses qu'on n'a pas pu lire, sont INCONNUS (null) : les afficher à 0 € faisait croire à un mois sans recettes
+ * (16/12/2026). Pure.
+ */
+export function actualMonths(
+  history: Pick<HistoryMonth, "key" | "source" | "total" | "expenses">[],
+  window: string[],
+  { pennylaneDown, expensesRead }: { pennylaneDown: boolean; expensesRead: boolean },
+): ActualMonth[] {
+  return window.map((m) => {
+    const h = history.find((x) => x.key === m);
+    const revenueKnown = h != null && !(h.source === "pennylane" && pennylaneDown);
+    return { month: m, revenue: revenueKnown ? h.total : null, costs: expensesRead ? (h?.expenses ?? null) : null };
+  });
+}
+
 export async function loadForecastBase(payload: Payload, now = new Date()): Promise<ForecastBase> {
   const from = monthOf(now);
   const window = Array.from({ length: COST_WINDOW_MONTHS }, (_, i) => addMonths(from, i - COST_WINDOW_MONTHS));
@@ -95,10 +112,7 @@ export async function loadForecastBase(payload: Payload, now = new Date()): Prom
   }
 
   const history = buildRevenueHistory(sources.legacy, sources.pennylane, now, loaded.expenses);
-  const actuals: ActualMonth[] = window.map((m) => {
-    const h = history.months.find((x) => x.key === m);
-    return { month: m, revenue: h?.total ?? 0, costs: h?.expenses ?? 0 };
-  });
+  const actuals = actualMonths(history.months, window, { pennylaneDown: sources.pennylaneNote != null, expensesRead: loaded.expenses.length > 0 });
 
   const notes = [sources.pennylaneNote, loaded.note].filter((n): n is string => n != null);
   if (!loaded.expenses.length) notes.push("Aucune dépense lue : les coûts de départ sont vides, ajoutez-les en hypothèses.");
