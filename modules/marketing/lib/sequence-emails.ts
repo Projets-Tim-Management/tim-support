@@ -1,4 +1,5 @@
-import { escape, marketingShell, plainShell, V2 } from "@/core/lib/email-template";
+import { escape, marketingShell, plainShell, sceneShell, V2 } from "@/core/lib/email-template";
+import { renderScene } from "@/modules/marketing/lib/sequence-scenes";
 
 // Charte V2.
 const BODY = V2.nuit;
@@ -23,8 +24,10 @@ export interface ThemeDoc {
   cta?: string | null;
   url?: string | null;
   active?: boolean | null;
-  /** « marketing » (avec le design) ou « standard » (sobre). */
+  /** « marketing » (avec le design), « scene » (une mise en scène par thème) ou « standard » (sobre). */
   style?: string | null;
+  /** Thème de la scène, pour le style « scene ». */
+  scene?: string | null;
   /** Média du hero, résolu ou non selon la profondeur de lecture. */
   image?: { url?: string | null } | number | string | null;
 }
@@ -48,6 +51,11 @@ export interface SequenceEmailContext {
   signatureHtml?: string;
   /** Version texte de la même signature. */
   signatureText?: string;
+  /**
+   * Titre du message suivant dans l'ordre d'envoi de ce prospect : le style
+   * « Scène » l'annonce (« Prochain e-mail : … »). Absent = dernier message.
+   */
+  nextTitle?: string;
 }
 
 export interface BuiltEmail {
@@ -151,6 +159,22 @@ export function buildSequenceEmail(
           `<p style="margin:0;font-family:${FONT};font-size:15px;color:${INK};font-weight:700;">${escape(signedBy.split("\n")[0])}</p>`,
       }),
     };
+  }
+
+  /**
+   * Scène : la carte entière est dessinée par le thème (sequence-scenes.ts),
+   * avec les textes du message. Une scène inconnue retombe sur le marketing.
+   */
+  if (theme.style === "scene") {
+    const cardHtml = renderScene(theme.scene, { title, paragraphs, payoff, cta, url, nextTitle: ctx.nextTitle });
+    if (cardHtml) {
+      return {
+        subject,
+        // « Prochain e-mail » juste après le lien du bouton, avant la signature.
+        text: body.flatMap((l) => (l === `${cta} : ${url}` && ctx.nextTitle?.trim() ? [l, "", `Prochain e-mail : ${ctx.nextTitle.trim()}`] : [l])).join("\n"),
+        html: sceneShell({ preheader: payoff || paragraphs[0], cardHtml, recipientEmail: ctx.email, unsubscribeUrl: ctx.unsubscribeUrl }),
+      };
+    }
   }
 
   const bodyHtml = [

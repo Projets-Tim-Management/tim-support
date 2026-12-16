@@ -19,10 +19,31 @@
  */
 export const MESSAGE_STYLES = [
   { label: "Marketing (avec le design)", value: "marketing" },
+  { label: "Scène (une mise en scène par thème)", value: "scene" },
   { label: "Sobre (comme un e-mail écrit à la main)", value: "standard" },
 ] as const;
 
 export type MessageStyle = (typeof MESSAGE_STYLES)[number]["value"];
+
+/**
+ * Les mises en scène du style « Scène » (16/12/2026) : une par sujet, dessinée
+ * dans le code (modules/marketing/lib/sequence-scenes.ts). Les textes restent
+ * ceux du message ; seul le visuel est propre au thème — une horloge pour le
+ * planning, un carnet pour le pointage, un ticket pour le stock…
+ */
+export const SCENE_OPTIONS = [
+  { label: "Planning (l'horloge de 6h40)", value: "planning" },
+  { label: "Pointage (le carnet contre le téléphone)", value: "pointage" },
+  { label: "Stock (le ticket du négoce)", value: "stock" },
+  { label: "Messagerie (le groupe perso qui déborde)", value: "messagerie" },
+  { label: "Feuille d'heures (le calendrier du mois)", value: "feuilles-heures" },
+  { label: "Suivi de chantier (la jauge prévu / réel)", value: "suivi-chantier" },
+  { label: "Engins (l'avis de recherche)", value: "engins" },
+  { label: "Documents (les classeurs contre la fiche)", value: "documents" },
+  { label: "Rentabilité (le classement des chantiers)", value: "rentabilite" },
+] as const;
+
+export type SceneKey = (typeof SCENE_OPTIONS)[number]["value"];
 
 /** Unités de délai proposées entre deux messages. */
 export const DELAY_UNITS = [

@@ -107,6 +107,7 @@ export interface Config {
     'ga4-sends': Ga4Send;
     'video-views': VideoView;
     'axonaut-invoices': AxonautInvoice;
+    forecasts: Forecast;
     'ad-campaigns': AdCampaign;
     'ad-creatives': AdCreative;
     'ad-accounts': AdAccount;
@@ -225,6 +226,7 @@ export interface Config {
     'ga4-sends': Ga4SendsSelect<false> | Ga4SendsSelect<true>;
     'video-views': VideoViewsSelect<false> | VideoViewsSelect<true>;
     'axonaut-invoices': AxonautInvoicesSelect<false> | AxonautInvoicesSelect<true>;
+    forecasts: ForecastsSelect<false> | ForecastsSelect<true>;
     'ad-campaigns': AdCampaignsSelect<false> | AdCampaignsSelect<true>;
     'ad-creatives': AdCreativesSelect<false> | AdCreativesSelect<true>;
     'ad-accounts': AdAccountsSelect<false> | AdAccountsSelect<true>;
@@ -3300,9 +3302,25 @@ export interface Sequence {
         delayValue: number;
         delayUnit: 'jours' | 'semaines' | 'mois';
         /**
-         * « Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.
+         * « Scène » : une mise en page propre au thème choisi ci-dessous, avec les textes de ce message. « Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.
          */
-        style: 'marketing' | 'standard';
+        style: 'marketing' | 'scene' | 'standard';
+        /**
+         * Le visuel du message. Le titre, les paragraphes, la phrase qui reste et le bouton viennent des champs ci-dessous ; « Prochain e-mail : … » s'écrit tout seul d'après l'ordre d'envoi du prospect.
+         */
+        scene?:
+          | (
+              | 'planning'
+              | 'pointage'
+              | 'stock'
+              | 'messagerie'
+              | 'feuilles-heures'
+              | 'suivi-chantier'
+              | 'engins'
+              | 'documents'
+              | 'rentabilite'
+            )
+          | null;
         /**
          * Facultatif. C'est ce qui fait qu'un prospect venu pour le pointage lit d'abord le message sur le pointage.
          */
@@ -3603,6 +3621,49 @@ export interface AxonautInvoice {
     | boolean
     | null;
   sourceFile?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forecasts".
+ */
+export interface Forecast {
+  id: number;
+  name: string;
+  notes?: string | null;
+  horizon?: number | null;
+  trialProbability?: number | null;
+  openingCash?: number | null;
+  cashAlert?: number | null;
+  reference?: boolean | null;
+  lines?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  prospects?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5819,6 +5880,10 @@ export interface PayloadLockedDocument {
         value: number | AxonautInvoice;
       } | null)
     | ({
+        relationTo: 'forecasts';
+        value: number | Forecast;
+      } | null)
+    | ({
         relationTo: 'ad-campaigns';
         value: number | AdCampaign;
       } | null)
@@ -7292,6 +7357,7 @@ export interface SequencesSelect<T extends boolean = true> {
         delayValue?: T;
         delayUnit?: T;
         style?: T;
+        scene?: T;
         besoin?: T;
         title?: T;
         subject?: T;
@@ -7617,6 +7683,24 @@ export interface AxonautInvoicesSelect<T extends boolean = true> {
   note?: T;
   lines?: T;
   sourceFile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forecasts_select".
+ */
+export interface ForecastsSelect<T extends boolean = true> {
+  name?: T;
+  notes?: T;
+  horizon?: T;
+  trialProbability?: T;
+  openingCash?: T;
+  cashAlert?: T;
+  reference?: T;
+  lines?: T;
+  prospects?: T;
+  summary?: T;
   updatedAt?: T;
   createdAt?: T;
 }

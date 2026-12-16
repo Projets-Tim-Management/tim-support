@@ -1851,3 +1851,247 @@ a.an-bars__label:hover {
     animation-duration: 2.4s;
   }
 }
+
+/* ─── Prévisionnel (14/12/2026) ───────────────────────────────────────────── */
+.fc {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.fc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.fc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.fc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--tim-border);
+  border-radius: 999px;
+  background: var(--tim-white);
+  color: var(--tim-foreground);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--tim-primary);
+  }
+}
+.fc-tab--on {
+  border-color: var(--tim-primary);
+  background: var(--tim-primary);
+  color: var(--tim-white);
+}
+.fc-tab--add {
+  border-style: dashed;
+  color: var(--tim-muted);
+}
+.fc-tab__ref {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--tim-green-bg);
+  color: var(--tim-green);
+  font-size: 0.68rem;
+}
+.fc-tab__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tim-amber);
+}
+.fc-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+.fc-btn--primary {
+  border-color: var(--tim-primary);
+  background: var(--tim-primary);
+  color: var(--tim-white);
+
+  &:hover:not(:disabled) {
+    color: var(--tim-white);
+    filter: brightness(1.08);
+  }
+}
+.fc-btn--danger {
+  border-color: var(--tim-red);
+  color: var(--tim-red);
+}
+.fc-msg {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.fc-msg--ok {
+  color: var(--tim-green);
+}
+.fc-msg--bad {
+  color: var(--tim-red);
+}
+.fc-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.2rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--tim-border);
+  border-radius: var(--tim-radius);
+  background: var(--tim-white);
+}
+.fc-field,
+.fc-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.fc-field__label {
+  color: var(--tim-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.fc-field__hint,
+.fc-sub {
+  color: var(--tim-muted);
+  font-size: 0.74rem;
+}
+.fc-sub {
+  display: block;
+}
+.fc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.fc-input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--tim-border);
+  border-radius: var(--tim-radius-sm);
+  background: var(--tim-white);
+  color: var(--tim-foreground);
+  font: inherit;
+  font-size: 0.86rem;
+
+  &:focus {
+    outline: none;
+    border-color: var(--tim-primary);
+  }
+}
+.fc-input--wide {
+  min-width: 12rem;
+}
+.fc-input--num {
+  width: 7rem;
+  text-align: right;
+}
+.fc-input--pct {
+  width: 4.2rem;
+  text-align: right;
+}
+.fc-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--tim-muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.fc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.fc-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--tim-border);
+  border-left-width: 3px;
+  border-radius: var(--tim-radius-sm);
+}
+.fc-line--cout {
+  border-left-color: var(--tim-red);
+}
+.fc-line--recette {
+  border-left-color: var(--tim-blue);
+}
+.fc-line__kind {
+  min-width: 8.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.fc-remove {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--tim-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tim-red);
+  }
+}
+.fc-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.fc-empty {
+  margin: 0;
+  color: var(--tim-muted);
+  font-size: 0.86rem;
+}
+.fc-link {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--tim-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.fc-row-actions {
+  white-space: nowrap;
+}
+.fc-month-table {
+  td:first-child,
+  th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 13rem;
+    background: var(--tim-white);
+  }
+}
+.fc-actual {
+  color: var(--tim-muted) !important;
+  background: color-mix(in srgb, var(--tim-border) 25%, transparent);
+}
+.fc-subtotal td {
+  font-weight: 700;
+}
+.fc-neg {
+  color: var(--tim-red) !important;
+}

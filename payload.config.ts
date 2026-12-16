@@ -84,6 +84,7 @@ import { Forms } from "./modules/forms/collections/Forms";
 import { FormSubmissions } from "./modules/forms/collections/FormSubmissions";
 import { Ga4Sends } from "./modules/analytics/collections/Ga4Sends";
 import { AxonautInvoices } from "./modules/analytics/collections/AxonautInvoices";
+import { Forecasts } from "./modules/analytics/collections/Forecasts";
 import { VideoViews } from "./modules/analytics/collections/VideoViews";
 import { MarketingJourneys } from "./modules/marketing/collections/MarketingJourneys";
 import { JourneyRuns } from "./modules/marketing/collections/JourneyRuns";
@@ -334,6 +335,13 @@ export default buildConfig({
           exact: true,
           meta: { title: "Analyses · Facturation" },
         },
+        // Le prévisionnel : scénarios enregistrés, recalculés sur les données réelles (14/12/2026).
+        analysesPrevisionnel: {
+          Component: "/modules/analytics/admin/ForecastView#default",
+          path: "/analyses/previsionnel",
+          exact: true,
+          meta: { title: "Analyses · Prévisionnel" },
+        },
         analysesPipeline: {
           Component: "/modules/analytics/admin/PipelineView#default",
           path: "/analyses/pipeline",
@@ -481,6 +489,7 @@ export default buildConfig({
       VideoViews,
       // Les factures Axonaut (janvier 2025 à septembre 2026), le passé de « Analyses → Facturation »
       AxonautInvoices,
+      Forecasts,
       // Publicité : comptes connectés, campagnes lues chez les régies, chiffres du jour
       AdCampaigns,
       AdCreatives,

@@ -2,6 +2,7 @@ import { hasAdminRole } from "@/core/access";
 import { unsubscribeUrl } from "@/core/lib/email-suppression";
 import { payloadClient } from "@/core/payload-client";
 import { buildSequenceEmail, type ThemeDoc } from "@/modules/marketing/lib/sequence-emails";
+import { nextMessageTitle } from "@/modules/marketing/lib/sequence-scenes";
 import { renderSignature, signatureFromPartner, signatureText } from "@/modules/partner/lib/signature";
 
 /**
@@ -66,13 +67,16 @@ export async function GET(req: Request) {
   let key = sequenceKey;
   let email = "prospect@exemple.fr";
   let clientId: unknown = null;
+  /** L'ordre d'envoi : celui du prospect si on regarde le sien, sinon celui du modèle. */
+  let order: { key?: string | null; sentAt?: unknown; skipped?: unknown }[] | null = null;
 
   if (runId) {
     const run = (await payload
       .findByID({ collection: "sequence-runs", id: runId, depth: 0, overrideAccess: true })
-      .catch(() => null)) as { sequence?: string; email?: string; client?: unknown } | null;
+      .catch(() => null)) as { sequence?: string; email?: string; client?: unknown; messages?: { key?: string | null; sentAt?: unknown; skipped?: unknown }[] } | null;
     if (!run) return new Response("Séquence introuvable", { status: 404 });
     key = run.sequence ?? null;
+    order = run.messages ?? null;
     email = run.email ?? email;
     clientId =
       run.client && typeof run.client === "object" ? (run.client as { id?: unknown }).id : run.client;
@@ -120,6 +124,7 @@ export async function GET(req: Request) {
     closing: model?.signature,
     signatureHtml: renderSignature(sig),
     signatureText: signatureText(sig),
+    nextTitle: nextMessageTitle(order ?? model?.messages ?? [], messageKey, model?.messages ?? []),
   });
 
   if (!mail) {

@@ -2,7 +2,7 @@ import type { CollectionConfig } from "payload";
 
 import { isAdmin } from "@/core/access";
 import { LOSS_REASON_OPTIONS } from "@/modules/partner/lib/lossReason";
-import { BESOIN_OPTIONS, DELAY_UNITS, MESSAGE_STYLES } from "@/modules/marketing/lib/sequences";
+import { BESOIN_OPTIONS, DELAY_UNITS, MESSAGE_STYLES, SCENE_OPTIONS } from "@/modules/marketing/lib/sequences";
 
 /**
  * Les séquences de relance — le MODÈLE.
@@ -131,7 +131,19 @@ export const Sequences: CollectionConfig = {
           options: [...MESSAGE_STYLES],
           admin: {
             description:
-              "« Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.",
+              "« Scène » : une mise en page propre au thème choisi ci-dessous, avec les textes de ce message. « Sobre » ne garde que le texte et la signature du partenaire : ni logo, ni bandeau, ni bouton, ni pied de page. La désinscription passe par l'en-tête que la messagerie affiche elle-même, et une réponse arrête la séquence.",
+          },
+        },
+        {
+          /** La mise en scène du style « Scène » (16/12/2026). */
+          name: "scene",
+          type: "select",
+          label: "Thème de la scène",
+          options: [...SCENE_OPTIONS],
+          admin: {
+            condition: (_, sibling) => sibling?.style === "scene",
+            description:
+              "Le visuel du message. Le titre, les paragraphes, la phrase qui reste et le bouton viennent des champs ci-dessous ; « Prochain e-mail : … » s'écrit tout seul d'après l'ordre d'envoi du prospect.",
           },
         },
         {
@@ -172,7 +184,7 @@ export const Sequences: CollectionConfig = {
           admin: {
             // Un message sobre n'a pas de hero : lui proposer une image ferait
             // croire qu'elle partira.
-            condition: (_, sibling) => sibling?.style !== "standard",
+            condition: (_, sibling) => sibling?.style === "marketing",
             description:
               "Affichée à droite du titre. Une capture large (environ 2 pour 1) passe mieux qu'une capture haute ; au-delà de 1,5 Mo elle mettra trop longtemps à s'afficher sur un téléphone.",
           },

@@ -1,4 +1,4 @@
-import { SITE_URL, teamParagraph, teamShell, type TeamAudience } from "@/core/lib/email-template";
+import { SITE_URL, escape, teamParagraph, teamShell, type TeamAudience } from "@/core/lib/email-template";
 
 /**
  * E-mail « Mot de passe oublié » du back-office (16/12/2026).
@@ -23,7 +23,6 @@ export function buildResetPasswordEmail(args: {
 }): { subject: string; html: string } {
   const url = resetPasswordUrl(args.token, args.origin);
   const hello = args.firstName?.trim() ? `Bonjour ${args.firstName.trim()},` : "Bonjour,";
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return {
     subject: "Réinitialiser votre mot de passe",
     html: teamShell({
@@ -32,7 +31,7 @@ export function buildResetPasswordEmail(args: {
       heading: "Choisissez un nouveau mot de passe",
       preheader: "Le lien est valable une heure.",
       bodyHtml:
-        teamParagraph(esc(hello)) +
+        teamParagraph(escape(hello)) +
         teamParagraph("Une demande de réinitialisation du mot de passe a été faite pour votre compte. Le lien ci-dessous est valable <strong>une heure</strong>.") +
         teamParagraph("Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message : votre mot de passe reste inchangé."),
       cta: { label: "Choisir un nouveau mot de passe", url },
