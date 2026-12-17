@@ -8,6 +8,7 @@
  *   node scripts/db-migrate.mjs create <nom>     # génère la migration (payload CLI)
  *   node scripts/db-migrate.mjs apply            # applique les migrations EN ATTENTE
  *   node scripts/db-migrate.mjs apply --allow-destructive   # autorise DROP/DELETE (à éviter)
+ *   node scripts/db-migrate.mjs apply --only <nom>          # une seule migration en attente (les autres attendent leur accord)
  *   node scripts/db-migrate.mjs status           # liste appliquées / en attente, puis contrôle de sécurité
  *   node scripts/db-migrate.mjs security         # contrôle de sécurité seul (schéma public fermé à l'API Supabase)
  *
@@ -112,11 +113,13 @@ function cmdCreate(name) {
   });
 }
 
-async function cmdApply(allowDestructive) {
+async function cmdApply(allowDestructive, only) {
   const c = newClient();
   await c.connect();
   const applied = await getApplied(c);
-  const pending = diskMigrations().filter((n) => !applied.has(n));
+  // `--only <nom>` : une seule migration, quand les autres en attente n'ont pas (encore) l'accord de l'utilisateur.
+  if (only && !diskMigrations().includes(only)) { console.error(`❌ Migration inconnue : ${only}`); await c.end(); process.exit(1); }
+  const pending = diskMigrations().filter((n) => !applied.has(n) && (!only || n === only));
   if (pending.length === 0) { console.log("Aucune migration en attente ✅"); await c.end(); return; }
 
   const batchRow = await c.query("SELECT COALESCE(MAX(batch),0)+1 AS b FROM payload_migrations WHERE batch > 0");
@@ -154,9 +157,11 @@ async function cmdApply(allowDestructive) {
   loadEnv();
   const [cmd, arg] = process.argv.slice(2);
   const allowDestructive = process.argv.includes("--allow-destructive");
+  const onlyAt = process.argv.indexOf("--only");
+  const only = onlyAt > 0 ? process.argv[onlyAt + 1] : null;
   if (cmd === "create") cmdCreate(arg);
-  else if (cmd === "apply") await cmdApply(allowDestructive);
+  else if (cmd === "apply") await cmdApply(allowDestructive, only);
   else if (cmd === "status") await cmdStatus();
   else if (cmd === "security") await cmdSecurity();
-  else { console.error("Usage: db-migrate.mjs <create <nom> | apply [--allow-destructive] | status | security>"); process.exit(1); }
+  else { console.error("Usage: db-migrate.mjs <create <nom> | apply [--only <nom>] [--allow-destructive] | status | security>"); process.exit(1); }
 })().catch((e) => { console.error("ERR", e.message); process.exit(1); });
