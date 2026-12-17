@@ -312,8 +312,9 @@ export const AdCampaigns: CollectionConfig = {
                       label: "Compte",
                       index: true,
                       access: { update: whileDraft },
-                      // Un brouillon se publie chez Meta : seul un compte Meta peut le porter.
-                      filterOptions: { platform: { equals: "meta" } },
+                      // Un brouillon se publie chez Meta : seul un compte Meta peut le porter. Une campagne lue chez
+                      // Google / ChatGPT (créée par la synchro) garde un compte de sa propre régie.
+                      filterOptions: ({ data }) => ({ platform: { equals: data?.platform && data.platform !== "meta" ? data.platform : "meta" } }),
                       admin: { width: "50%" },
                     },
                     { name: "externalId", type: "text", label: "Identifiant chez la régie", index: true, access: mirror, admin: { width: "50%", readOnly: true } },

@@ -233,3 +233,21 @@ describe("propositions de Thomas et Sarah", () => {
     expect(regieOfRequest({ id: 4, channel: "meta", proposedBy: "sea-meta" })).toBeNull();
   });
 });
+
+describe("compte d'une campagne", () => {
+  it("un brouillon ne prend qu'un compte Meta ; une campagne lue chez Google / ChatGPT garde un compte de sa régie (sinon la synchro est refusée)", async () => {
+    const { AdCampaigns } = await import("@/modules/ads/collections/AdCampaigns");
+    const find = (fields: unknown[]): { filterOptions?: unknown } | undefined => {
+      for (const f of fields as { name?: string; type?: string; relationTo?: string; fields?: unknown[]; tabs?: { fields: unknown[] }[] }[]) {
+        if (f.name === "account" && f.relationTo === "ad-accounts") return f as { filterOptions?: unknown };
+        const inner = f.fields ? find(f.fields) : f.tabs ? find(f.tabs.flatMap((t) => t.fields)) : undefined;
+        if (inner) return inner;
+      }
+    };
+    const filter = find(AdCampaigns.fields)?.filterOptions as (a: { data: Record<string, unknown> }) => unknown;
+    expect(filter({ data: {} })).toEqual({ platform: { equals: "meta" } });
+    expect(filter({ data: { platform: "meta" } })).toEqual({ platform: { equals: "meta" } });
+    expect(filter({ data: { platform: "google" } })).toEqual({ platform: { equals: "google" } });
+    expect(filter({ data: { platform: "chatgpt" } })).toEqual({ platform: { equals: "chatgpt" } });
+  });
+});
