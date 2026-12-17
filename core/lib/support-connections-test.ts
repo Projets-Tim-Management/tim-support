@@ -139,7 +139,7 @@ async function testAnthropic(): Promise<Omit<TestResult, "at">> {
  * comptes eux-mêmes se lit sur leur fiche (synchro, échéance du jeton).
  */
 async function testMeta(payload: Payload): Promise<Omit<TestResult, "at">> {
-  const accounts = await payload.count({ collection: "ad-accounts", where: { status: { equals: "connecte" } }, overrideAccess: true }).catch(() => null);
+  const accounts = await payload.count({ collection: "ad-accounts", where: { and: [{ platform: { equals: "meta" } }, { status: { equals: "connecte" } }] }, overrideAccess: true }).catch(() => null);
   const suffix = accounts ? ` ${accounts.totalDocs} compte(s) publicitaire(s) connecté(s).` : "";
   if (isSimulated(SUPPORT_CONNECTIONS.find((c) => c.key === "meta")!)) {
     return { ok: true, message: `Données SIMULÉES (ADS_META_MOCK=1) : aucune requête envoyée à Meta.${suffix}` };

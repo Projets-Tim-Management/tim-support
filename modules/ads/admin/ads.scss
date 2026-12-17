@@ -923,3 +923,43 @@
   margin: 0 0 1.25rem !important; padding: 1rem 1.25rem !important; border: 1px solid var(--tim-border); border-radius: 0.8rem; background: var(--tim-white);
   .group-field__wrap, .render-fields { margin: 0; padding: 0; }
 }
+
+/* ─── Onglets de régie : Meta Ads, Google Ads, ChatGPT Ads (17/12/2026) ─────────────────────────────────────── */
+/* Pastilles : les mêmes cases de palette que le graphique « ce qu'on paie par jour » (ordre fixe Meta, Google, ChatGPT). */
+.ads-regies__dot--meta { --regie: var(--tim-chart-1, #4c5fd5); }
+.ads-regies__dot--google { --regie: var(--tim-chart-2, #14998c); }
+.ads-regies__dot--chatgpt { --regie: var(--tim-chart-3, #c98204); }
+.ads-regies {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 1rem;
+  border: 1px solid var(--tim-border); border-radius: 0.8rem; background: var(--tim-surface);
+}
+.ads-regies__tab {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1rem; border: none; border-radius: 0.6rem;
+  background: none; color: var(--tim-muted); font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: none; cursor: pointer;
+  &:hover { color: var(--tim-foreground); }
+  &.is-on { background: var(--tim-white); color: var(--tim-foreground); box-shadow: 0 1px 3px color-mix(in srgb, var(--tim-foreground) 14%, transparent); }
+}
+.ads-regies__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--regie, var(--tim-muted)); flex: none; }
+.ads-regies__count {
+  min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px; background: color-mix(in srgb, var(--tim-foreground) 8%, transparent);
+  color: var(--tim-muted); font-size: 0.78rem; line-height: 1.4rem; text-align: center;
+  .is-on & { background: color-mix(in srgb, var(--tim-foreground) 12%, transparent); color: var(--tim-foreground); }
+}
+.ads-dash__filters .ads-regies { margin: 0; }
+.ads-regie-cell { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+
+/* Propositions de Thomas (Google Ads) et Sarah (ChatGPT Ads) dans « À valider ». */
+.ads-regie-reqs { display: flex; flex-direction: column; gap: 0.75rem; max-width: 900px; }
+.ads-regie-req {
+  padding: 1rem 1.25rem; border: 1px solid var(--tim-border); border-radius: 0.8rem; background: var(--tim-white);
+  h3 { margin: 0; font-size: 1.05rem; flex: 1 1 auto; }
+}
+.ads-regie-req__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.ads-regie-req__kind {
+  padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+  background: color-mix(in srgb, var(--tim-chart-1, #4c5fd5) 14%, transparent); color: var(--tim-chart-1, #4c5fd5);
+  &--question { background: color-mix(in srgb, var(--tim-chart-3, #c98204) 16%, transparent); color: var(--tim-chart-3, #c98204); }
+}
+.ads-regie-req__meta { color: var(--tim-muted); font-size: 0.85rem; }
+.ads-regie-req__why { margin: 0.5rem 0 0.6rem; color: var(--tim-foreground); white-space: pre-line; }
+.ads-regie-req__link { font-weight: 600; }

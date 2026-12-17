@@ -23,24 +23,30 @@ function thumbOf(files: Raw[] | undefined): Pick<CreativeInfo, "videoUrl" | "ima
 
 const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
 
-export async function CampaignResults({ payload, data }: { payload: Payload; data?: { id?: number | string; externalId?: string | null } | null }) {
+export async function CampaignResults({ payload, data }: { payload: Payload; data?: { id?: number | string; externalId?: string | null; platform?: string | null } | null }) {
   const externalId = data?.externalId;
+  const platform = data?.platform || "meta";
   if (!externalId) {
     return <p className="ads-results__empty">Pas encore de résultats : la campagne n&apos;est pas publiée chez la régie (onglet « Diffusion »).</p>;
   }
-  const [rowsRes, campaign] = await Promise.all([
+  const select = { day: true, externalId: true, name: true, spend: true, impressions: true, clicks: true, siteLeads: true, qualifiedLeads: true, won: true } as never;
+  const byLevel = (level: string) =>
     payload.find({
       collection: "ad-metrics-daily",
-      where: { and: [{ level: { equals: "ad" } }, { campaignExternalId: { equals: externalId } }] },
+      where: { and: [{ platform: { equals: platform } }, { level: { equals: level } }, { campaignExternalId: { equals: externalId } }] },
       sort: "day",
       pagination: false,
       depth: 0,
       overrideAccess: true,
-      select: { day: true, externalId: true, name: true, spend: true, impressions: true, clicks: true, siteLeads: true, qualifiedLeads: true, won: true } as never,
-    }),
+      select,
+    });
+  const [rowsRes, campaign] = await Promise.all([
+    byLevel("ad"),
     data?.id != null ? payload.findByID({ collection: "ad-campaigns", id: data.id, depth: 0, overrideAccess: true, select: { publication: true } as never }).catch(() => null) : null,
   ]);
-  const rows = rowsRes.docs as unknown as MetricRow[];
+  // Google Ads : chiffres de la campagne seulement (Réseau de recherche) — une seule série, la campagne.
+  let rows = rowsRes.docs as unknown as MetricRow[];
+  if (!rows.length && platform !== "meta") rows = (await byLevel("campaign")).docs as unknown as MetricRow[];
   if (!rows.length) {
     return <p className="ads-results__empty">Pas encore de chiffres : la synchro lit la régie une fois par jour, les premiers arrivent le lendemain de l&apos;activation.</p>;
   }
@@ -53,7 +59,7 @@ export async function CampaignResults({ payload, data }: { payload: Payload; dat
     : [];
   const creatives: CreativeInfo[] = creas.map((c) => ({ id: c.id as number, hook: (c.hook as string) ?? null, angle: (c.angle as string) ?? null, status: (c.status as string) ?? null, ...thumbOf(c.files as Raw[] | undefined) }));
   const built = buildCampaignData(rows, publication.ads, creatives, parisDay(new Date()));
-  return <CampaignResultsView data={built} />;
+  return <CampaignResultsView data={built} noun={platform === "chatgpt" ? "annonce" : "visuel"} />;
 }
 
 export default CampaignResults;

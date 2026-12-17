@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { adminRequest } from "@/modules/ads/lib/route-auth";
 import { statusFromTokens, type AccountTokens } from "@/modules/ads/lib/accounts";
+import { isEnvAuthPlatform } from "@/modules/ads/platforms";
 
 /**
  * POST /api/admin/ads/accounts/:id/archive  { archived: boolean }
@@ -27,10 +28,11 @@ export async function POST(req: Request, { params }: Params) {
 
   const raw = (await payload.db
     .findOne({ collection: "ad-accounts", where: { id: { equals: id } } } as never)
-    .catch(() => null)) as (AccountTokens & { name?: string }) | null;
+    .catch(() => null)) as (AccountTokens & { name?: string; platform?: string | null }) | null;
   if (!raw) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const status = body.archived ? "archive" : statusFromTokens(raw, new Date());
+  // Google Ads, ChatGPT Ads : pas de jeton, l'accès est posé en variable — réactivé, le compte est connecté.
+  const status = body.archived ? "archive" : isEnvAuthPlatform(raw.platform) ? "connecte" : statusFromTokens(raw, new Date());
   await payload.update({ collection: "ad-accounts", id, data: { status }, overrideAccess: true });
   payload.logger.info(`[publicité] compte « ${raw.name ?? id} » ${body.archived ? "archivé" : `réactivé (${status})`} par ${user.email}.`);
   return NextResponse.json({ status });

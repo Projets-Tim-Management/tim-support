@@ -1,4 +1,8 @@
 import type { PlatformKey } from "@/modules/ads/lib/platforms";
+import { customerId as googleCustomerIdFromEnv, search as googleAdsSearch } from "@/modules/analytics/lib/google-ads";
+import { get as openAiAdsGet } from "@/modules/analytics/lib/openai-ads";
+import { createChatGptPlatform } from "@/modules/ads/platforms/chatgpt";
+import { createGooglePlatform } from "@/modules/ads/platforms/google";
 import { META_DEFAULT_VERSION, createMetaPlatform } from "@/modules/ads/platforms/meta";
 import { createMockMetaPlatform } from "@/modules/ads/platforms/meta-mock";
 import type { AdPlatform } from "@/modules/ads/platforms/types";
@@ -39,5 +43,29 @@ export function getPlatform(key: PlatformKey | string, env: Env = process.env): 
       now: () => new Date(),
     });
   }
-  throw new PlatformNotConfigured(`Aucun adaptateur pour la régie « ${key} » (prévu : phases 5 et 6).`);
+  if (key === "google") {
+    if (!env.GOOGLE_ADS_CUSTOMER_ID?.trim() || !env.GSC_SERVICE_ACCOUNT_JSON?.trim()) {
+      throw new PlatformNotConfigured("Google Ads : GOOGLE_ADS_CUSTOMER_ID et GSC_SERVICE_ACCOUNT_JSON manquent.");
+    }
+    return createGooglePlatform({ search: googleAdsSearch, customerId: googleCustomerIdFromEnv });
+  }
+  if (key === "chatgpt") {
+    if (!env.OPENAI_ADS_API_KEY?.trim()) throw new PlatformNotConfigured("ChatGPT Ads : OPENAI_ADS_API_KEY manque (clé d'API annonceur).");
+    return createChatGptPlatform({ get: openAiAdsGet });
+  }
+  throw new PlatformNotConfigured(`Aucun adaptateur pour la régie « ${key} ».`);
+}
+
+/**
+ * Les régies lues avec un accès posé en variable (compte de service, clé d'API) et non avec un jeton par compte :
+ * leur compte se crée tout seul à la synchro, et il n'y a rien à « connecter ».
+ */
+export const ENV_AUTH_PLATFORMS = ["google", "chatgpt"] as const;
+export const isEnvAuthPlatform = (key: string | null | undefined): boolean => (ENV_AUTH_PLATFORMS as readonly string[]).includes(key ?? "");
+
+/** La régie à accès par variable est-elle configurée ici ? */
+export function envPlatformConfigured(key: string, env: Env = process.env): boolean {
+  if (key === "google") return Boolean(env.GOOGLE_ADS_CUSTOMER_ID?.trim() && env.GSC_SERVICE_ACCOUNT_JSON?.trim());
+  if (key === "chatgpt") return Boolean(env.OPENAI_ADS_API_KEY?.trim());
+  return false;
 }

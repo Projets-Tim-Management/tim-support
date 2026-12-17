@@ -1,7 +1,7 @@
 import type { Payload } from "payload";
 
 import { syncDecision, usableToken, type RawAccount } from "@/modules/ads/lib/sync";
-import { getPlatform, isMetaMock } from "@/modules/ads/platforms";
+import { getPlatform, isEnvAuthPlatform, isMetaMock } from "@/modules/ads/platforms";
 import { accessVerdict, type AccessVerdict } from "@/modules/ads/lib/access-verdict";
 import type { AccessReport, AccountContext, AdPlatform } from "@/modules/ads/platforms/types";
 
@@ -21,8 +21,10 @@ export async function accountContext(payload: Payload, id: number | string, env:
   if (!acc) throw new AccountUnavailable("Compte introuvable.");
   const decision = syncDecision(acc, isMetaMock(env), env);
   if (decision !== "ok") throw new AccountUnavailable(REASONS[decision] ?? decision);
-  const token = usableToken(acc);
-  if (!token) throw new AccountUnavailable("Aucun jeton : collez le jeton d'utilisateur système sur la fiche du compte.");
+  // Google Ads, ChatGPT Ads : pas de jeton (accès en variable) ; leur adaptateur ne sait que lire, les écritures
+  // sont refusées plus loin par ses `capabilities`.
+  const token = isEnvAuthPlatform(acc.platform) ? "" : usableToken(acc);
+  if (token == null) throw new AccountUnavailable("Aucun jeton : collez le jeton d'utilisateur système sur la fiche du compte.");
   return { acc, ctx: { externalId: acc.externalId ?? "", token, currency: acc.currency, timezone: acc.timezone }, platform: getPlatform(acc.platform ?? "meta", env) };
 }
 

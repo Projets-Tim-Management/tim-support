@@ -154,7 +154,9 @@ import { AgentTeamLink as AgentTeamLink_729c8c7a2634880a1a6bd9697e62a9d0 } from 
 import { BudgetSplit as BudgetSplit_02f152d9b1268e438f165715f0ab7bec } from '../../../modules/ads/admin/BudgetSplit'
 import { PublishPanel as PublishPanel_0b56d77730197393cc2744e5eef1a5ba } from '../../../modules/ads/admin/PublishPanel'
 import { CampaignResults as CampaignResults_d5392f32e5024388768850e56d85ed5c } from '../../../modules/ads/admin/CampaignResults'
+import { PlatformCell as PlatformCell_1b320123317e93834512cf86f6df82ae } from '../../../modules/ads/admin/PlatformCell'
 import { CampaignKpisCell as CampaignKpisCell_17973b2b589d2f9fcdba067f516b0a98 } from '../../../modules/ads/admin/CampaignKpisCell'
+import { CampaignPlatformTabs as CampaignPlatformTabs_496cfd43fcea481ef80ff08a6ce0013a } from '../../../modules/ads/admin/PlatformTabs'
 import { CampaignWizardLauncher as CampaignWizardLauncher_0a173b0c74af6f28b5cdd9979389ae08 } from '../../../modules/ads/admin/CampaignWizardLauncher'
 import { AccountAccess as AccountAccess_a9ac008dac897824fdd0000e805385e4 } from '../../../modules/ads/admin/AccountAccess'
 import { ConnectMetaPanel as ConnectMetaPanel_0443b5b41d00975585a76653d22b342f } from '../../../modules/ads/admin/ConnectMetaPanel'
@@ -366,7 +368,9 @@ export const importMap = {
   "/modules/ads/admin/BudgetSplit#BudgetSplit": BudgetSplit_02f152d9b1268e438f165715f0ab7bec,
   "/modules/ads/admin/PublishPanel#PublishPanel": PublishPanel_0b56d77730197393cc2744e5eef1a5ba,
   "/modules/ads/admin/CampaignResults#CampaignResults": CampaignResults_d5392f32e5024388768850e56d85ed5c,
+  "/modules/ads/admin/PlatformCell#PlatformCell": PlatformCell_1b320123317e93834512cf86f6df82ae,
   "/modules/ads/admin/CampaignKpisCell#CampaignKpisCell": CampaignKpisCell_17973b2b589d2f9fcdba067f516b0a98,
+  "/modules/ads/admin/PlatformTabs#CampaignPlatformTabs": CampaignPlatformTabs_496cfd43fcea481ef80ff08a6ce0013a,
   "/modules/ads/admin/CampaignWizardLauncher#CampaignWizardLauncher": CampaignWizardLauncher_0a173b0c74af6f28b5cdd9979389ae08,
   "/modules/ads/admin/AccountAccess#AccountAccess": AccountAccess_a9ac008dac897824fdd0000e805385e4,
   "/modules/ads/admin/ConnectMetaPanel#ConnectMetaPanel": ConnectMetaPanel_0443b5b41d00975585a76653d22b342f,

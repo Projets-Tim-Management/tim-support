@@ -83,7 +83,7 @@ describe("l'envoi, après chaque synchro", () => {
     sendEvents.mockClear();
   });
   const seed = () => ({
-    "ad-accounts": [{ id: 2, status: "connecte", diffusion: { pixelId: "695680415425351" } } as Doc],
+    "ad-accounts": [{ id: 2, platform: "meta", status: "connecte", diffusion: { pixelId: "695680415425351" } } as Doc],
     "form-submissions": [
       { id: 1, submissionId: "uuid-1", createdAt: "2026-11-04T09:00:00Z", adsConsent: true, answers: { email: "a@b.fr", telephone: "0612345678" } } as Doc,
       { id: 2, submissionId: "uuid-2", createdAt: "2026-11-04T09:00:00Z", adsConsent: false, answers: { email: "c@d.fr" } } as Doc,

@@ -52,11 +52,13 @@ export function syncWindow(now: Date, timeZone: string, days = SYNC_DAYS): { sin
 export type SyncDecision = "ok" | "archive" | "simule-hors-mode-simule" | "reel-en-mode-simule" | "hors-liste";
 
 export function syncDecision(
-  acc: { status?: string | null; externalId?: string | null },
+  acc: { status?: string | null; externalId?: string | null; platform?: string | null },
   mockMode: boolean,
   env: Record<string, string | undefined> = process.env,
 ): SyncDecision {
   if (!isSyncable(acc)) return "archive";
+  // Google Ads, ChatGPT Ads : pas de données simulées, seul compte autorisé celui de leur variable.
+  if (acc.platform && acc.platform !== "meta") return isAllowedAccount(acc.externalId, env, acc.platform) ? "ok" : "hors-liste";
   const simulated = acc.externalId === MOCK_ACCOUNT_ID;
   if (simulated && !mockMode) return "simule-hors-mode-simule";
   if (!simulated && mockMode) return "reel-en-mode-simule";
@@ -143,15 +145,17 @@ export async function syncAccount(payload: Payload, acc: RawAccount, platform: A
   const setAccount = (data: Record<string, unknown>) =>
     payload.update({ collection: "ad-accounts", id: acc.id, data, overrideAccess: true });
 
-  const status = statusFromTokens(acc, now);
+  // Google Ads, ChatGPT Ads : l'accès est posé en variable (compte de service, clé d'API), pas de jeton par compte.
+  const envAuth = acc.platform === "google" || acc.platform === "chatgpt";
+  const status = envAuth ? "connecte" : statusFromTokens(acc, now);
   if (status !== "connecte") {
     const error = status === "expire" ? "Jeton OAuth échu : reconnectez le compte, ou posez un jeton d'utilisateur système." : "Aucun jeton : connectez le compte.";
     await setAccount({ status, lastError: error });
     return { ...base, status, error };
   }
 
-  const token = usableToken(acc);
-  if (!token) {
+  const token = envAuth ? "" : usableToken(acc);
+  if (token == null) {
     const error = "Jeton illisible (PAYLOAD_SECRET changé ?) : reconnectez le compte.";
     await setAccount({ status: "erreur", lastError: error });
     return { ...base, status: "erreur", error };

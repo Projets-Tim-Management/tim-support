@@ -25,7 +25,7 @@ describe("tableau de bord Publicité", () => {
     });
     expect(d.period).toMatchObject({ since: "2026-09-23", until: "2026-09-29" });
     expect(d.daily).toHaveLength(7);
-    expect(d.daily.find((x) => x.day === "2026-09-28")).toEqual({ day: "2026-09-28", spend: 0, leads: 0, clicks: 0 });
+    expect(d.daily.find((x) => x.day === "2026-09-28")).toEqual({ day: "2026-09-28", spend: 0, leads: 0, clicks: 0, siteLeads: 0 });
     expect(d.totals).toMatchObject({ spend: 30.5, leads: 3, clicks: 15, impressions: 1500, cpl: 10.17, ctr: 1 });
     expect(d.campaigns[0]).toMatchObject({ name: "C", account: "Compte 1", spend: 30.5, cpl: 10.17, href: "/admin/collections/ad-campaigns/10" });
   });

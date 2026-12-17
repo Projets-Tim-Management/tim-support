@@ -169,6 +169,9 @@ export async function loadGenerationContext(payload: Payload, campaignId: number
     payload.findGlobal({ slug: "ads-brand-kit", overrideAccess: true }) as Promise<Kit>,
     payload.findGlobal({ slug: "ads-settings", overrideAccess: true }) as Promise<{ creativesPerCampaignPerWeek?: number | null }>,
   ]);
+  // Les créas se publient chez Meta : une campagne Google Ads ou ChatGPT Ads est seulement lue (17/12/2026).
+  const platform = (campaign as { platform?: string | null }).platform;
+  if (platform && platform !== "meta") throw new Error("Cette campagne est lue chez Google Ads ou ChatGPT Ads : les créas ne se préparent que pour Meta.");
   const brief = briefInput(campaign);
   const forbidden = [...(kit.forbidden ?? []).map((f) => f.term ?? "").filter(Boolean), ...brief.forbidden];
   const system = systemPrompt({ defaultTone: kit.defaultTone ?? DEFAULT_TONE, voice: kit.voice, goodExamples: kit.goodExamples, badExamples: kit.badExamples, forbidden });

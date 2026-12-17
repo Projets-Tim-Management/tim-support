@@ -58,7 +58,7 @@ export function DailyChart({ data }: { data: Point[] }) {
                 <div className="an-tip__row">
                   <span className="an-tip__key" style={{ background: leadsColor }} />
                   <span className="an-tip__value">{p.leads.toLocaleString("fr-FR")}</span>
-                  <span className="an-tip__name">Leads</span>
+                  <span className="an-tip__name">Conversions (régie)</span>
                 </div>
               </div>
             );
@@ -66,7 +66,7 @@ export function DailyChart({ data }: { data: Point[] }) {
         />
         <Legend {...legendProps(c)} />
         <Bar yAxisId="eur" name="Dépense" dataKey="spend" fill={gradientFill(gradientId("ads-daily", "spend"))} radius={BAR_RADIUS} maxBarSize={22} />
-        <Line yAxisId="leads" name="Leads" type="monotone" dataKey="leads" stroke={leadsColor} strokeWidth={LINE_WIDTH} dot={lineDot(c, leadsColor)} activeDot={lineActiveDot(c, leadsColor)} />
+        <Line yAxisId="leads" name="Conversions (régie)" type="monotone" dataKey="leads" stroke={leadsColor} strokeWidth={LINE_WIDTH} dot={lineDot(c, leadsColor)} activeDot={lineActiveDot(c, leadsColor)} />
       </ComposedChart>
     </ResponsiveContainer>
   );

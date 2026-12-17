@@ -16,7 +16,11 @@ import { platformLabel } from "@/modules/ads/lib/platforms";
 import { Card } from "@/modules/analytics/admin/ui";
 import { DataTable, type Column } from "@/modules/analytics/admin/DataTable";
 
+import { countRegieRequests, REGIE_AGENT } from "@/modules/ads/lib/regie-requests";
+
 import { DailyChart } from "./DailyChart";
+import { PlatformSpendChart } from "./PlatformSpendChart";
+import { RegieTabs } from "./PlatformTabs";
 
 /**
  * Publicité › Tableau de bord (/admin/publicite) — EN LECTURE (phase 0).
@@ -36,6 +40,7 @@ const OBJECTIVE_LABELS = Object.fromEntries(OBJECTIVES.map((o) => [o.value, o.la
 
 const COLUMNS: Column[] = [
   { key: "name", label: "Campagne" },
+  { key: "platform", label: "Régie", format: "badge", labels: { meta: "Meta Ads", google: "Google Ads", chatgpt: "ChatGPT Ads" } },
   { key: "account", label: "Compte" },
   { key: "status", label: "État", format: "badge", labels: STATUS_LABELS, tones: { active: "ok", "en-pause": "warn", terminee: "muted", brouillon: "muted" } },
   { key: "objective", label: "Objectif", format: "badge", labels: OBJECTIVE_LABELS },
@@ -43,9 +48,25 @@ const COLUMNS: Column[] = [
   { key: "impressions", label: "Impressions", format: "int" },
   { key: "clicks", label: "Clics", format: "int" },
   { key: "ctr", label: "Taux de clic", format: "pct" },
-  { key: "leads", label: "Leads", format: "int" },
-  { key: "cpl", label: "Coût par lead", format: "eur" },
+  { key: "siteLeads", label: "Demandes du site", format: "int" },
+  { key: "leads", label: "Conversions (régie)", format: "int" },
+  { key: "cpl", label: "Coût par conversion", format: "eur" },
 ];
+
+/** Le comparatif des régies (onglet « Toutes »). */
+const PLATFORM_COLUMNS: Column[] = [
+  { key: "label", label: "Régie" },
+  { key: "activeCampaigns", label: "Campagnes actives", format: "int" },
+  { key: "spend", label: "Dépense", format: "eur" },
+  { key: "share", label: "Part du budget", format: "pct" },
+  { key: "perDay", label: "Par jour", format: "eur" },
+  { key: "clicks", label: "Clics", format: "int" },
+  { key: "ctr", label: "Taux de clic", format: "pct" },
+  { key: "cpc", label: "Coût par clic", format: "eur" },
+  { key: "siteLeads", label: "Demandes du site", format: "int" },
+  { key: "costPerSiteLead", label: "Coût par demande", format: "eur" },
+];
+const regieName = (p: string) => (p === "meta" ? "Meta Ads" : platformLabel(p));
 
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: n >= 1000 ? 0 : 2 });
 const when = (iso: string) =>
@@ -60,20 +81,11 @@ function Filters({ d, platform }: { d: AdsDashboard; platform: string | null }) 
     const s = q.toString();
     return s ? `${BASE}?${s}` : BASE;
   };
+  const hrefs = { all: href(null, d.period.days), meta: href("meta", d.period.days), google: href("google", d.period.days), chatgpt: href("chatgpt", d.period.days) };
   return (
     <div className="ads-dash__filters">
-      {d.platforms.length > 1 && (
-        <nav className="an-filters" aria-label="Régie">
-          <Link href={href(null, d.period.days)} prefetch={false} className={`an-filter${!platform ? " an-filter--on" : ""}`}>
-            Toutes les régies
-          </Link>
-          {d.platforms.map((p) => (
-            <Link key={p} href={href(p, d.period.days)} prefetch={false} className={`an-filter${platform === p ? " an-filter--on" : ""}`}>
-              {platformLabel(p)}
-            </Link>
-          ))}
-        </nav>
-      )}
+      {/* Les trois régies, toujours (17/12/2026) : une régie sans compte dit pourquoi, au lieu de disparaître. */}
+      <RegieTabs active={platform} hrefs={hrefs} />
       <nav className="an-filters" aria-label="Période">
         {PERIODS.map((n) => (
           <Link key={n} href={href(platform, n)} prefetch={false} className={`an-filter${n === d.period.days ? " an-filter--on" : ""}`}>
@@ -84,7 +96,6 @@ function Filters({ d, platform }: { d: AdsDashboard; platform: string | null }) 
     </div>
   );
 }
-
 
 /**
  * Les agents ne se pilotent plus d'ici (décision du 12/11/2026) : ils ont leur
@@ -113,7 +124,23 @@ function AgentsCard({ o }: { o: AgentsOverview }) {
   );
 }
 
-export function Report({ d, platform, toValidate = 0, toConfirm = 0, agents }: { d: AdsDashboard; platform: string | null; toValidate?: number; toConfirm?: number; agents?: AgentsOverview }) {
+export function Report({
+  d,
+  platform,
+  toValidate = 0,
+  toConfirm = 0,
+  agents,
+  regieRequests = { google: 0, chatgpt: 0 },
+}: {
+  d: AdsDashboard;
+  platform: string | null;
+  toValidate?: number;
+  toConfirm?: number;
+  agents?: AgentsOverview;
+  regieRequests?: Record<"google" | "chatgpt", number>;
+}) {
+  const metaSide = !platform || platform === "meta";
+  const readOnlyRegie = platform === "google" || platform === "chatgpt" ? platform : null;
   const accountsHref = "/admin/collections/ad-accounts";
   const compared = `vs les ${d.period.days} jours précédents`;
   const delta = (cur: number, prev: number) => deltaPct(cur, prev, d.previous.covered);
@@ -131,36 +158,62 @@ export function Report({ d, platform, toValidate = 0, toConfirm = 0, agents }: {
         </p>
       )}
 
-      {/* 1. Ce qui attend une décision — en tête, même vide. */}
-      <section className={`ads-dash__todo${toValidate + toConfirm ? " ads-dash__todo--active" : ""}`}>
-        <span className="ads-dash__todo-count">{toValidate + toConfirm}</span>
-        <span className="ads-dash__todo-text">
-          <strong>À valider</strong>
-          <span>
-            {toValidate + toConfirm ? (
-              <>
-                {[
-                  toValidate && `${toValidate} créa${toValidate > 1 ? "s" : ""}`,
-                  toConfirm && `${toConfirm} consigne${toConfirm > 1 ? "s" : ""} pour l'agent`,
-                ]
-                  .filter(Boolean)
-                  .join(" et ")}{" "}
-                attend{toValidate + toConfirm > 1 ? "ent" : ""} une décision.{" "}
-                <Link href="/admin/publicite/a-valider" prefetch={false}>
-                  Ouvrir la file
-                </Link>
-              </>
-            ) : (
-              "Rien pour l'instant. Les créas générées (à la main ou par l'agent) arrivent ici, avec les consignes nées des refus."
-            )}
+      {/* 1. Ce qui attend une décision — en tête, même vide. Google Ads, ChatGPT Ads : les propositions de leur agent. */}
+      {readOnlyRegie && (
+        <section className={`ads-dash__todo${regieRequests[readOnlyRegie] ? " ads-dash__todo--active" : ""}`}>
+          <span className="ads-dash__todo-count">{regieRequests[readOnlyRegie]}</span>
+          <span className="ads-dash__todo-text">
+            <strong>À valider</strong>
+            <span>
+              {regieRequests[readOnlyRegie]
+                ? `${regieRequests[readOnlyRegie]} proposition${regieRequests[readOnlyRegie] > 1 ? "s" : ""} de ${REGIE_AGENT[readOnlyRegie].name} attend${regieRequests[readOnlyRegie] > 1 ? "ent" : ""} une décision. `
+                : `Rien de ${REGIE_AGENT[readOnlyRegie].name} pour l'instant. `}
+              {regieName(readOnlyRegie)} se pilote dans sa console : le support lit, l&apos;agent propose, la direction décide.{" "}
+              <Link href={`/admin/publicite/a-valider?regie=${readOnlyRegie}`} prefetch={false}>
+                Ouvrir la file
+              </Link>
+            </span>
           </span>
-        </span>
-      </section>
+        </section>
+      )}
+      {metaSide && (
+        <section className={`ads-dash__todo${toValidate + toConfirm ? " ads-dash__todo--active" : ""}`}>
+          <span className="ads-dash__todo-count">{toValidate + toConfirm}</span>
+          <span className="ads-dash__todo-text">
+            <strong>À valider</strong>
+            <span>
+              {toValidate + toConfirm ? (
+                <>
+                  {[
+                    toValidate && `${toValidate} créa${toValidate > 1 ? "s" : ""}`,
+                    toConfirm && `${toConfirm} consigne${toConfirm > 1 ? "s" : ""} pour l'agent`,
+                  ]
+                    .filter(Boolean)
+                    .join(" et ")}{" "}
+                  attend{toValidate + toConfirm > 1 ? "ent" : ""} une décision.{" "}
+                  <Link href="/admin/publicite/a-valider" prefetch={false}>
+                    Ouvrir la file
+                  </Link>
+                </>
+              ) : (
+                "Rien pour l'instant. Les créas générées (à la main ou par l'agent) arrivent ici, avec les consignes nées des refus."
+              )}
+            </span>
+          </span>
+        </section>
+      )}
 
-      {agents && <AgentsCard o={agents} />}
+      {agents && metaSide && <AgentsCard o={agents} />}
 
       {/* 2. Les comptes : un jeton qui expire fige tout ce qui suit. */}
-      {d.accounts.active === 0 ? (
+      {d.accounts.active === 0 && readOnlyRegie ? (
+        <section className="ads-dash__accounts ads-dash__accounts--empty">
+          <span>
+            Aucun compte {regieName(readOnlyRegie)} synchronisé pour l&apos;instant : il se crée tout seul au prochain passage de la synchro (chaque nuit),
+            avec l&apos;accès déjà posé pour {REGIE_AGENT[readOnlyRegie].name}.
+          </span>
+        </section>
+      ) : d.accounts.active === 0 ? (
         <section className="ads-dash__accounts ads-dash__accounts--empty">
           <span>Aucun compte publicitaire suivi.</span>
           <Link href={accountsHref} prefetch={false} className="tim-btn tim-btn--primary">
@@ -215,26 +268,64 @@ export function Report({ d, platform, toValidate = 0, toConfirm = 0, agents }: {
         />
         <StatTile
           icon={Icons.inbox()}
-          label="Leads (comptés par la régie)"
-          value={compact(d.totals.leads)}
-          sub={d.totals.cpl != null ? `coût par lead ${eur(d.totals.cpl)}` : "aucun lead sur la période"}
-          sparkline={d.daily.map((p) => p.leads)}
+          label="Demandes du site"
+          value={compact(d.totals.siteLeads)}
+          sub={d.totals.siteLeads ? `${eur(d.totals.spend / d.totals.siteLeads)} chacune` : "aucune sur la période"}
+          sparkline={d.daily.map((p) => p.siteLeads)}
           tone="accent"
+          {...tile(d.totals.siteLeads, d.previous.siteLeads)}
+        />
+        <StatTile
+          icon={Icons.target()}
+          label="Conversions (comptées par la régie)"
+          value={compact(d.totals.leads)}
+          sub={d.totals.cpl != null ? `${eur(d.totals.cpl)} chacune` : "aucune sur la période"}
+          sparkline={d.daily.map((p) => p.leads)}
           {...tile(d.totals.leads, d.previous.leads)}
         />
       </div>
 
       <div className="an-grid">
-        <Card wide title="Dépense et leads, jour par jour" sub="La dépense en barres (échelle de gauche), les leads en ligne (échelle de droite). Le dernier jour est partiel : il se complète à la synchro suivante.">
-          <DailyChart data={d.daily} />
-        </Card>
+        {!platform ? (
+          <>
+            <Card wide title="Ce qu'on paie par jour, régie par régie" sub="La dépense de chaque jour, empilée par régie. Le dernier jour est partiel : il se complète à la synchro suivante.">
+              <PlatformSpendChart data={d.dailyByPlatform} platforms={d.byPlatform.map((p) => p.platform)} />
+            </Card>
+            <Card
+              wide
+              title="Les trois régies"
+              sub="Sur la période. « Demandes du site » : les formulaires rattachés à la régie par leur clic (le même compte pour les trois) ; c'est la base de comparaison, pas les conversions que chaque régie compte à sa façon."
+            >
+              <DataTable
+                columns={PLATFORM_COLUMNS}
+                rows={d.byPlatform.map((p) => ({
+                  ...p,
+                  label: regieName(p.platform),
+                  share: d.totals.spend ? Math.round((p.spend / d.totals.spend) * 1000) / 10 : null,
+                  perDay: Math.round((p.spend / d.period.days) * 100) / 100,
+                }))}
+                sort={{ key: "spend", dir: "desc" }}
+                csv={`publicite-regies-${d.period.days}j`}
+                emptyText="Aucune régie suivie."
+              />
+            </Card>
+          </>
+        ) : (
+          <Card
+            wide
+            title={`Dépense et conversions, jour par jour — ${regieName(platform)}`}
+            sub="La dépense en barres (échelle de gauche), les conversions comptées par la régie en ligne (échelle de droite). Le dernier jour est partiel : il se complète à la synchro suivante."
+          >
+            <DailyChart data={d.daily} />
+          </Card>
+        )}
         <Card
           wide
           title="Campagnes"
-          sub="Chiffres de la période. Le coût par lead est celui de la régie ; le coût par lead QUALIFIÉ et par affaire gagnée arrivent en phase 1, quand les leads Meta rejoindront les fiches."
+          sub="Chiffres de la période. « Demandes du site » : les formulaires rattachés à la campagne par leur clic ; « conversions » : ce que compte la régie elle-même."
         >
           <DataTable
-            columns={COLUMNS}
+            columns={platform ? COLUMNS.filter((c) => c.key !== "platform") : COLUMNS}
             rows={d.campaigns}
             sort={{ key: "spend", dir: "desc" }}
             csv={`publicite-campagnes-${platform ?? "toutes"}-${d.period.days}j`}
@@ -260,7 +351,7 @@ export default async function AdsDashboardView(view: AdminViewServerProps) {
     const now = new Date();
     // Deux périodes : l'actuelle, et la précédente pour les écarts.
     const from = new Date(now.getTime() - (2 * days + 1) * 86_400_000).toISOString().slice(0, 10);
-    const [accounts, campaigns, metrics, toValidate, toConfirm, agents] = await Promise.all([
+    const [accounts, campaigns, metrics, toValidate, toConfirm, agents, regieRequests] = await Promise.all([
       payload.find({ collection: "ad-accounts", pagination: false, depth: 0, overrideAccess: true }),
       payload.find({ collection: "ad-campaigns", pagination: false, depth: 0, overrideAccess: true }),
       payload.find({
@@ -269,12 +360,13 @@ export default async function AdsDashboardView(view: AdminViewServerProps) {
         pagination: false,
         depth: 0,
         overrideAccess: true,
-        select: { account: true, platform: true, externalId: true, day: true, spend: true, impressions: true, clicks: true, leads: true } as never,
+        select: { account: true, platform: true, externalId: true, day: true, spend: true, impressions: true, clicks: true, leads: true, siteLeads: true } as never,
       }),
       payload.count({ collection: "ad-creatives", where: { status: { equals: "a-valider" } }, overrideAccess: true }),
       payload.count({ collection: "ad-instructions", where: { status: { equals: "proposee" } }, overrideAccess: true }),
       // La carte « Équipe IA » n'est montrée qu'à la direction : inutile de la calculer pour les autres.
       isDirection(user) ? agentsOverview(payload, now) : Promise.resolve(undefined),
+      countRegieRequests(payload).catch(() => ({ google: 0, chatgpt: 0 })),
     ]);
     const d = buildAdsDashboard({
       accounts: accounts.docs as DashAccount[],
@@ -287,7 +379,7 @@ export default async function AdsDashboardView(view: AdminViewServerProps) {
     body = (
       <>
         <Filters d={d} platform={platform} />
-        <Report d={d} platform={platform} toValidate={toValidate.totalDocs} toConfirm={toConfirm.totalDocs} agents={agents} />
+        <Report d={d} platform={platform} toValidate={toValidate.totalDocs} toConfirm={toConfirm.totalDocs} agents={agents} regieRequests={regieRequests} />
       </>
     );
   }
@@ -307,7 +399,7 @@ export default async function AdsDashboardView(view: AdminViewServerProps) {
         <div className="an ads-dash">
           <header className="an-head">
             <h1 className="an-title">Publicité</h1>
-            <p className="ads-dash__sub">{platform ? platformLabel(platform) : "Toutes les régies"} — en lecture : rien ne se modifie d&apos;ici chez la régie.</p>
+            <p className="ads-dash__sub">{platform ? regieName(platform) : "Toutes les régies"} — en lecture : rien ne se modifie d&apos;ici chez la régie.</p>
           </header>
           {body}
         </div>

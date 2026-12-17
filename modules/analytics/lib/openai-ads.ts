@@ -27,7 +27,8 @@ const TTL = 3 * 3600_000;
 
 type Row = Record<string, unknown>;
 
-async function get(path: string, params: [string, string][] = []): Promise<Record<string, unknown>> {
+/** Un GET sur l'API annonceur. Sert aussi à l'adaptateur de la synchro (platforms/chatgpt). */
+export async function get(path: string, params: [string, string][] = []): Promise<Record<string, unknown>> {
   const q = new URLSearchParams(params);
   const res = await fetch(`${BASE}/${path}${params.length ? `?${q}` : ""}`, {
     headers: { authorization: `Bearer ${process.env.OPENAI_ADS_API_KEY!.trim()}` },

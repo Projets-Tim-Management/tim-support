@@ -134,7 +134,7 @@ describe("Meta simulé (ADS_META_MOCK=1)", () => {
     expect(isMetaMock({})).toBe(false);
     expect((getPlatform("meta", { ADS_META_MOCK: "1" }).listAccounts as unknown) instanceof Function).toBe(true);
     expect(() => getPlatform("meta", {})).toThrow(PlatformNotConfigured);
-    expect(() => getPlatform("google", {})).toThrow(/Aucun adaptateur/);
+    expect(() => getPlatform("tiktok", {})).toThrow(/Aucun adaptateur/);
   });
 
   it("est déterministe : les mêmes jours donnent les mêmes chiffres", async () => {

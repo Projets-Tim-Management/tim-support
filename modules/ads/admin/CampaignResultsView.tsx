@@ -51,11 +51,19 @@ const dayShort = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("f
 const dayLong = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const unitOf = (k: MetricKey) => METRICS.find((m) => m.key === k)!.unit;
 
-export function CampaignResultsView({ data }: { data: CampaignData }) {
+/**
+ * `noun` : ce qu'on compare. Meta : des visuels ; ChatGPT Ads : des annonces (titre de la carte). Une campagne sans
+ * détail par publicité (Google Ads, Réseau de recherche) n'a qu'une série : ni comparaison ni « par visuel ».
+ */
+export function CampaignResultsView({ data, noun = "visuel" }: { data: CampaignData; noun?: "visuel" | "annonce" }) {
   const c = useChartColors();
   const [periodDays, setPeriodDays] = useState<number | null>(30);
   const [metric, setMetric] = useState<MetricKey>("clicks");
-  const [byVisual, setByVisual] = useState(true);
+  const multi = data.visuals.length > 1;
+  const [byVisualPick, setByVisual] = useState(true);
+  const byVisual = multi && byVisualPick;
+  const nouns = `${noun}s`;
+  const which = noun === "annonce" ? "Quelle annonce" : "Quel visuel";
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const period = useMemo(() => lastDays(data.days, periodDays), [data.days, periodDays]);
@@ -65,7 +73,7 @@ export function CampaignResultsView({ data }: { data: CampaignData }) {
   const colorOf = (key: string) => c.series[data.visuals.findIndex((v) => v.key === key) % c.series.length] ?? c.other;
   const shown = data.visuals.filter((v) => !hidden.has(v.key));
   const unit = unitOf(metric);
-  const sentence = verdict(visuals);
+  const sentence = multi ? verdict(visuals) : null;
 
   // Les petites courbes des chiffres clés : la campagne, jour par jour sur la période.
   const daily = useMemo(() => {
@@ -88,7 +96,8 @@ export function CampaignResultsView({ data }: { data: CampaignData }) {
         </div>
         {first && (
           <span className="cr-bar__range">
-            du {dayShort(first)} au {dayShort(last)} · {visuals.filter((v) => v.active).length} visuel{visuals.filter((v) => v.active).length > 1 ? "s" : ""} diffusé{visuals.filter((v) => v.active).length > 1 ? "s" : ""}
+            du {dayShort(first)} au {dayShort(last)}
+            {multi ? ` · ${visuals.filter((v) => v.active).length} ${visuals.filter((v) => v.active).length > 1 ? nouns : noun} diffusé${noun === "annonce" ? "e" : ""}${visuals.filter((v) => v.active).length > 1 ? "s" : ""}` : ""}
           </span>
         )}
       </div>
@@ -107,17 +116,19 @@ export function CampaignResultsView({ data }: { data: CampaignData }) {
         <header className="cr-chart__head">
           <div>
             <h2 className="an-card__title">Jour par jour</h2>
-            <p className="an-card__sub">{byVisual ? "Une courbe par visuel : cliquez un visuel de la légende pour le masquer." : "La campagne entière."}
+            <p className="an-card__sub">{byVisual ? `Une courbe par ${noun} : cliquez ${noun === "annonce" ? "une annonce" : "un visuel"} de la légende pour ${noun === "annonce" ? "la" : "le"} masquer.` : "La campagne entière."}
               {byVisual && (metric === "ctr" || metric === "cpc") ? ` Un jour à moins de ${metric === "ctr" ? `${DAY_MIN_IMPRESSIONS} impressions` : `${DAY_MIN_CLICKS} clics`} n'a pas de taux : trop peu pour qu'il veuille dire quelque chose.` : ""}</p>
           </div>
-          <div className="cr-seg cr-seg--small" role="group" aria-label="Affichage">
-            <button type="button" className={`cr-seg__btn${byVisual ? " is-on" : ""}`} aria-pressed={byVisual} onClick={() => setByVisual(true)}>
-              Par visuel
-            </button>
-            <button type="button" className={`cr-seg__btn${!byVisual ? " is-on" : ""}`} aria-pressed={!byVisual} onClick={() => setByVisual(false)}>
-              Campagne
-            </button>
-          </div>
+          {multi && (
+            <div className="cr-seg cr-seg--small" role="group" aria-label="Affichage">
+              <button type="button" className={`cr-seg__btn${byVisual ? " is-on" : ""}`} aria-pressed={byVisual} onClick={() => setByVisual(true)}>
+                Par {noun}
+              </button>
+              <button type="button" className={`cr-seg__btn${!byVisual ? " is-on" : ""}`} aria-pressed={!byVisual} onClick={() => setByVisual(false)}>
+                Campagne
+              </button>
+            </div>
+          )}
         </header>
 
         <div className="cr-metrics" role="group" aria-label="Métrique">
@@ -209,19 +220,21 @@ export function CampaignResultsView({ data }: { data: CampaignData }) {
         )}
       </section>
 
-      <section className="cr-visuals">
-        <header className="cr-visuals__head">
-          <h2 className="an-card__title">Quel visuel apporte quoi</h2>
-          <p className="an-card__sub">
-            Sur la période, du plus gros budget au plus petit. Un taux n&apos;est comparé qu&apos;au-delà de 500 impressions (taux de clic) ou de 30 clics (coût par clic).
-          </p>
-        </header>
-        <div className="cr-visuals__grid">
-          {visuals.map((v) => (
-            <VisualCard key={v.key} v={v} color={colorOf(v.key)} metric={metric} values={series.map((r) => (r[v.key] as number | null) ?? null)} />
-          ))}
-        </div>
-      </section>
+      {multi && (
+        <section className="cr-visuals">
+          <header className="cr-visuals__head">
+            <h2 className="an-card__title">{which} apporte quoi</h2>
+            <p className="an-card__sub">
+              Sur la période, du plus gros budget au plus petit. Un taux n&apos;est comparé qu&apos;au-delà de 500 impressions (taux de clic) ou de 30 clics (coût par clic).
+            </p>
+          </header>
+          <div className="cr-visuals__grid">
+            {visuals.map((v) => (
+              <VisualCard key={v.key} v={v} color={colorOf(v.key)} metric={metric} values={series.map((r) => (r[v.key] as number | null) ?? null)} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <Fold title="Le détail jour par jour" sub="Toute la campagne, du plus récent au plus ancien">
         <table className="ads-results__table">

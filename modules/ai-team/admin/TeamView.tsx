@@ -3242,7 +3242,7 @@ async function loadSeoChief(payload: Payload, chief: MemberView | undefined): Pr
 /** Les campagnes, pour les puces de la fiche de Mark. */
 const loadCampaignChips = (payload: Payload): Promise<CampaignChip[]> =>
   payload
-    .find({ collection: "ad-campaigns", sort: "-updatedAt", limit: 40, depth: 0, overrideAccess: true, select: { name: true, status: true, publicationStatus: true } as never })
+    .find({ collection: "ad-campaigns", where: { platform: { equals: "meta" } }, sort: "-updatedAt", limit: 40, depth: 0, overrideAccess: true, select: { name: true, status: true, publicationStatus: true } as never })
     .then((r) =>
       (r.docs as unknown as { id: number; name?: string; status?: string; publicationStatus?: string | null }[]).map((c) => ({
         id: c.id,
