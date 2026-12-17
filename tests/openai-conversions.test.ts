@@ -127,6 +127,9 @@ describe("l'essai : une demande fictive", () => {
     const e = openAiConvError(400, JSON.stringify({ error: { message: "invalid source_url" } }));
     expect(e.message).toBe("ChatGPT Ads (conversions) : erreur 400 (invalid source_url)");
     expect(e.status).toBe(400);
+    // La forme réelle d'un refus (essai validate_only du 17/12/2026) : la raison précise est dans `errors`.
+    const real = openAiConvError(400, JSON.stringify({ error: { message: "Invalid event at events[0]. See errors for details.", code: "invalid_event", errors: [{ message: "Missing required field for web events: events[0].source_url.", code: "source_url_required_for_web" }] } }));
+    expect(real.message).toBe("ChatGPT Ads (conversions) : erreur 400 (Missing required field for web events: events[0].source_url.)");
   });
 });
 

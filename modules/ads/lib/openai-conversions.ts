@@ -115,8 +115,10 @@ export const eventsBody = (events: OpenAiEvent[], validateOnly = false) => ({ ..
 export function openAiConvError(status: number, text: string): Error & { status: number } {
   let detail = text.replace(/\s+/g, " ").slice(0, 300);
   try {
-    const e = (JSON.parse(text) as { error?: { message?: string } | string; message?: string }) ?? {};
-    detail = (typeof e.error === "string" ? e.error : e.error?.message) ?? e.message ?? detail;
+    // { error: { message: "Invalid event at events[0]…", errors: [{ message: "Missing required field…" }] } } (essai du 17/12/2026)
+    const e = (JSON.parse(text) as { error?: { message?: string; errors?: { message?: string }[] } | string; message?: string }) ?? {};
+    const precise = typeof e.error === "object" ? (e.error.errors ?? []).map((x) => x.message).filter(Boolean) : [];
+    detail = precise.length ? precise.join(" ; ") : ((typeof e.error === "string" ? e.error : e.error?.message) ?? e.message ?? detail);
   } catch {
     /* corps non JSON : gardé tel quel */
   }
