@@ -243,6 +243,7 @@ import * as migration_20261214_154514_nuances_degrade_kanban from './20261214_15
 import * as migration_20261214_184836_previsionnels from './20261214_184836_previsionnels';
 import * as migration_20261216_092244_relances_scenes from './20261216_092244_relances_scenes';
 import * as migration_20261216_141112_agences_facturees from './20261216_141112_agences_facturees';
+import * as migration_20261217_072324_openai_ads_conversions from './20261217_072324_openai_ads_conversions';
 
 export const migrations = [
   {
@@ -1468,6 +1469,11 @@ export const migrations = [
   {
     up: migration_20261216_141112_agences_facturees.up,
     down: migration_20261216_141112_agences_facturees.down,
-    name: '20261216_141112_agences_facturees'
+    name: '20261216_141112_agences_facturees',
+  },
+  {
+    up: migration_20261217_072324_openai_ads_conversions.up,
+    down: migration_20261217_072324_openai_ads_conversions.down,
+    name: '20261217_072324_openai_ads_conversions'
   },
 ];

@@ -6,6 +6,7 @@ import { pingBing } from "@/modules/analytics/lib/seo-bing";
 import { pingGa4 } from "@/modules/analytics/lib/seo-ga4";
 import { pingGoogleAds } from "@/modules/analytics/lib/google-ads";
 import { pingOpenAiAds } from "@/modules/analytics/lib/openai-ads";
+import { pingOpenAiConversions } from "@/modules/ads/lib/openai-conversions";
 import { pingGemini, pingOpenAi, pingPerplexity } from "@/modules/ai-team/lib/ai-engines";
 import { pingGsc } from "@/modules/analytics/lib/seo-gsc";
 import { pingPageSpeed } from "@/modules/analytics/lib/seo-pagespeed";
@@ -176,6 +177,7 @@ const PINGS = {
   "ga4-data": { ping: pingGa4, timeoutMs: 15_000 },
   "google-ads": { ping: pingGoogleAds, timeoutMs: 15_000 },
   "openai-ads": { ping: pingOpenAiAds, timeoutMs: 15_000 },
+  "openai-ads-conversions": { ping: () => pingOpenAiConversions(), timeoutMs: 15_000 },
   openai: { ping: pingOpenAi, timeoutMs: 30_000 },
   perplexity: { ping: pingPerplexity, timeoutMs: 30_000 },
   gemini: { ping: pingGemini, timeoutMs: 30_000 },

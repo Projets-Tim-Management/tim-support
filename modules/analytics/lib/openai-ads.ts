@@ -1,6 +1,7 @@
 import { dayKey } from "@/core/lib/dates";
 import { money, num, round2 as r2 } from "@/core/lib/numbers";
 import { periodBounds } from "@/modules/analytics/lib/growth";
+import { serverSendLine } from "@/modules/ads/lib/openai-conversions";
 import { httpError, loadSource, type SourceResult } from "@/modules/analytics/lib/seo-cache";
 
 /**
@@ -120,7 +121,9 @@ export async function loadOpenAiAds(months = 3, now = new Date()): Promise<Sourc
       insights(from, until, "ad_account", "monthly", ["spend"]),
       insights(since30, until, "campaign", "none", ["campaign_id", "campaign_name", "spend", "impressions", "clicks", "conversions", "cpc"]),
     ]);
-    return buildOpenAiAds({ account, monthly: (monthly.data as Row[] | undefined) ?? [], campaigns: (campaigns.data as Row[] | undefined) ?? [] });
+    const view = buildOpenAiAds({ account, monthly: (monthly.data as Row[] | undefined) ?? [], campaigns: (campaigns.data as Row[] | undefined) ?? [] });
+    // D'où viennent les conversions (pixel seul, ou aussi l'envoi serveur du support) : Sarah doit le savoir.
+    return { ...view, findings: [...view.findings, serverSendLine(process.env, now.getTime())] };
   });
 }
 

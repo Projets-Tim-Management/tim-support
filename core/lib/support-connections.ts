@@ -20,7 +20,7 @@ export type EnvVar = {
 };
 
 export type SupportConnection = {
-  key: "pennylane" | "brevo" | "insee" | "google" | "anthropic" | "meta" | "search-console" | "pagespeed" | "bing-webmaster" | "ga4-data" | "google-ads" | "openai-ads" | "openai" | "perplexity" | "gemini";
+  key: "pennylane" | "brevo" | "insee" | "google" | "anthropic" | "meta" | "search-console" | "pagespeed" | "bing-webmaster" | "ga4-data" | "google-ads" | "openai-ads" | "openai-ads-conversions" | "openai" | "perplexity" | "gemini";
   name: string;
   /** Pictogramme : une lettre, sans dépendre d'un logo externe. */
   mark: string;
@@ -251,6 +251,26 @@ export const SUPPORT_CONNECTIONS: SupportConnection[] = [
     consoleUrl: "https://ads.openai.com",
     env: [{ name: "OPENAI_ADS_API_KEY", required: true, hint: "La clé d'API annonceur (Gestionnaire de publicités › Paramètres › Général). Elle peut aussi écrire : à garder en variable sensible." }],
     testLabel: "Lire le compte ChatGPT Ads",
+  },
+  {
+    key: "openai-ads-conversions",
+    name: "ChatGPT Ads (conversions)",
+    mark: "C",
+    purpose:
+      "Renvoie à ChatGPT Ads chaque demande de démo reçue (lead_created), avec l'accord « Publicité » du visiteur : le pixel du site ne voit pas tout, l'envoi serveur rattrape le reste, et OpenAI dédoublonne par l'identifiant de la soumission. Sans elle, ChatGPT Ads n'optimise que sur ce que voit le pixel.",
+    scope: [
+      "API Conversions d'OpenAI (bzr.openai.com) : un seul événement, lead_created, à la réception du formulaire",
+      "Envoyé : e-mail haché (SHA-256), page du formulaire, référence de clic ChatGPT si elle existe — jamais nom, téléphone, message, IP ni navigateur",
+      "Seulement avec l'accord « Publicité », seulement en production, jamais une demande antérieure à la date de début",
+    ],
+    docUrl: "https://developers.openai.com/ads/conversions-api",
+    consoleUrl: "https://ads.openai.com",
+    env: [
+      { name: "OPENAI_ADS_CONVERSIONS_API_KEY", required: true, hint: "La clé de l'API Conversions (Gestionnaire de publicités › Conversions) — pas la clé annonceur OPENAI_ADS_API_KEY. Variable sensible, Production seulement." },
+      { name: "OPENAI_ADS_PIXEL_ID", required: true, hint: "L'identifiant du pixel ChatGPT Ads du site." },
+      { name: "OPENAI_ADS_CONVERSIONS_START", required: true, hint: "Début des envois, ISO 8601 avec fuseau (ex. 2026-12-18T09:00:00+01:00) : la mise en ligne de la PR n° 53 de tim-front. Avant, rien ne part (doublons avec le pixel)." },
+    ],
+    testLabel: "Faire contrôler un événement fictif (validate_only, rien d'enregistré)",
   },
   {
     key: "openai",

@@ -117,6 +117,7 @@ export interface Config {
     'ad-tests': AdTest;
     'ad-conversions': AdConversion;
     'google-ads-conversions': GoogleAdsConversion;
+    'openai-ads-conversions': OpenaiAdsConversion;
     'ad-questions': AdQuestion;
     'ai-team-members': AiTeamMember;
     'ai-team-messages': AiTeamMessage;
@@ -236,6 +237,7 @@ export interface Config {
     'ad-tests': AdTestsSelect<false> | AdTestsSelect<true>;
     'ad-conversions': AdConversionsSelect<false> | AdConversionsSelect<true>;
     'google-ads-conversions': GoogleAdsConversionsSelect<false> | GoogleAdsConversionsSelect<true>;
+    'openai-ads-conversions': OpenaiAdsConversionsSelect<false> | OpenaiAdsConversionsSelect<true>;
     'ad-questions': AdQuestionsSelect<false> | AdQuestionsSelect<true>;
     'ai-team-members': AiTeamMembersSelect<false> | AiTeamMembersSelect<true>;
     'ai-team-messages': AiTeamMessagesSelect<false> | AiTeamMessagesSelect<true>;
@@ -4514,6 +4516,22 @@ export interface GoogleAdsConversion {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "openai-ads-conversions".
+ */
+export interface OpenaiAdsConversion {
+  id: number;
+  submission: number | FormSubmission;
+  eventId?: string | null;
+  eventAt?: string | null;
+  withOppref?: boolean | null;
+  status: 'envoye' | 'ignore';
+  detail?: string | null;
+  sentAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-questions".
  */
 export interface AdQuestion {
@@ -5922,6 +5940,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'google-ads-conversions';
         value: number | GoogleAdsConversion;
+      } | null)
+    | ({
+        relationTo: 'openai-ads-conversions';
+        value: number | OpenaiAdsConversion;
       } | null)
     | ({
         relationTo: 'ad-questions';
@@ -8008,6 +8030,21 @@ export interface GoogleAdsConversionsSelect<T extends boolean = true> {
   eventAt?: T;
   value?: T;
   consent?: T;
+  status?: T;
+  detail?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "openai-ads-conversions_select".
+ */
+export interface OpenaiAdsConversionsSelect<T extends boolean = true> {
+  submission?: T;
+  eventId?: T;
+  eventAt?: T;
+  withOppref?: T;
   status?: T;
   detail?: T;
   sentAt?: T;
