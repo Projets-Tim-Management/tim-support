@@ -1,6 +1,7 @@
 import { dayKey } from "@/core/lib/dates";
 import { money, num, round2 as r2 } from "@/core/lib/numbers";
 import { periodBounds } from "@/modules/analytics/lib/growth";
+import { serverSendLine } from "@/modules/ads/lib/openai-conversions";
 import { httpError, loadSource, type SourceResult } from "@/modules/analytics/lib/seo-cache";
 
 /**
@@ -26,7 +27,8 @@ const TTL = 3 * 3600_000;
 
 type Row = Record<string, unknown>;
 
-async function get(path: string, params: [string, string][] = []): Promise<Record<string, unknown>> {
+/** Un GET sur l'API annonceur. Sert aussi à l'adaptateur de la synchro (platforms/chatgpt). */
+export async function get(path: string, params: [string, string][] = []): Promise<Record<string, unknown>> {
   const q = new URLSearchParams(params);
   const res = await fetch(`${BASE}/${path}${params.length ? `?${q}` : ""}`, {
     headers: { authorization: `Bearer ${process.env.OPENAI_ADS_API_KEY!.trim()}` },
@@ -120,7 +122,9 @@ export async function loadOpenAiAds(months = 3, now = new Date()): Promise<Sourc
       insights(from, until, "ad_account", "monthly", ["spend"]),
       insights(since30, until, "campaign", "none", ["campaign_id", "campaign_name", "spend", "impressions", "clicks", "conversions", "cpc"]),
     ]);
-    return buildOpenAiAds({ account, monthly: (monthly.data as Row[] | undefined) ?? [], campaigns: (campaigns.data as Row[] | undefined) ?? [] });
+    const view = buildOpenAiAds({ account, monthly: (monthly.data as Row[] | undefined) ?? [], campaigns: (campaigns.data as Row[] | undefined) ?? [] });
+    // D'où viennent les conversions (pixel seul, ou aussi l'envoi serveur du support) : Sarah doit le savoir.
+    return { ...view, findings: [...view.findings, serverSendLine(process.env, now.getTime())] };
   });
 }
 

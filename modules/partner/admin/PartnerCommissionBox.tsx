@@ -4,7 +4,7 @@ import { useFormFields } from "@payloadcms/ui";
 import { useEffect, useState } from "react";
 
 import { eur, fieldRelId, round2 } from "@/modules/partner/lib/format";
-import { billingFactor, effectiveUnitPrice, PROFILS } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES, billingFactor, effectiveUnitPrice, isLicence } from "@/modules/partner/lib/pricing";
 
 /**
  * Récap live de la barre latérale d'un client apporté : Total licences, CA HT,
@@ -18,14 +18,15 @@ export function PartnerCommissionBox() {
   const { totalQty, caHT, partnerId } = useFormFields(([fields]) => {
     let tQty = 0;
     let brut = 0;
-    for (const pr of PROFILS) {
+    for (const pr of BILLING_LINES) {
       const q = Number(fields[`licences.${pr.key}Qty`]?.value ?? 0);
       const net = effectiveUnitPrice({
         price: Number(fields[`licences.${pr.key}Price`]?.value ?? 0),
         discountPct: Number(fields[`licences.${pr.key}DiscountPct`]?.value ?? 0),
         discountAmount: Number(fields[`licences.${pr.key}DiscountAmount`]?.value ?? 0),
       });
-      tQty += q;
+      // Les agences sont facturées, pas comptées comme licences.
+      if (isLicence(pr.key)) tQty += q;
       brut += q * net;
     }
     // Payé à l'année : −10 % sur tout l'abonnement (16/11/2026).

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { averageCosts, firstBilledMonth, monthlyLicencesHT } from "@/modules/analytics/lib/forecast-load";
+import { actualMonths, averageCosts, firstBilledMonth, monthlyLicencesHT } from "@/modules/analytics/lib/forecast-load";
 import {
   addMonths,
+  cascadeSteps,
   computeForecast,
   emptyScenario,
   forecastBlock,
@@ -170,5 +171,50 @@ describe("le point de départ", () => {
   });
   it("compte les licences d'une fiche, remise annuelle comprise", () => {
     expect(monthlyLicencesHT({ licences: null, billingPeriod: null })).toBe(0);
+  });
+});
+
+describe("hypothèses désactivées", () => {
+  it("une hypothèse coupée ne compte ni dans le calcul ni pour les agents, mais reste enregistrée", () => {
+    const sal = line({ id: "s", kind: "salaire", label: "Commercial", amount: 3000, charges: 45, from: "2027-03" });
+    const on = computeForecast(base(), scenario({ lines: [sal] }));
+    const offScenario = scenario({ lines: [{ ...sal, off: true }] });
+    const off = computeForecast(base(), offScenario);
+    const none = computeForecast(base(), scenario());
+    expect(off.cumulative).toEqual(none.cumulative);
+    expect(on.cumulative.at(-1)).toBeLessThan(none.cumulative.at(-1)!);
+    expect(summarize(off, offScenario, new Date("2026-12-14T10:00:00Z")).hypotheses.some((h) => h.includes("Commercial"))).toBe(false);
+    expect(sanitizeLines([{ ...sal, off: true }, sal])).toEqual([{ ...sal, off: true }, sal]);
+  });
+});
+
+describe("cascadeSteps", () => {
+  it("décompose le résultat de l'horizon, étapes qui s'additionnent jusqu'au cumul", () => {
+    const r = computeForecast(base(), scenario({ lines: [line({ kind: "cout", label: "Salon", amount: 200, from: "2027-01" }), line({ kind: "recette", label: "Formation", amount: 300, from: "2027-01", to: "2027-01" })] }));
+    const steps = cascadeSteps(r);
+    expect(steps.map((x) => x.key)).toEqual(["clients", "essais", "recettes", "postes", "couts"]);
+    expect(steps.find((x) => x.key === "postes")!.value).toBeLessThan(0);
+    expect(steps.find((x) => x.key === "couts")!.value).toBeLessThan(0);
+    expect(steps.reduce((a, x) => a + x.value, 0)).toBeCloseTo(r.cumulative.at(-1)!, 1);
+  });
+  it("omet les étapes nulles, sauf les clients et les dépenses de départ", () => {
+    const r = computeForecast(base({ prospects: [], costs: [] }), scenario());
+    expect(cascadeSteps(r)).toEqual([expect.objectContaining({ key: "clients" }), { key: "postes", label: "Dépenses actuelles", value: 0 }]);
+  });
+});
+
+describe("actualMonths", () => {
+  const h = (key: string, source: "axonaut" | "pennylane", total: number, expenses: number) => ({ key, source, total, expenses });
+  it("un mois sans réponse est inconnu, pas zéro", () => {
+    const rows = actualMonths([h("2026-09", "axonaut", 3000, 1200), h("2026-10", "pennylane", 4000, 1500)], ["2026-09", "2026-10", "2026-11"], { pennylaneDown: true, expensesRead: true });
+    expect(rows).toEqual([
+      { month: "2026-09", revenue: 3000, costs: 1200 },
+      { month: "2026-10", revenue: null, costs: 1500 },
+      { month: "2026-11", revenue: null, costs: null },
+    ]);
+  });
+  it("sans dépenses lues, les coûts sont inconnus", () => {
+    const rows = actualMonths([h("2026-10", "pennylane", 4000, 0)], ["2026-10"], { pennylaneDown: false, expensesRead: false });
+    expect(rows).toEqual([{ month: "2026-10", revenue: 4000, costs: null }]);
   });
 });

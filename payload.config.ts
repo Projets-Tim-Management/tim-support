@@ -47,6 +47,7 @@ import { AdAlerts } from "./modules/ads/collections/AdAlerts";
 import { AdTests } from "./modules/ads/collections/AdTests";
 import { AdConversions } from "./modules/ads/collections/AdConversions";
 import { GoogleAdsConversions } from "./modules/ads/collections/GoogleAdsConversions";
+import { OpenAiAdsConversions } from "./modules/ads/collections/OpenAiAdsConversions";
 import { AdQuestions } from "./modules/ads/collections/AdQuestions";
 import { AiTeamMembers } from "./modules/ai-team/collections/AiTeamMembers";
 import { AiTeamMessages } from "./modules/ai-team/collections/AiTeamMessages";
@@ -500,6 +501,7 @@ export default buildConfig({
       AdTests,
       AdConversions,
       GoogleAdsConversions,
+      OpenAiAdsConversions,
       AdQuestions,
       // Équipe IA : les agents incarnés (nom, visage, chef) — réservée à la direction.
       AiTeamMembers,

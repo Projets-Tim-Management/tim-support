@@ -14,10 +14,12 @@ import { ctaLabel } from "@/modules/ads/lib/cta";
 import { expectedFiles } from "@/modules/ads/lib/design-brief/prompt";
 import { testLabel, toneLabel, type TestDimension } from "@/modules/ads/lib/dimensions";
 import type { FormatKey } from "@/modules/ads/lib/meta-specs";
+import { countRegieRequests, loadRegieRequests, REGIE_AGENT, type RegieRequest } from "@/modules/ads/lib/regie-requests";
 
 import { ActionProposals, type ProposedAction } from "./ActionProposals";
 import { CreativeCard, type Attachment, type CardCreative } from "./CreativeCard";
 import { NotebookProposals, type ProposedInstruction, type ProposedLearning } from "./NotebookProposals";
+import { RegieTabs } from "./PlatformTabs";
 
 /**
  * Publicité › À valider (/admin/publicite/a-valider).
@@ -150,6 +152,58 @@ const toCard = (r: Raw): CardCreative => ({
   refusal: REFUSAL_REASONS.find((x) => x.value === r.refusalReason)?.label ?? null,
 });
 
+const REGIE_NAMES: Record<string, string> = { meta: "Meta Ads", google: "Google Ads", chatgpt: "ChatGPT Ads" };
+const regieHref = (r: string) => (r === "meta" ? BASE : `${BASE}?regie=${r}`);
+const REGIE_HREFS = { meta: regieHref("meta"), google: regieHref("google"), chatgpt: regieHref("chatgpt") };
+const dateFr = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : "");
+
+/**
+ * Onglets Google Ads et ChatGPT Ads (17/12/2026) : rien à valider DANS le support — leurs agents ne publient rien —,
+ * mais les propositions de Thomas et Sarah attendent une décision de la direction, prise dans la console de la régie.
+ */
+function RegieRequests({ regie, requests }: { regie: "google" | "chatgpt"; requests: RegieRequest[] }) {
+  const who = REGIE_AGENT[regie].name;
+  if (!requests.length) {
+    return (
+      <p className="ads-queue__empty">
+        Rien à décider sur {REGIE_NAMES[regie]} : aucune proposition ouverte de {who}. {REGIE_NAMES[regie]} se pilote dans sa console ; {who} lit le compte et
+        propose, la direction décide dans{" "}
+        <Link href="/admin/mes-taches" prefetch={false}>
+          Mes tâches
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <section className="ads-regie-reqs">
+      <p className="ads-dash__sub">
+        {requests.length} proposition{requests.length > 1 ? "s" : ""} de {who}. Elles se font dans la console {REGIE_NAMES[regie]}, puis se ferment dans{" "}
+        <Link href="/admin/mes-taches" prefetch={false}>
+          Mes tâches
+        </Link>
+        .
+      </p>
+      {requests.map((r) => (
+        <article key={String(r.id)} className="ads-regie-req">
+          <header className="ads-regie-req__head">
+            <span className={`ads-regie-req__kind ads-regie-req__kind--${r.kind}`}>{r.kind === "question" ? "Question" : "À faire"}</span>
+            <h3>{r.title}</h3>
+            <span className="ads-regie-req__meta">
+              {r.by}
+              {r.createdAt ? ` · ${dateFr(r.createdAt)}` : ""}
+            </span>
+          </header>
+          {r.why && <p className="ads-regie-req__why">{r.why}</p>}
+          <Link href="/admin/mes-taches" prefetch={false} className="ads-regie-req__link">
+            Traiter dans Mes tâches →
+          </Link>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export default async function ValidationQueueView(view: AdminViewServerProps) {
   const { initPageResult, params, searchParams } = view;
   const { req } = initPageResult;
@@ -157,18 +211,32 @@ export default async function ValidationQueueView(view: AdminViewServerProps) {
   const sp = (await searchParams) ?? {};
   const tab = sp.vue === "validees" ? "validees" : "a-valider";
   const campaignFilter = typeof sp.campagne === "string" && sp.campagne ? sp.campagne : null;
+  const regie = sp.regie === "google" || sp.regie === "chatgpt" ? sp.regie : "meta";
 
   let body: React.ReactNode = <p className="an-empty">Cet écran est réservé aux administrateurs.</p>;
-  if (hasAdminRole(user)) {
+  if (hasAdminRole(user) && regie !== "meta") {
+    const [requests, regieCounts, metaCount] = await Promise.all([
+      loadRegieRequests(payload, regie),
+      countRegieRequests(payload),
+      payload.count({ collection: "ad-creatives", where: { status: { equals: "a-valider" } }, overrideAccess: true }),
+    ]);
+    body = (
+      <>
+        <RegieTabs active={regie} withAll={false} hrefs={REGIE_HREFS} counts={{ meta: metaCount.totalDocs, ...regieCounts }} />
+        <RegieRequests regie={regie} requests={requests} />
+      </>
+    );
+  } else if (hasAdminRole(user)) {
     const status = tab === "validees" ? "validee" : "a-valider";
     const where: Where = { and: [{ status: { equals: status } }, ...(campaignFilter ? [{ campaign: { equals: campaignFilter } }] : [])] };
-    const [list, counts, campaigns, proposedInstructions, proposedLearnings, proposals, kit, actions] = await Promise.all([
+    const [list, counts, campaigns, proposedInstructions, proposedLearnings, proposals, kit, actions, regieCounts] = await Promise.all([
       // Profondeur 1 : campagne, faits et rushes du brief — tout ce que la carte lit.
       tab === "validees"
         ? payload.find({ collection: "ad-creatives", where, sort: "-decidedAt", limit: VALIDATED_LIMIT, depth: 1, overrideAccess: true })
         : payload.find({ collection: "ad-creatives", where, sort: "createdAt", pagination: false, depth: 1, overrideAccess: true }),
       Promise.all(["a-valider", "validee"].map((s) => payload.count({ collection: "ad-creatives", where: { status: { equals: s } }, overrideAccess: true }))),
-      payload.find({ collection: "ad-campaigns", pagination: false, depth: 0, overrideAccess: true, select: { name: true } as never }),
+      // Les créas ne se font que pour Meta : le filtre ne propose que ses campagnes (pas celles lues chez Google, ChatGPT).
+      payload.find({ collection: "ad-campaigns", where: { platform: { equals: "meta" } }, pagination: false, depth: 0, overrideAccess: true, select: { name: true } as never }),
       payload.find({ collection: "ad-instructions", where: { status: { equals: "proposee" } }, sort: "createdAt", pagination: false, depth: 1, overrideAccess: true }),
       payload.find({ collection: "ad-learnings", where: { status: { equals: "global-propose" } }, sort: "createdAt", pagination: false, depth: 1, overrideAccess: true }),
       tab === "a-valider" ? pendingProposals(payload, campaignFilter) : Promise.resolve([]),
@@ -185,6 +253,7 @@ export default async function ValidationQueueView(view: AdminViewServerProps) {
             overrideAccess: true,
           })
         : Promise.resolve({ docs: [] }),
+      countRegieRequests(payload).catch(() => ({ google: 0, chatgpt: 0 })),
     ]);
     const proposedActions: ProposedAction[] = (actions.docs as unknown as { id: number; campaign?: { name?: string } | number; after?: { summary?: string } | null; rationale: string; guardrail?: string | null; createdAt: string }[]).map((d) => ({
       id: d.id,
@@ -209,6 +278,7 @@ export default async function ValidationQueueView(view: AdminViewServerProps) {
 
     body = (
       <>
+        <RegieTabs active="meta" withAll={false} hrefs={REGIE_HREFS} counts={{ meta: counts[0].totalDocs, ...regieCounts }} />
         {tab === "a-valider" && <ActionProposals actions={proposedActions} />}
         {tab === "a-valider" && (
           <NotebookProposals instructions={(proposedInstructions.docs as never[]).map(toInstruction)} learnings={(proposedLearnings.docs as never[]).map(toLearning)} />
@@ -348,7 +418,11 @@ export default async function ValidationQueueView(view: AdminViewServerProps) {
         <div className="an ads-dash">
           <header className="an-head">
             <h1 className="an-title">À valider</h1>
-            <p className="ads-dash__sub">Pour chaque pub : 1. créez-la dans Claude Design avec son brief, 2. importez les fichiers exportés, 3. validez.</p>
+            <p className="ads-dash__sub">
+              {regie === "meta"
+                ? "Pour chaque pub : 1. créez-la dans Claude Design avec son brief, 2. importez les fichiers exportés, 3. validez."
+                : `Les propositions de ${REGIE_AGENT[regie].name} sur ${REGIE_NAMES[regie]}, en attente d'une décision de la direction.`}
+            </p>
           </header>
           {body}
         </div>

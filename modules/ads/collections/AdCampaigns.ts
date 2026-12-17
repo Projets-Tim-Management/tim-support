@@ -90,14 +90,20 @@ const cleanUpBeforeDelete: CollectionBeforeDeleteHook = async ({ req, id }) => {
   }
 };
 
+/**
+ * Brief, agent, diffusion et parcours de lancement : le cycle de Meta, où le support CRÉE la campagne. Une campagne
+ * Google Ads ou ChatGPT Ads est seulement LUE chez sa régie (17/12/2026) : sa fiche n'a que ses résultats.
+ */
+const metaOnly = (data: Partial<{ platform?: string | null }> | undefined) => !data?.platform || data.platform === "meta";
+
 export const AdCampaigns: CollectionConfig = {
   slug: "ad-campaigns",
   labels: { singular: "Campagne", plural: "Campagnes" },
   admin: {
     useAsTitle: "name",
-    defaultColumns: ["name", "status", "account", "kpis", "dailyBudget", "lastSyncAt"],
+    defaultColumns: ["name", "platform", "status", "kpis", "dailyBudget", "lastSyncAt"],
     group: "Publicité",
-    components: { beforeListTable: ["/modules/ads/admin/CampaignWizardLauncher#CampaignWizardLauncher"] },
+    components: { beforeListTable: ["/modules/ads/admin/PlatformTabs#CampaignPlatformTabs", "/modules/ads/admin/CampaignWizardLauncher#CampaignWizardLauncher"] },
     description:
       "Les campagnes : celles lues chez les régies (mises à jour chaque nuit, chiffres en lecture seule) et les brouillons préparés ici, avec leur brief.",
   },
@@ -109,18 +115,22 @@ export const AdCampaigns: CollectionConfig = {
   fields: [
     { name: "name", type: "text", label: "Nom", required: true, access: { update: whileDraft } },
     // Le parcours jusqu'à la diffusion, l'étape en cours et le bouton qui y mène.
-    { name: "launchTrack", type: "ui", admin: { components: { Field: "/modules/ads/admin/LaunchTrack#LaunchTrack" } } },
+    { name: "launchTrack", type: "ui", admin: { condition: metaOnly, components: { Field: "/modules/ads/admin/LaunchTrack#LaunchTrack" } } },
     {
       type: "tabs",
       tabs: [
         {
           label: "Brief",
+          admin: { condition: metaOnly },
           description: "Ce que la génération de créas lit. À nous, modifiable à tout moment.",
           fields: [
+            // Le brief lu comme une annonce, en une phrase (17/12/2026).
+            { name: "briefSummary", type: "ui", admin: { components: { Field: "/modules/ads/admin/BriefSummary#BriefSummary" } } },
             {
               name: "brief",
               type: "group",
               label: false,
+              admin: { className: "ads-brief" },
               fields: [
                 { name: "audience", type: "textarea", label: "Cible", admin: { placeholder: "Conducteurs de travaux et gérants de PME du BTP, 11 à 100 salariés, France" } },
                 { name: "pain", type: "textarea", label: "Douleur", admin: { placeholder: "Dans les mots du client : « le pointage papier me coûte 2 h par semaine »" } },
@@ -175,6 +185,7 @@ export const AdCampaigns: CollectionConfig = {
         },
         {
           label: "Agent",
+          admin: { condition: metaOnly },
           description:
             "Le budget quotidien total, que l'agent partage entre l'IA et Meta (plan, §9 quater). Tant que la campagne n'est pas publiée, rien n'est dépensé chez Meta.",
           fields: [
@@ -195,12 +206,15 @@ export const AdCampaigns: CollectionConfig = {
                 { label: "Proposer — tout passe par « À valider »", value: "proposer" },
                 { label: "Autonome — il agit seul dans les garde-fous", value: "autonome" },
               ],
-              admin: { description: "Quel que soit le mode : une hausse de plus de 20 % ou la réactivation d'une campagne entière se valident à la main, et une pub refusée par Meta se met en pause d'office." },
+              admin: { className: "ads-autonomy", description: "Quel que soit le mode : une hausse de plus de 20 % ou la réactivation d'une campagne entière se valident à la main, et une pub refusée par Meta se met en pause d'office." },
             },
+            // La répartition en une jauge (17/12/2026) : elle remplace les cases grisées de la décision de l'agent.
+            { name: "budgetSplit", type: "ui", admin: { components: { Field: "/modules/ads/admin/BudgetSplit#BudgetSplit" } } },
             {
               name: "agentBudget",
               type: "group",
               label: false,
+              admin: { className: "ads-budget" },
               validate: (value: unknown) => validateAgentBudget((value ?? {}) as Parameters<typeof validateAgentBudget>[0]),
               fields: [
                 {
@@ -234,7 +248,8 @@ export const AdCampaigns: CollectionConfig = {
                   type: "group",
                   label: "Répartition décidée par l'agent",
                   access: mirror,
-                  admin: { readOnly: true },
+                  // Lue dans la jauge ci-dessus (BudgetSplit) : plus de cases grisées.
+                  admin: { readOnly: true, hidden: true },
                   fields: [
                     {
                       type: "row",
@@ -254,6 +269,7 @@ export const AdCampaigns: CollectionConfig = {
         {
           // Publier chez Meta (plan Publicité, 3b) : un geste de Charlie, jamais d'un agent. Voir lib/publish.
           label: "Diffusion",
+          admin: { condition: metaOnly },
           description: "Publier la campagne chez Meta selon le plan de diffusion de l'agent : tout naît en pause, la diffusion démarre à « Activer ».",
           fields: [
             { name: "publishPanel", type: "ui", admin: { components: { Field: "/modules/ads/admin/PublishPanel#PublishPanel" } } },
@@ -289,7 +305,18 @@ export const AdCampaigns: CollectionConfig = {
                 {
                   type: "row",
                   fields: [
-                    { name: "account", type: "relationship", relationTo: "ad-accounts", label: "Compte", index: true, access: { update: whileDraft }, admin: { width: "50%" } },
+                    {
+                      name: "account",
+                      type: "relationship",
+                      relationTo: "ad-accounts",
+                      label: "Compte",
+                      index: true,
+                      access: { update: whileDraft },
+                      // Un brouillon se publie chez Meta : seul un compte Meta peut le porter. Une campagne lue chez
+                      // Google / ChatGPT (créée par la synchro) garde un compte de sa propre régie.
+                      filterOptions: ({ data }) => ({ platform: { equals: data?.platform && data.platform !== "meta" ? data.platform : "meta" } }),
+                      admin: { width: "50%" },
+                    },
                     { name: "externalId", type: "text", label: "Identifiant chez la régie", index: true, access: mirror, admin: { width: "50%", readOnly: true } },
                   ],
                 },
@@ -332,7 +359,9 @@ export const AdCampaigns: CollectionConfig = {
       validate: validatePlatform,
       // Posée à la création (défaut « meta », ou par la synchro), jamais changée ensuite.
       access: { update: () => false },
-      admin: { position: "sidebar", readOnly: true },
+      // Plus de colonne de droite pour elle seule (17/12/2026) : la fiche prend toute la largeur. Absente du
+      // formulaire, mais colonne de la liste (« Régie »), à côté des onglets Meta / Google / ChatGPT.
+      admin: { readOnly: true, condition: () => false, components: { Cell: "/modules/ads/admin/PlatformCell#PlatformCell" } },
     },
     // Derniers chiffres consolidés par la synchro : la colonne « 7 derniers jours »
     // de la liste. Absent du formulaire (un bloc de JSON n'y apprendrait rien).

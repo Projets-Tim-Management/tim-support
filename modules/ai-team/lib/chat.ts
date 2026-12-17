@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { platformLabel } from "@/modules/ads/lib/platforms";
 import type { Payload } from "payload";
 
 import { claudeCostUsd, claudeMaxCostUsd, estimateTokens, usdToEur } from "@/core/lib/ai-pricing";
@@ -145,7 +146,9 @@ export function historyTurns(messages: { from: string; text: string }[]): Anthro
 async function chiefData(payload: Payload, now: Date, chiefId: Id) {
   const common = { depth: 0, overrideAccess: true } as const;
   const [campaigns, runs, team, agents, pending, allMembers, spendAgents, msgs, questions, settings] = await Promise.all([
-    payload.find({ collection: "ad-campaigns", sort: "-updatedAt", limit: 20, pagination: false, ...common, select: { name: true, status: true, publicationStatus: true } as never }),
+    // Toutes les régies, chacune nommée : la synchro réécrit chaque nuit les campagnes Google Ads et ChatGPT Ads
+    // (17/12/2026), une campagne terminée n'apprend plus rien au chef.
+    payload.find({ collection: "ad-campaigns", where: { status: { not_equals: "terminee" } }, sort: "-updatedAt", limit: 20, pagination: false, ...common, select: { name: true, status: true, publicationStatus: true, platform: true } as never }),
     payload.find({ collection: "ad-agent-runs", sort: "-startedAt", limit: 6, ...common, select: { campaign: true, kind: true, status: true, summary: true, startedAt: true } as never }),
     payload.find({ collection: "ai-team-members", where: { and: [{ level: { equals: "sous-agent" } }, { chief: { equals: chiefId } }] }, sort: "order", pagination: false, ...common }),
     payload.find({ collection: "ad-agents", where: { depth: { greater_than: 0 } }, sort: "-createdAt", limit: 20, ...common, select: { role: true, status: true, mission: true, result: true, error: true, createdAt: true } as never }),
@@ -177,7 +180,7 @@ async function chiefData(payload: Payload, now: Date, chiefId: Id) {
     data: {
       aujourdhui: now.toISOString().slice(0, 10),
       creasQuiAttendentLaDirection: pending.totalDocs,
-      campagnes: camps.map((c) => ({ nom: c.name, statut: c.status, diffusion: c.publicationStatus ?? null })),
+      campagnes: camps.map((c) => ({ nom: c.name, regie: platformLabel(c.platform as string | null), statut: c.status, diffusion: c.publicationStatus ?? null })),
       mesDerniersPassages: (runs.docs as unknown as Raw[]).map((r) => ({
         le: String(r.startedAt ?? "").slice(0, 10),
         campagne: nameOf.get(String(idOf(r.campaign))) ?? "—",

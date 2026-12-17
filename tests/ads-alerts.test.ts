@@ -97,7 +97,7 @@ describe("le cycle d'une alerte", () => {
     submitAction.mockClear();
   });
   const seed = (effectiveStatus = "DISAPPROVED") => ({
-    "ad-campaigns": [{ id: 7, name: C.name, externalId: C.externalId, status: "active", publicationStatus: "active", publication: { activatedAt: C.activatedAt }, account: { timezone: "Europe/Paris" } } as Doc],
+    "ad-campaigns": [{ id: 7, platform: "meta", name: C.name, externalId: C.externalId, status: "active", publicationStatus: "active", publication: { activatedAt: C.activatedAt }, account: { timezone: "Europe/Paris" } } as Doc],
     "ad-objects": [{ id: 1, ...adset() } as Doc, { id: 2, ...ad({ effectiveStatus }) } as Doc],
     "ad-metrics-daily": week().map((d, i) => ({ id: 100 + i, level: "campaign", externalId: d.campaignExternalId, ...d }) as Doc),
   });

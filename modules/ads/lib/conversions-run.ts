@@ -25,7 +25,7 @@ export async function sendConversions(payload: Payload, now = new Date()): Promi
   const out = { sent: 0, skipped: 0, failed: 0 };
   const settings = (await payload.findGlobal({ slug: "ads-settings", overrideAccess: true })) as { enabled?: boolean | null };
   if (settings.enabled === false) return out;
-  const accounts = await payload.find({ collection: "ad-accounts", where: { "diffusion.pixelId": { exists: true } }, pagination: false, depth: 0, overrideAccess: true });
+  const accounts = await payload.find({ collection: "ad-accounts", where: { and: [{ platform: { equals: "meta" } }, { "diffusion.pixelId": { exists: true } }] }, pagination: false, depth: 0, overrideAccess: true });
   const account = (accounts.docs as { id: number; status?: string; diffusion?: { pixelId?: string | null } }[]).find((a) => a.diffusion?.pixelId && a.status !== "archive");
   if (!account) return out;
   const pixelId = account.diffusion!.pixelId!;

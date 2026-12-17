@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from "payload";
 
 import { isAdmin } from "@/core/access";
 import { CHANNEL_SOURCES } from "@/modules/forms/lib/channel";
@@ -26,6 +26,23 @@ const buildSummary: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   return { ...data, summary: summary || "Soumission sans nom" };
 };
 
+/**
+ * Les journaux d'envoi aux régies, qui pointent chacun vers la soumission par une colonne obligatoire.
+ * Leur clé étrangère est « ON DELETE SET NULL » (ce que Payload génère) : sans ce ménage, supprimer une soumission
+ * déjà notée échouerait sur la contrainte NOT NULL.
+ */
+export const CONVERSION_JOURNALS = ["ad-conversions", "google-ads-conversions", "openai-ads-conversions"] as const;
+
+/**
+ * Supprimer une demande (effacement RGPD, tests) emporte ses lignes de journal : elles ne disent plus rien sans elle
+ * et gardent l'identifiant envoyé. Même transaction que la suppression (`req`) : si elle échoue, rien n'est effacé.
+ */
+const deleteConversionJournals: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  for (const collection of CONVERSION_JOURNALS) {
+    await req.payload.delete({ collection, where: { submission: { equals: id } }, overrideAccess: true, req });
+  }
+};
+
 export const FormSubmissions: CollectionConfig = {
   slug: "form-submissions",
   labels: { singular: "Soumission", plural: "Soumissions" },
@@ -43,7 +60,7 @@ export const FormSubmissions: CollectionConfig = {
     update: () => false,
     delete: isAdmin,
   },
-  hooks: { beforeChange: [buildSummary] },
+  hooks: { beforeChange: [buildSummary], beforeDelete: [deleteConversionJournals] },
   fields: [
     // Titre calculé (useAsTitle) — non éditable en UI.
     { name: "summary", type: "text", admin: { hidden: true } },

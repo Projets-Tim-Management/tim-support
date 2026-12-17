@@ -2,7 +2,7 @@ import type { Payload } from "payload";
 
 import { teamRecipients } from "@/core/lib/team-emails";
 import { eur } from "@/modules/partner/lib/format";
-import { effectiveUnitPrice, licenceLinesOf } from "@/modules/partner/lib/pricing";
+import { effectiveUnitPrice, isLicence, licenceLinesOf } from "@/modules/partner/lib/pricing";
 import { TIMEZONE as PARIS } from "@/modules/marketing/lib/scheduling";
 import {
   V2,
@@ -271,11 +271,12 @@ export function buildQuoteEmail(
     const lines = licenceLinesOf(lic)
       .map((l) => {
         const price = effectiveUnitPrice(l);
-        return { label: l.label, qty: l.qty, price, total: l.qty * price };
+        return { key: l.key, label: l.label, qty: l.qty, price, total: l.qty * price };
       })
       .filter((l) => l.qty > 0);
 
-    const totalQty = lines.reduce((n, l) => n + l.qty, 0);
+    // Les agences figurent au devis, mais ne sont pas des licences.
+    const totalQty = lines.reduce((n, l) => n + (isLicence(l.key) ? l.qty : 0), 0);
     const totalHT = lines.reduce((n, l) => n + l.total, 0);
 
     const links = {

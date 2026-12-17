@@ -80,7 +80,8 @@ const guardAndCascadeDelete: CollectionBeforeDeleteHook = async ({ req, id }) =>
 const enforceAllowlist: CollectionBeforeValidateHook = ({ data, originalDoc, operation }) => {
   const next = data?.externalId as string | undefined;
   const changes = operation === "create" || (next !== undefined && next !== originalDoc?.externalId);
-  if (changes && !isAllowedAccount(next ?? originalDoc?.externalId)) throw new Error(refusal(next ?? originalDoc?.externalId));
+  const platform = (data?.platform as string | undefined) ?? originalDoc?.platform ?? "meta";
+  if (changes && !isAllowedAccount(next ?? originalDoc?.externalId, process.env, platform)) throw new Error(refusal(next ?? originalDoc?.externalId));
   return data;
 };
 

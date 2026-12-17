@@ -61,8 +61,8 @@ export type BaseProspect = {
 /** Un poste de dépenses : sa moyenne mensuelle sur la fenêtre. */
 export type BaseCost = { poste: string; monthly: number };
 
-/** Un mois écoulé, tel qu'il s'est passé (factures et relevés). */
-export type ActualMonth = { month: string; revenue: number; costs: number };
+/** Un mois écoulé, tel qu'il s'est passé (factures et relevés). null : inconnu (Pennylane n'a pas répondu) — jamais 0. */
+export type ActualMonth = { month: string; revenue: number | null; costs: number | null };
 
 export type ForecastBase = {
   /** Premier mois prévu : le mois en cours. */
@@ -109,6 +109,8 @@ export type ForecastLine = {
   charges?: number | null;
   /** Modifier un poste : lequel. */
   poste?: string | null;
+  /** Éteinte (16/12/2026) : gardée dans le scénario, mais ni comptée ni lue par les agents — pour voir son effet. */
+  off?: boolean;
 };
 
 /** Un essai réglé à la main dans ce scénario. */
@@ -173,6 +175,7 @@ export function sanitizeLines(raw: unknown): ForecastLine[] {
         ...(kind === "clients" ? { count: Math.max(0, num(o.count, 1)) } : {}),
         ...(kind === "salaire" ? { charges: clamp(num(o.charges, DEFAULT_CHARGES), 0, 100) } : {}),
         ...(kind === "poste" ? { poste: typeof o.poste === "string" ? o.poste : null } : {}),
+        ...(o.off === true ? { off: true } : {}),
       },
     ];
   });
@@ -266,7 +269,9 @@ export function monthsBetween(a: string, b: string): number {
 const LINE_SIDE = new Map<string, "cout" | "recette">(LINE_KINDS.map((k) => [k.value, k.side]));
 const kindLabel = (k: LineKind) => LINE_KINDS.find((x) => x.value === k)?.label ?? k;
 
-export function computeForecast(base: ForecastBase, s: ForecastScenario): ForecastResult {
+export function computeForecast(base: ForecastBase, scenario: ForecastScenario): ForecastResult {
+  // Une hypothèse éteinte ne compte pas : le calcul la voit comme absente.
+  const s = { ...scenario, lines: scenario.lines.filter((l) => !l.off) };
   const months = Array.from({ length: s.horizon }, (_, i) => addMonths(base.from, i));
   const row = (key: string, label: string, f: (m: string) => number, hint?: string): ForecastRow => {
     const values = months.map((m) => r2(f(m)));
@@ -338,6 +343,31 @@ export function computeForecast(base: ForecastBase, s: ForecastScenario): Foreca
   };
 }
 
+/* ─── D'où vient le résultat ──────────────────────────────────────────────── */
+
+export type CascadeStep = { key: string; label: string; value: number };
+
+/**
+ * Le résultat de l'horizon décomposé, pour la cascade de l'écran : ce que rapportent les clients sous contrat, les
+ * essais, les recettes ajoutées ; ce que coûtent les dépenses de départ et les coûts ajoutés. Les étapes s'additionnent
+ * jusqu'au résultat cumulé ; une étape nulle est omise (sauf les clients et les dépenses de départ). Pure.
+ */
+export function cascadeSteps(r: ForecastResult): CascadeStep[] {
+  const total = (rows: ForecastRow[]) => r2(rows.reduce((a, x) => a + x.total, 0));
+  const signed = r.revenue.filter((x) => x.key === "clients");
+  const trials = r.revenue.filter((x) => x.key === "essais");
+  const addedRevenue = r.revenue.filter((x) => x.key !== "clients" && x.key !== "essais");
+  const postes = r.costs.filter((x) => x.key.startsWith("poste:"));
+  const addedCosts = r.costs.filter((x) => !x.key.startsWith("poste:"));
+  return [
+    { key: "clients", label: "Clients sous contrat", value: total(signed) },
+    { key: "essais", label: "Essais", value: total(trials) },
+    { key: "recettes", label: "Recettes ajoutées", value: total(addedRevenue) },
+    { key: "postes", label: "Dépenses actuelles", value: 0 - total(postes) || 0 },
+    { key: "couts", label: "Coûts ajoutés", value: 0 - total(addedCosts) || 0 },
+  ].filter((x) => x.value !== 0 || x.key === "clients" || x.key === "postes");
+}
+
 /* ─── Pour les agents ─────────────────────────────────────────────────────── */
 
 /**
@@ -382,7 +412,7 @@ export function summarize(r: ForecastResult, s: ForecastScenario, now: Date): Fo
         const name = r.prospects.find((x) => x.id === p.client)?.name ?? `fiche ${p.client}`;
         return `${name} : ${p.probability} % de chances, facturé à partir de ${monthLabel(p.month)}`;
       }),
-      ...s.lines.map(describeLine),
+      ...s.lines.filter((l) => !l.off).map(describeLine),
     ],
   };
 }

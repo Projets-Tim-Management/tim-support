@@ -4,6 +4,7 @@ import { cronGuard } from "@/core/lib/cron-guard";
 import { payloadClient } from "@/core/payload-client";
 import { runAlerts } from "@/modules/ads/lib/alerts-run";
 import { sendConversions } from "@/modules/ads/lib/conversions-run";
+import { sendOpenAiConversions } from "@/modules/ads/lib/openai-conversions";
 import { runAdsSync } from "@/modules/ads/lib/sync-run";
 import { evaluateTests } from "@/modules/ads/lib/tests-run";
 
@@ -41,6 +42,8 @@ export async function GET(req: Request) {
   const tests = dry ? null : await evaluateTests(payload).catch((e) => (payload.logger.error(`[publicité] tests : ${(e as Error).message}`), null));
   // Puis ce que deviennent les leads, renvoyé à Meta — avec l'accord « Publicité » seulement (§9 nonies, étape 6).
   const conversions = dry ? null : await sendConversions(payload).catch((e) => (payload.logger.error(`[publicité] conversions : ${(e as Error).message}`), null));
+  // Et les demandes de démo, renvoyées à ChatGPT Ads — même accord, production seulement (lib/openai-conversions.ts).
+  const chatgpt = dry ? null : await sendOpenAiConversions(payload).catch((e) => (payload.logger.error(`[chatgpt ads] conversions : ${(e as Error).message}`), null));
 
   const done = results.filter((r) => r.decision === "ok");
   payload.logger.info(
@@ -48,5 +51,5 @@ export async function GET(req: Request) {
       `${done.filter((r) => r.error).length} en échec, ${results.length - done.length} ignoré(s), ${alerted.length} alerte(s) J-7` +
       (alerts ? `, alertes : ${alerts.opened} ouverte(s), ${alerts.confirmed} confirmée(s), ${alerts.resolved} close(s), ${alerts.notified} e-mail(s).` : "."),
   );
-  return NextResponse.json({ ok: true, dry, live, results, alerted, alerts, tests, conversions });
+  return NextResponse.json({ ok: true, dry, live, results, alerted, alerts, tests, conversions, chatgpt: chatgpt && { active: chatgpt.active, sent: chatgpt.sent, skipped: chatgpt.skipped, failed: chatgpt.failed } });
 }

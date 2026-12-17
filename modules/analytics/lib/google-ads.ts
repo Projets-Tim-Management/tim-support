@@ -28,9 +28,10 @@ const TTL = 3 * 3600_000;
 type Row = Record<string, Record<string, unknown> | undefined>;
 const micros = (v: unknown) => Math.round(num(v) / 10_000) / 100;
 
-const customerId = () => (process.env.GOOGLE_ADS_CUSTOMER_ID ?? "").replace(/\D/g, "");
+export const customerId = () => (process.env.GOOGLE_ADS_CUSTOMER_ID ?? "").replace(/\D/g, "");
 
-async function search(query: string): Promise<Row[]> {
+/** Une requête GAQL, toutes pages lues. Lecture seule. Sert aussi à l'adaptateur de la synchro (platforms/google). */
+export async function search(query: string): Promise<Row[]> {
   const version = process.env.GOOGLE_ADS_API_VERSION?.trim() || VERSION_DEFAULT;
   const login = process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID?.replace(/\D/g, "");
   const url = `https://googleads.googleapis.com/${version}/customers/${customerId()}/googleAds:search`;

@@ -50,7 +50,8 @@ export type AlertsResult = { opened: number; confirmed: number; resolved: number
 
 export async function runAlerts(payload: Payload, now = new Date(), deps: { fetch?: Fetch } = {}): Promise<AlertsResult> {
   const result: AlertsResult = { opened: 0, confirmed: 0, resolved: 0, notified: 0 };
-  const res = await payload.find({ collection: "ad-campaigns", where: { status: { equals: "active" } }, pagination: false, depth: 1, overrideAccess: true });
+  const res = await payload.find({ collection: "ad-campaigns", where: { and: [{ platform: { equals: "meta" } }, { status: { equals: "active" } }] }, pagination: false, depth: 1, overrideAccess: true });
+  // Meta seul : les règles (budget, pubs refusées, publication) et leurs textes sont celles de Meta.
   const raw = (res.docs as unknown as RawCampaign[]).filter((c) => c.externalId);
   const tz = (c: RawCampaign) => (typeof c.account === "object" && c.account?.timezone) || "Europe/Paris";
 

@@ -113,6 +113,25 @@ describe("alerte J-7", () => {
 describe("synchro d'un compte", () => {
   const mock = createMockMetaPlatform();
 
+  it("Google Ads (accès par variable, aucun jeton) : se synchronise quand même, campagnes et chiffres écrits sous sa régie", async () => {
+    const google = { id: 7, name: "Tim Management", platform: "google", externalId: "3358412345", status: "connecte", currency: "EUR", timezone: "Europe/Paris" };
+    const { payload, tables } = memoryPayload({ "ad-accounts": [google] });
+    const reader: AdPlatform = {
+      key: "google",
+      label: "Google Ads",
+      capabilities: ["lecture"],
+      connect: async () => ({ token: "", expiresAt: null }),
+      listAccounts: async () => [],
+      listCampaigns: async () => [{ externalId: "236", name: "Search v2", objective: "leads", status: "active", externalStatus: "ENABLED", dailyBudget: 45 }],
+      fetchMetrics: async (_c, range, level) =>
+        level === "campaign" ? [{ level, externalId: "236", name: "Search v2", campaignExternalId: "236", day: range.until, spend: 35.42, impressions: 120, clicks: 6, leads: 1, reach: 0, linkClicks: 6, landingViews: 0 }] : [],
+    };
+    const r = await syncAccount(payload, google, reader, NOW);
+    expect(r).toMatchObject({ status: "connecte", campaigns: 1, written: 1 });
+    expect(tables["ad-campaigns"][0]).toMatchObject({ platform: "google", externalId: "236", status: "active", dailyBudget: 45 });
+    expect(tables["ad-metrics-daily"][0]).toMatchObject({ platform: "google", level: "campaign", spend: 35.42 });
+  });
+
   it("écrit campagnes et chiffres aux trois niveaux, sur la fenêtre", async () => {
     const { payload, tables } = memoryPayload({ "ad-accounts": [simulated()] });
     const r = await syncAccount(payload, simulated(), mock, NOW);

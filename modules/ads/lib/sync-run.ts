@@ -3,7 +3,7 @@ import type { Payload } from "payload";
 import { libraryTokenReminderDue } from "@/modules/ads/agent/sources/ad-library";
 import { platformLabel } from "@/modules/ads/lib/platforms";
 import { syncAccount, syncDecision, tokenAlertDue, type RawAccount, type SyncResult } from "@/modules/ads/lib/sync";
-import { getPlatform, isMetaMock } from "@/modules/ads/platforms";
+import { ENV_AUTH_PLATFORMS, envPlatformConfigured, getPlatform, isMetaMock } from "@/modules/ads/platforms";
 import type { AdPlatform } from "@/modules/ads/platforms/types";
 import { teamRecipients } from "@/core/lib/team-emails";
 
@@ -27,13 +27,43 @@ type Env = Record<string, string | undefined>;
  */
 type Options = { now?: Date; env?: Env; only?: number | string; dry?: boolean; live?: boolean; days?: number; platformFor?: (key: string) => AdPlatform };
 
-export type RunSummary = { results: SyncResult[]; alerted: string[] };
+export type RunSummary = { results: SyncResult[]; alerted: string[]; created?: string[] };
+
+/**
+ * Google Ads et ChatGPT Ads n'ont rien à « connecter » : leur accès est posé en variable. Le passage complet crée
+ * leur compte publicitaire la première fois qu'il trouve la variable, d'après ce que la régie dit du compte (nom,
+ * devise, fuseau). Un compte qui existe déjà, même archivé, n'est pas recréé : l'archiver arrête sa synchro.
+ */
+export async function ensureEnvAccounts(payload: Payload, env: Env, platformFor: (key: string) => AdPlatform): Promise<string[]> {
+  const created: string[] = [];
+  for (const key of ENV_AUTH_PLATFORMS) {
+    if (!envPlatformConfigured(key, env)) continue;
+    const found = await payload.find({ collection: "ad-accounts", where: { platform: { equals: key } }, limit: 1, depth: 0, overrideAccess: true });
+    if (found.docs.length) continue;
+    try {
+      const [acc] = await platformFor(key).listAccounts("");
+      if (!acc?.externalId) continue;
+      await payload.create({
+        collection: "ad-accounts",
+        data: { name: acc.name, externalId: acc.externalId, platform: key, currency: acc.currency, timezone: acc.timezone, status: "connecte" } as never,
+        overrideAccess: true,
+      });
+      created.push(`${platformLabel(key)} : ${acc.name}`);
+    } catch (e) {
+      payload.logger.warn(`[publicité] compte ${platformLabel(key)} non créé : ${(e as Error).message}`);
+    }
+  }
+  return created;
+}
 
 export async function runAdsSync(payload: Payload, opts: Options = {}): Promise<RunSummary> {
   const now = opts.now ?? new Date();
   const env = opts.env ?? process.env;
   const mock = isMetaMock(env);
   const platformFor = opts.platformFor ?? ((key: string) => getPlatform(key, env));
+
+  // Passage complet : d'abord les comptes Google Ads / ChatGPT Ads qui n'existent pas encore.
+  const created = opts.only == null && !opts.dry && !opts.live ? await ensureEnvAccounts(payload, env, platformFor) : [];
 
   let where: Record<string, unknown> = opts.only != null ? { id: { equals: opts.only } } : {};
   if (opts.live) {
@@ -137,5 +167,5 @@ export async function runAdsSync(payload: Payload, opts: Options = {}): Promise<
     }
   }
 
-  return { results, alerted };
+  return { results, alerted, ...(created.length ? { created } : {}) };
 }

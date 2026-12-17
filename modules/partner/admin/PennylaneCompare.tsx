@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { BillingCheckDetail, VerdictBadge } from "@/modules/partner/admin/BillingCheckTable";
 import type { ClientCheck } from "@/modules/partner/lib/billing-check";
 import { hasContractPhase } from "@/modules/partner/lib/clientStatus";
-import { PROFILS } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES } from "@/modules/partner/lib/pricing";
 
 /**
  * Encart « Facturation Pennylane » sous le tableau des licences d'une fiche.
@@ -38,7 +38,7 @@ export function PennylaneCompare() {
   // sélecteur renvoie une chaîne stable : l'effet ne repart que si ça change.
   const facts = useFormFields(([fields]) => {
     const licences: Record<string, number> = {};
-    for (const p of PROFILS) {
+    for (const p of BILLING_LINES) {
       licences[`${p.key}Qty`] = Number(fields[`licences.${p.key}Qty`]?.value ?? 0);
       licences[`${p.key}Price`] = Number(fields[`licences.${p.key}Price`]?.value ?? 0);
       licences[`${p.key}DiscountPct`] = Number(fields[`licences.${p.key}DiscountPct`]?.value ?? 0);

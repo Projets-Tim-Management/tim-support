@@ -35,8 +35,12 @@ export function allowedAccounts(env: Env = process.env): Set<string> {
   );
 }
 
-export function isAllowedAccount(externalId: string | null | undefined, env: Env = process.env): boolean {
+export function isAllowedAccount(externalId: string | null | undefined, env: Env = process.env, platform: string | null = "meta"): boolean {
   if (!externalId) return false;
+  // Google Ads : seul le compte de GOOGLE_ADS_CUSTOMER_ID, celui que le compte de service lit.
+  if (platform === "google") return externalId.replace(/\D/g, "") !== "" && externalId.replace(/\D/g, "") === (env.GOOGLE_ADS_CUSTOMER_ID ?? "").replace(/\D/g, "");
+  // ChatGPT Ads : la clé d'API n'ouvre qu'un compte — celui-là, tant qu'elle est posée.
+  if (platform === "chatgpt") return Boolean(env.OPENAI_ADS_API_KEY?.trim());
   if (externalId === MOCK_ACCOUNT_ID) return env.ADS_META_MOCK === "1";
   return allowedAccounts(env).has(externalId);
 }

@@ -21,6 +21,9 @@ export async function GET(req: Request, { params }: Params) {
   const { payload } = auth;
   const doc = await payload.findByID({ collection: "ad-campaigns", id, depth: 0, overrideAccess: true }).catch(() => null);
   if (!doc) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  // Le parcours de lancement (brief, atelier, publication) est celui de Meta : une campagne Google Ads ou ChatGPT Ads
+  // est lue chez sa régie, elle n'en a pas.
+  if ((doc as { platform?: string | null }).platform && (doc as { platform?: string | null }).platform !== "meta") return NextResponse.json({ steps: [] });
   const [runs, toValidate, validated] = await Promise.all([
     payload.find({ collection: "ad-agent-runs", where: { campaign: { equals: doc.id } }, sort: "-createdAt", limit: 1, depth: 0, overrideAccess: true }),
     payload.count({ collection: "ad-creatives", where: { and: [{ campaign: { equals: doc.id } }, { status: { equals: "a-valider" } }] }, overrideAccess: true }),

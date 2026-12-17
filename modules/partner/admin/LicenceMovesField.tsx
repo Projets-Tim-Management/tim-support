@@ -3,7 +3,7 @@
 import { useField, useFormFields } from "@payloadcms/ui";
 
 import { dayKey } from "@/core/lib/dates";
-import { PROFILS } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES } from "@/modules/partner/lib/pricing";
 import { suggestMoveLine, type LicenceMoveDay, type MoveLine } from "@/modules/partner/lib/regularisation";
 
 /**
@@ -113,7 +113,7 @@ export function LicenceMovesField() {
                     <td>
                       <select className="lic-input lic-moves__profile" value={l.profile} aria-label="Licence" onChange={(e) => chooseProfile(i, j, e.target.value)}>
                         <option value="">Choisir…</option>
-                        {PROFILS.filter((p) => p.key === l.profile || !taken(i, j).has(p.key)).map((p) => (
+                        {BILLING_LINES.filter((p) => p.key === l.profile || !taken(i, j).has(p.key)).map((p) => (
                           <option key={p.key} value={p.key}>
                             {p.label}
                           </option>

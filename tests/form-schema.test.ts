@@ -79,7 +79,7 @@ describe("listes de choix", () => {
     }
   });
 
-  it("garde les 5 besoins du formulaire d'origine", () => {
+  it("garde les 5 besoins d'origine, puis stocks et messagerie (17/12/2026)", () => {
     const besoins = DEMO_FORM.fields.find((f) => f.name === "besoins");
     expect(besoins?.options?.map((o) => o.value)).toEqual([
       "planning",
@@ -87,6 +87,8 @@ describe("listes de choix", () => {
       "vehicules",
       "chantiers",
       "documents-rh",
+      "stocks",
+      "messagerie",
     ]);
   });
 

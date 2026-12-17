@@ -58,7 +58,7 @@ import { buildHistoryEntry, nextHistory, type HistoryEntry } from "@/modules/par
 import { peekPennylane } from "@/modules/partner/lib/pennylane";
 import { billingPeriodMonths } from "@/modules/partner/lib/billing-period";
 import { nextLicenceMoves, type LicenceMoveDay } from "@/modules/partner/lib/regularisation";
-import { isBillableClient, LICENCE_BASE_PRICES, MODULES, PRESTATIONS, PROFILS } from "@/modules/partner/lib/pricing";
+import { BILLING_LINES, isBillableClient, LICENCE_BASE_PRICES, MODULES, PRESTATIONS } from "@/modules/partner/lib/pricing";
 import { geocodeClient } from "@/core/hooks/geocodeClient";
 import { setPhoneDigits } from "@/core/hooks/phoneDigits";
 import { sendGa4Steps } from "@/modules/analytics/lib/ga4-hook";
@@ -1216,13 +1216,16 @@ export const PartnerClients: CollectionConfig = {
                 hiddenNum("magasinierPrice", LICENCE_BASE_PRICES.magasinier),
                 hiddenNum("visuelQty", 0),
                 hiddenNum("visuelPrice", LICENCE_BASE_PRICES.visuel),
+                // Les agences du client, 40 € HT chacune par mois (16/12/2026) — voir pricing.AGENCE.
+                hiddenNum("agenceQty", 0),
+                hiddenNum("agencePrice", LICENCE_BASE_PRICES.agence),
                 // Les modules pris (Planning, Pointage, Stock) : cochés dans le tableau pendant le rendez-vous
                 // (16/11/2026). Aucun module coché : la fiche se calcule comme avant. (Le paiement annuel, lui, est la
                 // périodicité de facturation « annuelle ».)
                 ...MODULES.map((m): Field => ({ name: m.field, type: "checkbox", defaultValue: false, admin: { hidden: true } })),
                 // Remise facultative par ligne, en % OU en € par licence (deux
                 // nombres plutôt qu'un type + une valeur : pas d'enum en base).
-                ...PROFILS.flatMap((p) => [hiddenNum(`${p.key}DiscountPct`, 0), hiddenNum(`${p.key}DiscountAmount`, 0)]),
+                ...BILLING_LINES.flatMap((p) => [hiddenNum(`${p.key}DiscountPct`, 0), hiddenNum(`${p.key}DiscountAmount`, 0)]),
               ],
             },
             /**

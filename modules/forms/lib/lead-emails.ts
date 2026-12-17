@@ -32,6 +32,8 @@ export const FEATURES = {
   planningOuvrier: { label: "Planning ouvrier", url: `${SITE}/plannings-ouvriers` },
   planningEngins: { label: "Planning engins", url: `${SITE}/plannings-engins` },
   analytique: { label: "Chiffres & analytique", url: `${SITE}/chiffre-analytique` },
+  stock: { label: "Gestion des stocks", url: `${SITE}/gestion-stock` },
+  messagerie: { label: "Messagerie", url: `${SITE}/messagerie` },
 } as const;
 
 type FeatureKey = keyof typeof FEATURES;
@@ -46,6 +48,8 @@ const TOPICS: Record<string, { topic: string; links: FeatureKey[] }> = {
   vehicules: { topic: "la gestion des véhicules", links: ["planningEngins"] },
   chantiers: { topic: "le suivi de chantier", links: ["chantier", "analytique"] },
   "documents-rh": { topic: "les documents RH", links: ["rh"] },
+  stocks: { topic: "la gestion des stocks", links: ["stock"] },
+  messagerie: { topic: "la messagerie de chantier", links: ["messagerie"] },
 };
 
 /** Sujets retenus, dans l'ordre où les besoins ont été cochés. */
