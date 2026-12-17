@@ -165,6 +165,10 @@ export const DEMO_FORM: FormDef = {
         { value: "vehicules", label: "Gestion des véhicules" },
         { value: "chantiers", label: "Gestion des chantiers" },
         { value: "documents-rh", label: "Gestion des documents RH" },
+        // Ajoutés en ligne le 17/12/2026 (admin du formulaire) : repris ici pour que la définition de repli et les
+        // e-mails de réponse les connaissent.
+        { value: "stocks", label: "Gestion des stocks" },
+        { value: "messagerie", label: "Messagerie" },
       ],
     },
     {

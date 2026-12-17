@@ -194,7 +194,7 @@ describe("schéma public — cohérence des champs", () => {
     const form = toPublicForm(doc({ fields: DEMO_FORM.fields, legalNotice: DEMO_FORM.legalNotice }));
     expect(form?.fields.map((f) => f.name)).toEqual(DEMO_FORM.fields.map((f) => f.name));
     expect(form?.fields.filter((f) => !f.required).map((f) => f.name)).toEqual(["fonction", "pays"]);
-    expect(form?.fields.find((f) => f.name === "besoins")?.options?.length).toBe(5);
+    expect(form?.fields.find((f) => f.name === "besoins")?.options?.length).toBe(7);
   });
 });
 

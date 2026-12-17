@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { DEMO_FORM } from "@/modules/forms/lib/form-schema";
 import {
+  FEATURES,
   leadConfirmationEmail,
   linksFor,
   newLeadNoticeEmail,
@@ -29,6 +31,17 @@ describe("sujets déduits des besoins", () => {
     expect(topicsFor(["chantiers", "pointage"]).map((t) => t.topic)).toEqual([
       "le suivi de chantier",
       "le pointage",
+    ]);
+  });
+
+  it("connaît chaque besoin du formulaire, stocks et messagerie compris", () => {
+    const values = DEMO_FORM.fields.find((f) => f.name === "besoins")?.options?.map((o) => o.value) ?? [];
+    expect(values).toEqual(expect.arrayContaining(["stocks", "messagerie"]));
+    for (const v of values) expect(topicsFor([v]), v).toHaveLength(1);
+    expect(topicsFor(["stocks", "messagerie"]).map((t) => t.topic)).toEqual(["la gestion des stocks", "la messagerie de chantier"]);
+    expect(linksFor(["stocks", "messagerie"]).map((k) => FEATURES[k].url)).toEqual([
+      "https://tim-management.co/gestion-stock",
+      "https://tim-management.co/messagerie",
     ]);
   });
 
