@@ -1,20 +1,56 @@
 import type { LaunchStep } from "@/modules/ads/lib/launch-track";
 
 /** Le parcours tel qu'il s'affiche, sans chargement : rendu aussi hors de l'admin (aperçus). */
-export function LaunchTrackView({ steps, onAct }: { steps: LaunchStep[]; onAct: (s: LaunchStep) => void }) {
+export function LaunchTrackView({
+  steps,
+  onAct,
+}: {
+  steps: LaunchStep[];
+  onAct: (s: LaunchStep) => void;
+}) {
   const currentIndex = steps.findIndex((s) => s.current);
   const current = currentIndex >= 0 ? steps[currentIndex] : null;
   const doneCount = steps.filter((s) => s.done).length;
   const pct = Math.round((doneCount / steps.length) * 100);
 
+  // En diffusion, le parcours est derrière nous : une ligne suffit, la place va aux résultats (17/12/2026).
+  if (!current)
+    return (
+      <section
+        className="ads-track ads-track--compact"
+        aria-label="Lancement de la campagne"
+      >
+        <span className="ads-track__pulse" aria-hidden />
+        <strong>En diffusion</strong>
+        <span className="ads-track__compact-text">
+          Les {steps.length} étapes du lancement sont faites. Les chiffres sont
+          dans « Résultats », la pause dans « Diffusion ».
+        </span>
+        <ol className="ads-track__mini" aria-label="Étapes faites">
+          {steps.map((s) => (
+            <li key={s.key} title={s.label}>
+              <Check />
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+
   return (
-    <section className={`ads-track${current ? "" : " ads-track--live"}`} aria-label="Lancement de la campagne">
+    <section className="ads-track" aria-label="Lancement de la campagne">
       <header className="ads-track__head">
         <div>
           <span className="ads-track__eyebrow">Lancement de la campagne</span>
-          <strong className="ads-track__count">{current ? `${doneCount} étape${doneCount > 1 ? "s" : ""} sur ${steps.length}` : "En diffusion"}</strong>
+          <strong className="ads-track__count">{`${doneCount} étape${doneCount > 1 ? "s" : ""} sur ${steps.length}`}</strong>
         </div>
-        <div className="ads-track__progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement">
+        <div
+          className="ads-track__progress"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Avancement"
+        >
           <span style={{ width: `${pct}%` }} />
         </div>
       </header>
@@ -23,52 +59,60 @@ export function LaunchTrackView({ steps, onAct }: { steps: LaunchStep[]; onAct: 
         {steps.map((s, i) => {
           const state = s.done ? "done" : s.current ? "current" : "todo";
           return (
-            <li key={s.key} className={`ads-track__step ads-track__step--${state}`}>
+            <li
+              key={s.key}
+              className={`ads-track__step ads-track__step--${state}`}
+            >
               <span className="ads-track__icon" aria-hidden>
                 {s.done ? <Check /> : <StepIcon k={s.key} />}
               </span>
               <span className="ads-track__label">{s.label}</span>
-              <span className="ads-track__state">{s.done ? "Fait" : s.current ? "En cours" : `Étape ${i + 1}`}</span>
+              <span className="ads-track__state">
+                {s.done ? "Fait" : s.current ? "En cours" : `Étape ${i + 1}`}
+              </span>
             </li>
           );
         })}
       </ol>
 
-      {current ? (
-        <div className="ads-track__next">
-          <div className="ads-track__next-icon" aria-hidden>
-            <StepIcon k={current.key} />
-          </div>
-          <div className="ads-track__next-text">
-            <span className="ads-track__next-step">
-              Étape {currentIndex + 1} sur {steps.length}
-              {current.detail ? <em className="ads-track__detail">{current.detail}</em> : null}
-            </span>
-            <strong>{current.label}</strong>
-            <p>{current.hint}</p>
-          </div>
-          {current.action && (
-            <button type="button" className="tim-btn tim-btn--primary ads-track__cta" onClick={() => onAct(current)}>
-              {current.actionLabel} →
-            </button>
-          )}
+      <div className="ads-track__next">
+        <div className="ads-track__next-icon" aria-hidden>
+          <StepIcon k={current.key} />
         </div>
-      ) : (
-        <div className="ads-track__next ads-track__next--live">
-          <div className="ads-track__next-icon" aria-hidden>
-            <Check />
-          </div>
-          <div className="ads-track__next-text">
-            <strong>La campagne est en diffusion</strong>
-            <p>Suivez ses chiffres dans l&apos;onglet « Résultats ». « Mettre en pause », dans l&apos;onglet « Diffusion », l&apos;arrête à tout moment.</p>
-          </div>
+        <div className="ads-track__next-text">
+          <span className="ads-track__next-step">
+            Étape {currentIndex + 1} sur {steps.length}
+            {current.detail ? (
+              <em className="ads-track__detail">{current.detail}</em>
+            ) : null}
+          </span>
+          <strong>{current.label}</strong>
+          <p>{current.hint}</p>
         </div>
-      )}
+        {current.action && (
+          <button
+            type="button"
+            className="tim-btn tim-btn--primary ads-track__cta"
+            onClick={() => onAct(current)}
+          >
+            {current.actionLabel} →
+          </button>
+        )}
+      </div>
     </section>
   );
 }
 
-const svg = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const svg = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
 
 function Check() {
   return (
@@ -122,4 +166,3 @@ function StepIcon({ k }: { k: LaunchStep["key"] }) {
     </svg>
   );
 }
-

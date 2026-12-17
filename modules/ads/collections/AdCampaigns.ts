@@ -117,10 +117,13 @@ export const AdCampaigns: CollectionConfig = {
           label: "Brief",
           description: "Ce que la génération de créas lit. À nous, modifiable à tout moment.",
           fields: [
+            // Le brief lu comme une annonce, en une phrase (17/12/2026).
+            { name: "briefSummary", type: "ui", admin: { components: { Field: "/modules/ads/admin/BriefSummary#BriefSummary" } } },
             {
               name: "brief",
               type: "group",
               label: false,
+              admin: { className: "ads-brief" },
               fields: [
                 { name: "audience", type: "textarea", label: "Cible", admin: { placeholder: "Conducteurs de travaux et gérants de PME du BTP, 11 à 100 salariés, France" } },
                 { name: "pain", type: "textarea", label: "Douleur", admin: { placeholder: "Dans les mots du client : « le pointage papier me coûte 2 h par semaine »" } },
@@ -195,12 +198,15 @@ export const AdCampaigns: CollectionConfig = {
                 { label: "Proposer — tout passe par « À valider »", value: "proposer" },
                 { label: "Autonome — il agit seul dans les garde-fous", value: "autonome" },
               ],
-              admin: { description: "Quel que soit le mode : une hausse de plus de 20 % ou la réactivation d'une campagne entière se valident à la main, et une pub refusée par Meta se met en pause d'office." },
+              admin: { className: "ads-autonomy", description: "Quel que soit le mode : une hausse de plus de 20 % ou la réactivation d'une campagne entière se valident à la main, et une pub refusée par Meta se met en pause d'office." },
             },
+            // La répartition en une jauge (17/12/2026) : elle remplace les cases grisées de la décision de l'agent.
+            { name: "budgetSplit", type: "ui", admin: { components: { Field: "/modules/ads/admin/BudgetSplit#BudgetSplit" } } },
             {
               name: "agentBudget",
               type: "group",
               label: false,
+              admin: { className: "ads-budget" },
               validate: (value: unknown) => validateAgentBudget((value ?? {}) as Parameters<typeof validateAgentBudget>[0]),
               fields: [
                 {
@@ -234,7 +240,8 @@ export const AdCampaigns: CollectionConfig = {
                   type: "group",
                   label: "Répartition décidée par l'agent",
                   access: mirror,
-                  admin: { readOnly: true },
+                  // Lue dans la jauge ci-dessus (BudgetSplit) : plus de cases grisées.
+                  admin: { readOnly: true, hidden: true },
                   fields: [
                     {
                       type: "row",
@@ -332,7 +339,8 @@ export const AdCampaigns: CollectionConfig = {
       validate: validatePlatform,
       // Posée à la création (défaut « meta », ou par la synchro), jamais changée ensuite.
       access: { update: () => false },
-      admin: { position: "sidebar", readOnly: true },
+      // Plus de colonne de droite pour elle seule (17/12/2026) : la fiche prend toute la largeur.
+      admin: { readOnly: true, hidden: true },
     },
     // Derniers chiffres consolidés par la synchro : la colonne « 7 derniers jours »
     // de la liste. Absent du formulaire (un bloc de JSON n'y apprendrait rien).

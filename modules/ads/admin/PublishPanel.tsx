@@ -20,6 +20,9 @@ type State = {
   error: string | null;
   history: { at: string; line: string }[];
   activatedAt: string | null;
+  publishedAt?: string | null;
+  ads?: Record<string, string>;
+  creas?: (number | string)[];
 };
 type Info = { problems: string[]; plan: string | null; metaDailyEur: number | null; creas: { id: number; angle: string }[]; state: State | null };
 type Preview = { key: string; label: string; html: string };
@@ -84,13 +87,26 @@ export function PublishPanel() {
 
   const s = info.state;
   const canStart = !s || s.status === "echec";
+  const adCount = Object.keys(s?.ads ?? {}).length;
+  const visualCount = new Set(Object.keys(s?.ads ?? {}).map((k) => k.split(":")[0])).size;
+  const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : null);
+  const history = s ? [...s.history].reverse() : [];
   return (
-    <div className="ads-publish">
+    <div className={`ads-publish ads-publish--${s?.status ?? "brouillon"}`}>
       <header className="ads-publish__head">
-        <div>
-          <strong>{s ? STATUS[s.status] : "Pas encore publiée"}</strong>
-          <span>
-            {info.plan ?? "Aucun plan de diffusion"} · {eur(info.metaDailyEur)} par jour chez Meta · {info.creas.length} créa(s) validée(s) avec leurs fichiers
+        <div className="ads-publish__state">
+          <span className="ads-publish__pill">
+            <i aria-hidden />
+            {s ? STATUS[s.status] : "Pas encore publiée"}
+          </span>
+          <span className="ads-publish__sub">
+            {s?.status === "active"
+              ? `Diffusée chez Meta${day(s.activatedAt) ? ` depuis le ${day(s.activatedAt)}` : ""}. La pause l'arrête aussitôt, sans rien supprimer.`
+              : s?.status === "en-pause"
+                ? "Tout est en place chez Meta, rien n'est dépensé tant que la diffusion n'est pas activée."
+                : s?.status === "en-cours"
+                  ? "La publication avance seule (vidéos en traitement chez Meta) : cet écran se met à jour."
+                  : "Publier crée tout chez Meta en pause : on regarde les aperçus, puis on active."}
           </span>
         </div>
         <div className="ads-publish__actions">
@@ -129,6 +145,27 @@ export function PublishPanel() {
         </div>
       </header>
 
+      <dl className="ads-publish__facts">
+        <div>
+          <dt>Plan de diffusion</dt>
+          <dd>{info.plan ?? "Aucun plan"}</dd>
+        </div>
+        <div>
+          <dt>Budget Meta</dt>
+          <dd>{eur(info.metaDailyEur)} / jour</dd>
+        </div>
+        <div>
+          <dt>{s ? "En ligne chez Meta" : "Prêtes à publier"}</dt>
+          <dd>{s ? `${visualCount} visuel${visualCount > 1 ? "s" : ""} · ${adCount} publicité${adCount > 1 ? "s" : ""}` : `${info.creas.length} créa${info.creas.length > 1 ? "s" : ""} validée${info.creas.length > 1 ? "s" : ""}`}</dd>
+        </div>
+        {s?.publishedAt && (
+          <div>
+            <dt>Publiée le</dt>
+            <dd>{day(s.publishedAt)}</dd>
+          </div>
+        )}
+      </dl>
+
       {canStart && info.problems.length > 0 && (
         <ul className="ads-publish__problems">
           {info.problems.map((p) => (
@@ -158,14 +195,20 @@ export function PublishPanel() {
         </div>
       )}
 
-      {s && s.history.length > 0 && (
-        <ol className="ads-publish__history">
-          {[...s.history].reverse().slice(0, 12).map((h, i) => (
-            <li key={`${h.at}-${i}`}>
-              <time>{new Date(h.at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time> {h.line}
-            </li>
-          ))}
-        </ol>
+      {history.length > 0 && (
+        <details className="ads-publish__journal" open={s?.status === "en-cours" || s?.status === "echec"}>
+          <summary>
+            Journal de la publication <span>{history.length} étape{history.length > 1 ? "s" : ""} · dernière le {new Date(history[0].at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+          </summary>
+          <ol className="ads-publish__history">
+            {history.slice(0, 40).map((h, i) => (
+              <li key={`${h.at}-${i}`}>
+                <time>{new Date(h.at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+                <span>{h.line}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
     </div>
   );

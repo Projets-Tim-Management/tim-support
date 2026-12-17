@@ -149,7 +149,9 @@ import { FormOptionRowLabel as FormOptionRowLabel_e9c5d5e6699ab838f761b62222944f
 import { FormFieldRowLabel as FormFieldRowLabel_59a9209eaff25aa99dd3f859bfdc67d3 } from '../../../modules/forms/admin/FormFieldRowLabel'
 import { PublicLink as PublicLink_d0b9bae00eb5301e3d382eccf8dee0f4 } from '../../../modules/booking/admin/PublicLink'
 import { LaunchTrack as LaunchTrack_f98aede5c8cdf4ba78c59bf556604594 } from '../../../modules/ads/admin/LaunchTrack'
+import { BriefSummary as BriefSummary_bae49e16c8c09c53abbeb5eb3be1d555 } from '../../../modules/ads/admin/BriefSummary'
 import { AgentTeamLink as AgentTeamLink_729c8c7a2634880a1a6bd9697e62a9d0 } from '../../../modules/ads/admin/AgentTeamLink'
+import { BudgetSplit as BudgetSplit_02f152d9b1268e438f165715f0ab7bec } from '../../../modules/ads/admin/BudgetSplit'
 import { PublishPanel as PublishPanel_0b56d77730197393cc2744e5eef1a5ba } from '../../../modules/ads/admin/PublishPanel'
 import { CampaignResults as CampaignResults_d5392f32e5024388768850e56d85ed5c } from '../../../modules/ads/admin/CampaignResults'
 import { CampaignKpisCell as CampaignKpisCell_17973b2b589d2f9fcdba067f516b0a98 } from '../../../modules/ads/admin/CampaignKpisCell'
@@ -359,7 +361,9 @@ export const importMap = {
   "/modules/forms/admin/FormFieldRowLabel#FormFieldRowLabel": FormFieldRowLabel_59a9209eaff25aa99dd3f859bfdc67d3,
   "/modules/booking/admin/PublicLink#PublicLink": PublicLink_d0b9bae00eb5301e3d382eccf8dee0f4,
   "/modules/ads/admin/LaunchTrack#LaunchTrack": LaunchTrack_f98aede5c8cdf4ba78c59bf556604594,
+  "/modules/ads/admin/BriefSummary#BriefSummary": BriefSummary_bae49e16c8c09c53abbeb5eb3be1d555,
   "/modules/ads/admin/AgentTeamLink#AgentTeamLink": AgentTeamLink_729c8c7a2634880a1a6bd9697e62a9d0,
+  "/modules/ads/admin/BudgetSplit#BudgetSplit": BudgetSplit_02f152d9b1268e438f165715f0ab7bec,
   "/modules/ads/admin/PublishPanel#PublishPanel": PublishPanel_0b56d77730197393cc2744e5eef1a5ba,
   "/modules/ads/admin/CampaignResults#CampaignResults": CampaignResults_d5392f32e5024388768850e56d85ed5c,
   "/modules/ads/admin/CampaignKpisCell#CampaignKpisCell": CampaignKpisCell_17973b2b589d2f9fcdba067f516b0a98,
